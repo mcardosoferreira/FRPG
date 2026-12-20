@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Converters;
+using Newtonsoft.Json.Linq;
 
 namespace Game.Core
 {
@@ -33,7 +34,41 @@ namespace Game.Core
                 Targets = Read<BalanceTargets>(dir, "balance-targets.json"),
                 Names = Read<NamePool>(dir, "names.json"),
             };
+            RequireAllTuningKeys(dir);
+            Validate(data);
             return data;
+        }
+
+        // Toda chave de Tuning precisa existir em tuning.json (senão o valor viraria 0 sem aviso).
+        static void RequireAllTuningKeys(string dir)
+        {
+            var json = JObject.Parse(File.ReadAllText(Path.Combine(dir, "tuning.json")));
+            foreach (var prop in typeof(Tuning).GetProperties())
+                if (!json.ContainsKey(prop.Name))
+                    throw new GameDataException($"Chave ausente em tuning.json: {prop.Name}");
+        }
+
+        // Regras de conteúdo que não dá para deixar só nos testes.
+        static void Validate(GameData d)
+        {
+            foreach (var t in d.Traits.Values)
+            {
+                if (t.Positions == null || t.Positions.Length == 0)
+                    throw new GameDataException($"Traço '{t.Id}' sem Positions em traits.json");
+                if (t.ExcludesTraitIds == null) t.ExcludesTraitIds = new string[0]; // opcional
+            }
+            foreach (var f in d.Formations.Values)
+                if (f.Slots == null || f.Slots.Length != 11 || f.Slots.Count(s => s == Position.GOL) != 1)
+                    throw new GameDataException($"Formação '{f.Id}' precisa de 11 posições com exatamente 1 GOL em formations.json");
+            var g = d.Targets;
+            if (g.YouthLevelUps == null || g.VeteranLevelUps == null || g.GoalsPerMatch == null
+                || g.PaWinRateGainPoints == null || g.StrongestTeamTitleRate == null)
+                throw new GameDataException("Faixa ausente em balance-targets.json");
+            var n = d.Names;
+            if (n.FirstNames == null || n.FirstNames.Length == 0 || n.LastNames == null || n.LastNames.Length == 0)
+                throw new GameDataException("FirstNames/LastNames ausentes em names.json");
+            if (n.TeamNames == null || n.TeamNames.Length != 8)
+                throw new GameDataException("names.json precisa de exatamente 8 TeamNames");
         }
 
         static T Read<T>(string dir, string fileName) where T : class

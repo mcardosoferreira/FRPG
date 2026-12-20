@@ -22,5 +22,30 @@ namespace Game.Core.Tests
                 StringAssert.Contains("tuning.json", ex.Message);
             } finally { TestData.DeleteTemp(dir); }
         }
+        [Test] public void ChaveDeTuningFaltando_ErroComNomeDoArquivo() {
+            var dir = TestData.CopyDataToTemp();
+            try {
+                var path = Path.Combine(dir, "tuning.json");
+                File.WriteAllText(path, File.ReadAllText(path).Replace("\"LancesPerMatch\"", "\"LancesPorPartida\""));
+                var ex = Assert.Throws<GameDataException>(() => GameDataLoader.LoadFromDirectory(dir));
+                StringAssert.Contains("tuning.json", ex.Message);
+            } finally { TestData.DeleteTemp(dir); }
+        }
+        [Test] public void FormacaoInvalida_ErroComNomeDoArquivo() {
+            var dir = TestData.CopyDataToTemp();
+            try {
+                File.WriteAllText(Path.Combine(dir, "formations.json"), "[{\"Id\":\"x\",\"Name\":\"x\",\"Slots\":[\"GOL\",\"ATA\"]}]");
+                var ex = Assert.Throws<GameDataException>(() => GameDataLoader.LoadFromDirectory(dir));
+                StringAssert.Contains("formations.json", ex.Message);
+            } finally { TestData.DeleteTemp(dir); }
+        }
+        [Test] public void MetasSemFaixa_ErroComNomeDoArquivo() {
+            var dir = TestData.CopyDataToTemp();
+            try {
+                File.WriteAllText(Path.Combine(dir, "balance-targets.json"), "{\"MaxTraitPickRateWhenOffered\":0.25}");
+                var ex = Assert.Throws<GameDataException>(() => GameDataLoader.LoadFromDirectory(dir));
+                StringAssert.Contains("balance-targets.json", ex.Message);
+            } finally { TestData.DeleteTemp(dir); }
+        }
     }
 }
