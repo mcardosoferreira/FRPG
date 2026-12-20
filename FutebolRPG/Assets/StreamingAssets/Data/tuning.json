@@ -35,6 +35,8 @@
   "YouthStartLevel": 1,
   "VeteranPotentialMin": 3,
   "VeteranPotentialMax": 7,
+  "VeteranLevelHeadroomMin": 1,
+  "VeteranLevelHeadroomMax": 3,
   "YouthAge": 17,
   "VeteranAgeMin": 22,
   "VeteranAgeMax": 34,

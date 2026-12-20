@@ -47,6 +47,8 @@ namespace Game.Core
         public int VeteranPotentialMin { get; set; }
         public int VeteranPotentialMax { get; set; }
         // Idades e atributos base na geração (atributo = base do nível + bônus de posição ± sorteio)
+        public int VeteranLevelHeadroomMin { get; set; }
+        public int VeteranLevelHeadroomMax { get; set; }
         public int YouthAge { get; set; }
         public int VeteranAgeMin { get; set; }
         public int VeteranAgeMax { get; set; }

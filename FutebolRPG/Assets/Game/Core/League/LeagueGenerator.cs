@@ -89,7 +89,9 @@ namespace Game.Core
                 Age = rng.Next(t.VeteranAgeMin, t.VeteranAgeMax + 1),
                 PotentialLevel = rng.Next(t.VeteranPotentialMin, t.VeteranPotentialMax + 1),
             };
-            p.Level = p.PotentialLevel; // veterano já está no auge
+            // Veterano começa abaixo do teto de potencial, para ainda poder subir de nível.
+            int headroom = rng.Next(t.VeteranLevelHeadroomMin, t.VeteranLevelHeadroomMax + 1);
+            p.Level = Math.Max(1, p.PotentialLevel - headroom);
             int tierBase = t.BaseAttributeTier1 + (team.StrengthTier - 1) * t.AttributePerTier;
             var key = KeyAttrs(pos);
             foreach (Attr a in Enum.GetValues(typeof(Attr)))

@@ -38,6 +38,17 @@ namespace Game.Core.Tests
             Assert.Less(Avg(1), Avg(2)); Assert.Less(Avg(2), Avg(3)); Assert.Less(Avg(3), Avg(4));
         }
 
+        [Test] public void VeteranosTemFolgaDeNivel()
+        {
+            var teams = LeagueGenerator.Generate(TestData.Load(), new XorShiftRandom(11));
+            foreach (var p in teams.SelectMany(t => t.Squad))
+            {
+                Assert.LessOrEqual(p.Level, p.PotentialLevel);
+                Assert.GreaterOrEqual(p.Level, 1);
+                if (!p.IsYouth && p.PotentialLevel > 1) Assert.Less(p.Level, p.PotentialLevel);
+            }
+        }
+
         [Test] public void NomesCompletosNaoSeRepetem()
         {
             var teams = LeagueGenerator.Generate(TestData.Load(), new XorShiftRandom(9));
