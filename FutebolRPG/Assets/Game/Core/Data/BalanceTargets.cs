@@ -16,5 +16,15 @@ namespace Game.Core
         public Range PaWinRateGainPoints;
         public Range StrongestTeamTitleRate;
         public float MaxTraitPickRateWhenOffered;
+
+        // Como as métricas são medidas (não são metas).
+        // Veterano = jogador com pelo menos esta idade...
+        public int VeteranMinAge;
+        // ... que entrou em campo em pelo menos estas partidas na temporada.
+        public int VeteranMinMatches;
+        // Partidas espelhadas (com PA x sem PA) por temporada simulada.
+        public int PaMatchesPerSeason;
+        // Partidas espelhadas por traço para estimar o impacto de cada traço.
+        public int ImpactMatchesPerTrait;
     }
 }

@@ -41,6 +41,9 @@ namespace Game.Core
         public GameData Data => _data;
         public bool IsSeasonOver => State.Phase == WeekPhase.FimDeTemporada;
         public Team UserTeam => State.UserTeam;
+        // Quem escolhe os traços dos times do computador (null = regra padrão da IA).
+        // Só para simulações (balanceamento); não vai para o save.
+        public ITraitChooser AiTraitChooser { get; set; }
 
         GameSession(GameData data, SeasonState state, XorShiftRandom rng)
         {
@@ -351,7 +354,7 @@ namespace Game.Core
         void PrepareAiTeams()
         {
             foreach (var t in State.Teams)
-                if (!t.IsUserControlled) AiManager.PrepareWeek(t, _data, _prog, _rng);
+                if (!t.IsUserControlled) AiManager.PrepareWeek(t, _data, _prog, _rng, AiTraitChooser);
         }
 
         // Posição do usuário na tabela (1 = primeiro).

@@ -10,12 +10,14 @@ namespace Game.Core
     public static class AiManager
     {
         // Prepara a semana de um time do computador: treino, traços pendentes e escalação.
-        public static void PrepareWeek(Team t, GameData data, ProgressionService prog, IRandom rng)
+        // chooser: quem escolhe os traços (null = regra padrão da IA, pelo encaixe na posição).
+        public static void PrepareWeek(Team t, GameData data, ProgressionService prog, IRandom rng,
+                                       ITraitChooser chooser = null)
         {
             // Técnico do computador sem habilidades: as vagas são as do tuning.
             int slots = CoachService.TrainingSlotsFor(null, data);
             Training.Apply(t, AutoTrainingPlan(t, slots), slots, data, prog, rng);
-            AutoPickTraits(t, data, rng);
+            AutoPickTraits(t, data, rng, chooser);
             var (formationId, ids) = ChooseLineup(t, data);
             t.FormationId = formationId;
             t.LineupIds = ids;
@@ -107,7 +109,8 @@ namespace Game.Core
 
         // Escolhe um traço de cada oferta pendente: o de melhor encaixe na posição, com um pouco de ruído.
         // Ofertas sem nenhuma opção ainda válida (o jogador já tem, ou um traço dele exclui) são descartadas.
-        public static void AutoPickTraits(Team t, GameData data, IRandom rng)
+        // Com um chooser (ex.: a simulação de balanceamento), é ele quem escolhe, sem ruído.
+        public static void AutoPickTraits(Team t, GameData data, IRandom rng, ITraitChooser chooser = null)
         {
             foreach (var p in t.Squad)
             {
@@ -116,6 +119,7 @@ namespace Game.Core
                     var eligible = TraitOffers.Eligible(p, data);
                     var options = p.PendingTraitOffers[0].Where(eligible.Contains).ToList();
                     if (options.Count == 0) { p.PendingTraitOffers.RemoveAt(0); continue; }
+                    if (chooser != null) { TraitOffers.Choose(p, 0, chooser.Choose(p, options)); continue; }
 
                     string best = null;
                     double bestScore = double.MinValue;
