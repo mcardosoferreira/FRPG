@@ -1,0 +1,12 @@
+FutebolRPG/[Ll]ibrary/
+FutebolRPG/[Tt]emp/
+FutebolRPG/[Oo]bj/
+FutebolRPG/[Ll]ogs/
+FutebolRPG/[Uu]ser[Ss]ettings/
+FutebolRPG/[Bb]uild*/
+*.csproj
+*.sln
+Reports/
+TestResults/
+.superpowers/
+tools/painel/status.json
