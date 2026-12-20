@@ -1,5 +1,6 @@
 using System.Linq;
 using NUnit.Framework;
+using Newtonsoft.Json.Linq;
 
 namespace Game.Core.Tests
 {
@@ -56,6 +57,20 @@ namespace Game.Core.Tests
             }
             // O estado inteiro (jogadores, técnico, gerador) também termina igual.
             Assert.AreEqual(g.Save(), h.Save());
+        }
+
+        [Test] public void SaveDeVersaoDesconhecida_Recusado()
+        {
+            var data = TestData.Load();
+            var o = JObject.Parse(GameSession.NewSeason(data, 21).Save());
+            Assert.AreEqual(SeasonState.CurrentSaveVersion, o["SaveVersion"].Value<int>(), "o save grava a versão atual");
+
+            o["SaveVersion"] = SeasonState.CurrentSaveVersion + 1; // save de uma versão mais nova do jogo
+            var ex = Assert.Throws<System.InvalidOperationException>(() => GameSession.Load(data, o.ToString()));
+            StringAssert.Contains("versão", ex.Message);
+
+            o.Remove("SaveVersion"); // save sem versão: desconhecido
+            Assert.Throws<System.InvalidOperationException>(() => GameSession.Load(data, o.ToString()));
         }
 
         [Test] public void NaoSalvaDuranteAPartida()

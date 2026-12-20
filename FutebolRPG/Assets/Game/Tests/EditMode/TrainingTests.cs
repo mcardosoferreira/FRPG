@@ -14,8 +14,9 @@ namespace Game.Core.Tests
 
         static int Round(double v) => (int)Math.Round(v, MidpointRounding.AwayFromZero);
 
-        // Fadiga inicial alta o bastante para a recuperação do tuning não bater no 0 (o limite cortaria a conta).
-        const int StartFatigue = 95;
+        // Fadiga inicial no máximo; o esperado é Math.Max(0, início - recuperação), qualquer que seja o tuning.
+        const int StartFatigue = Player.MaxMeter;
+        static int Recovered(int recovery) => Math.Max(Player.MinMeter, StartFatigue - recovery);
 
         Team TwoPlayerTeam(bool youth = false)
         {
@@ -62,11 +63,11 @@ namespace Game.Core.Tests
             var trained = team.Squad[0]; var rested = team.Squad[1];
             Assert.AreEqual(t.XpTrainingSession, trained.Xp);
             Assert.AreEqual(Attr.Drible, trained.TrainingFocus);
-            Assert.AreEqual(StartFatigue - t.FatigueRecoveryTrained, trained.Fatigue);
+            Assert.AreEqual(Recovered(t.FatigueRecoveryTrained), trained.Fatigue);
             Assert.AreEqual(0, rested.Xp);
             Assert.IsNull(rested.TrainingFocus);
-            Assert.AreEqual(StartFatigue - t.FatigueRecoveryRest, rested.Fatigue);
-            Assert.Less(rested.Fatigue, trained.Fatigue);
+            Assert.AreEqual(Recovered(t.FatigueRecoveryRest), rested.Fatigue);
+            Assert.LessOrEqual(rested.Fatigue, trained.Fatigue);
         }
 
         [Test] public void JovemGanhaMaisXpNoTreino()
@@ -91,10 +92,12 @@ namespace Game.Core.Tests
         [Test] public void Recuperacao_NaoPassaDeZero_ESomaSobreFadigaDaPartida()
         {
             var team = TwoPlayerTeam();
-            team.Squad[0].Fatigue = 3; team.Squad[1].Fatigue = 80;
+            int r = data.Tuning.FatigueRecoveryRest;
+            Assert.Greater(r, 1, "o teste precisa de recuperação de descanso");
+            team.Squad[0].Fatigue = r / 2; team.Squad[1].Fatigue = Player.MaxMeter;
             Training.Apply(team, new TrainingPlan(), data.Tuning.TrainingSlots, data, prog, new XorShiftRandom(1));
             Assert.AreEqual(0, team.Squad[0].Fatigue);
-            Assert.AreEqual(80 - data.Tuning.FatigueRecoveryRest, team.Squad[1].Fatigue);
+            Assert.AreEqual(Math.Max(Player.MinMeter, Player.MaxMeter - r), team.Squad[1].Fatigue);
         }
 
         static Team MoraleTeam(params int[] morales)
@@ -109,16 +112,26 @@ namespace Game.Core.Tests
             return team;
         }
 
+        // A moral não é do treino: ela volta à base no pós-jogo (GameSession.FinishRound).
+        [Test] public void Treino_NaoMexeNaMoral()
+        {
+            var t = data.Tuning;
+            int low = t.MoraleBaseline / 2, high = (t.MoraleBaseline + Player.MaxMeter) / 2;
+            var team = MoraleTeam(low, high);
+            Training.Apply(team, Plan(("m0", Attr.Passe)), t.TrainingSlots, data, prog, new XorShiftRandom(1));
+            CollectionAssert.AreEqual(new[] { low, high }, team.Squad.Select(p => p.Morale));
+        }
+
         [Test] public void MoralVoltaParaABase_SemPassarDela()
         {
             var t = data.Tuning;
             int b = t.MoraleBaseline, r = t.MoraleWeeklyRecovery;
             Assert.Greater(r, 0, "o teste precisa da recuperação ligada");
-            // Com base 70 e recuperação 8: 20 -> 28, 75 -> 70 (não 67), 95 -> 87.
-            int low = b - 50, near = b + r / 2 + 1, high = b + 25;
+            Assert.That(b, Is.InRange(Player.MinMeter + 2 * r, Player.MaxMeter - 2 * r), "base longe dos limites para o teste valer");
+            // Ex.: base 70 e recuperação 8: 54 -> 62, 75 -> 70 (não 67), 86 -> 78.
+            int low = b - 2 * r, near = b + r / 2 + 1, high = b + 2 * r;
             var team = MoraleTeam(low, near, high);
-            // Um treina e dois descansam: a moral volta para todos do mesmo jeito.
-            Training.Apply(team, Plan(("m0", Attr.Passe)), t.TrainingSlots, data, prog, new XorShiftRandom(1));
+            WeeklyMorale.Recover(team, t);
             Assert.AreEqual(low + r, team.Squad[0].Morale);   // abaixo da base: sobe r
             Assert.AreEqual(b, team.Squad[1].Morale);         // perto da base: para nela, sem passar
             Assert.AreEqual(high - r, team.Squad[2].Morale);  // acima da base: desce r
@@ -128,9 +141,11 @@ namespace Game.Core.Tests
         {
             var local = TestData.Load();
             local.Tuning.MoraleWeeklyRecovery = 0;
-            var team = MoraleTeam(20, 75, 95);
-            Training.Apply(team, new TrainingPlan(), local.Tuning.TrainingSlots, local, new ProgressionService(local), new XorShiftRandom(1));
-            CollectionAssert.AreEqual(new[] { 20, 75, 95 }, team.Squad.Select(p => p.Morale));
+            int b = local.Tuning.MoraleBaseline;
+            var team = MoraleTeam(b / 2, b, (b + Player.MaxMeter) / 2);
+            var before = team.Squad.Select(p => p.Morale).ToList();
+            WeeklyMorale.Recover(team, local.Tuning);
+            CollectionAssert.AreEqual(before, team.Squad.Select(p => p.Morale));
         }
     }
 }

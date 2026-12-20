@@ -9,7 +9,7 @@ namespace Game.Core
     {
         public MatchResult UserMatch;
         public List<MatchResult> OtherResults = new List<MatchResult>();
-        // Subidas de nível do time do usuário nesta semana (treino + partida).
+        // Subidas de nível do time do usuário nesta semana (treino, eventos e partida).
         public List<LevelUp> LevelUps = new List<LevelUp>();
     }
 
@@ -34,10 +34,11 @@ namespace Game.Core
         readonly ProgressionService _prog;
         // Partida do usuário em andamento (só na fase Partida).
         MatchSimulation _userMatch;
-        // Subidas de nível do treino da semana, entregues no PostMatchReport.
-        List<LevelUp> _trainingLevelUps = new List<LevelUp>();
 
         public SeasonState State { get; }
+        // A partida do usuário em andamento: a mesma que StartUserMatch devolveu (null fora da fase Partida).
+        // A interface pode pegá-la aqui para jogar e depois passar para FinishRound.
+        public MatchSimulation CurrentMatch => _userMatch;
         public GameData Data => _data;
         public bool IsSeasonOver => State.Phase == WeekPhase.FimDeTemporada;
         public Team UserTeam => State.UserTeam;
@@ -92,6 +93,7 @@ namespace Game.Core
         {
             if (State.Phase == WeekPhase.Partida)
                 throw new InvalidOperationException("Não dá para salvar durante a partida.");
+            State.SaveVersion = SeasonState.CurrentSaveVersion;
             State.Rng = _rng.GetState();
             return SeasonSerializer.ToJson(State);
         }
@@ -99,25 +101,52 @@ namespace Game.Core
         public static GameSession Load(GameData data, string json)
         {
             var state = SeasonSerializer.FromJson(json);
-            if (state.Phase == WeekPhase.Partida)
-                throw new InvalidOperationException("Save inválido: salvo no meio de uma partida.");
-            if (state.UserTeam == null)
-                throw new InvalidOperationException("Save inválido: time do usuário não encontrado.");
+            if (state.SaveVersion < 1 || state.SaveVersion > SeasonState.CurrentSaveVersion)
+                throw new InvalidOperationException($"Save de versão desconhecida ({state.SaveVersion}): " +
+                                                    $"este jogo lê saves da versão 1 até a {SeasonState.CurrentSaveVersion}.");
+            ValidateLoaded(state);
             var rng = new XorShiftRandom(state.Seed);
             rng.SetState(state.Rng);
             return new GameSession(data, state, rng);
         }
 
+        // Confere o save antes de usar: uma parte faltando vira um erro claro, não um NullReferenceException depois.
+        static void ValidateLoaded(SeasonState s)
+        {
+            void Require(bool ok, string problem)
+            {
+                if (!ok) throw new InvalidOperationException("Save inválido: " + problem + ".");
+            }
+            Require(s.Phase != WeekPhase.Partida, "salvo no meio de uma partida");
+            Require(s.Rng != null && (s.Rng.S0 != 0 || s.Rng.S1 != 0), "estado do gerador aleatório ausente");
+            Require(s.Teams != null && s.Teams.All(t => t != null), "lista de times ausente");
+            Require(s.UserTeam != null, "time do usuário não encontrado");
+            Require(s.Schedule != null && s.Schedule.All(r => r != null), "calendário ausente");
+            Require(s.Table != null && s.Table.Rows != null, "tabela ausente");
+            Require(s.Coach != null, "técnico ausente");
+            Require(s.PendingEvents != null, "lista de eventos pendentes ausente");
+            Require(s.WeekLevelUps != null, "lista de subidas de nível da semana ausente");
+            Require(s.MinutesThisSeason != null && s.EventLastRound != null
+                    && s.LevelAtSeasonStart != null && s.TraitsAtSeasonStart != null, "dados da temporada ausentes");
+            // Rodadas jogadas: de 0 até o total; o total só no fim da temporada.
+            int lastRound = s.Phase == WeekPhase.FimDeTemporada ? s.Schedule.Count : s.Schedule.Count - 1;
+            Require(s.CurrentRound >= 0 && s.CurrentRound <= lastRound,
+                    $"rodada {s.CurrentRound} fora do calendário (0 a {lastRound})");
+        }
+
         // ---------- Semana ----------
 
-        public void ResolveEvent(int pendingIndex, int choiceIndex)
+        // Devolve as subidas de nível que o evento deu (XP); elas também entram no PostMatchReport da semana.
+        public List<LevelUp> ResolveEvent(int pendingIndex, int choiceIndex)
         {
             RequirePhase(WeekPhase.Semana);
             if (pendingIndex < 0 || pendingIndex >= State.PendingEvents.Count)
                 throw new ArgumentOutOfRangeException(nameof(pendingIndex), pendingIndex, "Evento pendente inexistente");
             // Apply valida tudo antes de mudar o estado; se lançar, o evento continua pendente.
-            EventResolver.Apply(State, State.PendingEvents[pendingIndex], choiceIndex, _data, _prog, _rng);
+            var ups = EventResolver.Apply(State, State.PendingEvents[pendingIndex], choiceIndex, _data, _prog, _rng);
             State.PendingEvents.RemoveAt(pendingIndex);
+            State.WeekLevelUps.AddRange(ups);
+            return ups;
         }
 
         // As vagas dependem do técnico (habilidades dão vagas extras).
@@ -196,9 +225,9 @@ namespace Game.Core
         // Usa o gerador da sessão, para o save continuar a mesma sequência.
         public IMatchController CreateAiController() => new SmartController(_data, _rng);
 
-        // Aplica o treino da semana com a recuperação semanal (fadiga e moral), uma vez só por semana.
-        // Chamar antes de escalar permite escolher o time já recuperado, como a IA faz.
-        // Se não for chamado, StartUserMatch aplica.
+        // Aplica o treino da semana com a recuperação semanal de fadiga, uma vez só por semana.
+        // Chamar antes de escalar permite escolher o time já descansado, como a IA faz.
+        // Se não for chamado, StartUserMatch aplica. (A moral volta à base no pós-jogo, não aqui.)
         public List<LevelUp> ApplyTraining()
         {
             RequirePhase(WeekPhase.Semana);
@@ -206,7 +235,7 @@ namespace Game.Core
                 throw new InvalidOperationException("O treino desta semana já foi feito.");
             var ups = Training.Apply(UserTeam, State.PendingTraining, CoachService.TrainingSlotsFor(State.Coach, _data),
                                      _data, _prog, _rng);
-            _trainingLevelUps.AddRange(ups);
+            State.WeekLevelUps.AddRange(ups);
             State.PendingTraining = null;
             State.TrainingDoneThisWeek = true;
             return ups;
@@ -255,7 +284,8 @@ namespace Game.Core
                 throw new InvalidOperationException("A partida do usuário ainda não terminou.");
 
             var report = new PostMatchReport { UserMatch = userMatch.ToResult() };
-            report.LevelUps.AddRange(_trainingLevelUps);
+            // Subidas da semana antes da partida (treino e eventos), depois as da partida.
+            report.LevelUps.AddRange(State.WeekLevelUps);
 
             // Os outros jogos da rodada, sem pausas, com o técnico do computador nos dois lados.
             var ai = CreateAiController();
@@ -265,6 +295,11 @@ namespace Game.Core
                 var sim = new MatchSimulation(SetupFor(f), _data, _rng);
                 report.OtherResults.Add(MatchRunner.RunToEnd(sim, ai, ai));
             }
+
+            // Moral volta um pouco à base, uma vez por semana e para todos os times: depois dos jogos da rodada
+            // (todos jogaram com a mesma moral) e antes da moral do resultado. Assim o resultado e os eventos
+            // da próxima semana chegam inteiros ao próximo jogo.
+            foreach (var team in State.Teams) WeeklyMorale.Recover(team, _data.Tuning);
 
             foreach (var r in new[] { report.UserMatch }.Concat(report.OtherResults))
             {
@@ -279,7 +314,7 @@ namespace Game.Core
             State.CurrentRound++;
             State.TrainingDoneThisWeek = false; // semana nova, treino novo
             _userMatch = null;
-            _trainingLevelUps = new List<LevelUp>();
+            State.WeekLevelUps.Clear();
 
             if (State.CurrentRound >= State.Schedule.Count)
             {

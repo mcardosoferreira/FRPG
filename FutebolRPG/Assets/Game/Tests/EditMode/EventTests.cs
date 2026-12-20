@@ -216,9 +216,10 @@ namespace Game.Core.Tests
                 } } }
             });
             var s = NewState();
+            var moraleBefore = s.UserTeam.Squad.Select(p => p.Morale).ToList();
             EventResolver.Apply(s, new ActiveEvent { EventId = "misto" }, 0, data, prog, new XorShiftRandom(1));
             Assert.AreEqual(2, s.Coach.SkillPoints);
-            Assert.IsTrue(s.UserTeam.Squad.All(p => p.Morale == 65));
+            CollectionAssert.AreEqual(moraleBefore.Select(m => m - 5), s.UserTeam.Squad.Select(p => p.Morale));
         }
 
         [Test] public void EscolhaInexistente_Lanca()
@@ -347,9 +348,10 @@ namespace Game.Core.Tests
                 } } }
             });
             var s = NewState();
+            var moraleBefore = s.UserTeam.Squad.Select(p => p.Morale).ToList();
             Assert.Throws<InvalidOperationException>(() =>
                 EventResolver.Apply(s, new ActiveEvent { EventId = "metade", SubjectPlayerId = "naoexiste" }, 0, data, prog, new XorShiftRandom(1)));
-            Assert.IsTrue(s.UserTeam.Squad.All(p => p.Morale == 70));
+            CollectionAssert.AreEqual(moraleBefore, s.UserTeam.Squad.Select(p => p.Morale));
             Assert.AreEqual(0, s.Coach.SkillPoints);
         }
     }

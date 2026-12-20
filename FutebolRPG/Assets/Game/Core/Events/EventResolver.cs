@@ -7,9 +7,9 @@ namespace Game.Core
     public static class EventResolver
     {
         // Aplica os efeitos da escolha. Moral e atributos passam pelos métodos que limitam a faixa;
-        // XP passa por AwardXp (com o bônus de "Aprendiz rápido").
-        public static void Apply(SeasonState s, ActiveEvent e, int choiceIndex, GameData data,
-                                 ProgressionService prog, IRandom rng)
+        // XP passa por AwardXp (com o bônus de "Aprendiz rápido"). Devolve as subidas de nível que o XP deu.
+        public static List<LevelUp> Apply(SeasonState s, ActiveEvent e, int choiceIndex, GameData data,
+                                          ProgressionService prog, IRandom rng)
         {
             var def = data.Events.FirstOrDefault(d => d.Id == e.EventId)
                       ?? throw new ArgumentException($"Evento desconhecido: {e.EventId}", nameof(e));
@@ -35,6 +35,7 @@ namespace Game.Core
                 plan.Add((fx, Targets(fx, e, user, def)));
             }
 
+            var ups = new List<LevelUp>();
             foreach (var (fx, targets) in plan)
             {
                 if (targets == null)
@@ -51,11 +52,12 @@ namespace Game.Core
                                 throw new InvalidOperationException($"Evento '{def.Id}': efeito de atributo sem Attribute");
                             p.AddAttr(fx.Attribute.Value, fx.Amount);
                             break;
-                        case EffectStat.Xp: prog.AwardXp(p, fx.Amount, rng); break;
+                        case EffectStat.Xp: ups.AddRange(prog.AwardXp(p, fx.Amount, rng)); break;
                         default:
                             throw new InvalidOperationException($"Evento '{def.Id}': {fx.Stat} não vale para jogadores");
                     }
             }
+            return ups;
         }
 
         static List<Player> Targets(EventEffect fx, ActiveEvent e, Team user, EventDef def)
