@@ -30,7 +30,7 @@ namespace Game.Core.Tests
                 GoalsPerMatch = Mid(t.GoalsPerMatch),
                 PaWinRateGainPoints = Mid(t.PaWinRateGainPoints),
                 StrongestTeamTitleRate = Mid(t.StrongestTeamTitleRate),
-                TraitPickRateWhenOffered = new Dictionary<string, float> { ["maestro"] = t.MaxTraitPickRateWhenOffered / 2 },
+                TraitPickShare = new Dictionary<string, float> { ["maestro"] = t.MaxTraitPickRateWhenOffered / 2 },
             };
         }
 
@@ -59,13 +59,31 @@ namespace Game.Core.Tests
             report.VeteranLevelUps = t.VeteranLevelUps.Min - 1;
             report.PaWinRateGainPoints = t.PaWinRateGainPoints.Max + 1;
             report.StrongestTeamTitleRate = t.StrongestTeamTitleRate.Min / 2;
-            report.TraitPickRateWhenOffered["lider"] = t.MaxTraitPickRateWhenOffered + 0.1f;
+            report.TraitPickShare["lider"] = t.MaxTraitPickRateWhenOffered + 0.1f;
 
             var falhas = report.Failures(t);
             Assert.AreEqual(5, falhas.Count, string.Join("\n", falhas));
             foreach (var nome in new[] { "YouthLevelUps", "VeteranLevelUps", "PaWinRateGainPoints", "StrongestTeamTitleRate", "lider" })
                 Assert.IsTrue(falhas.Any(f => f.Contains(nome)), "faltou a falha de " + nome + ":\n" + string.Join("\n", falhas));
             Assert.IsFalse(falhas.Any(f => f.Contains("maestro")), "maestro está abaixo do máximo");
+        }
+
+        // A meta de traços é a parcela máxima de todas as escolhas; a taxa quando oferecido é só informação.
+        [Test]
+        public void Failures_TracoConfereSoAParcelaMaxima()
+        {
+            var data = TestData.Load();
+            float max = data.Targets.MaxTraitPickRateWhenOffered;
+            var report = ReportInsideTargets(data.Targets);
+            report.TraitPickRateWhenOffered["maestro"] = 0.95f; // escolhido quase sempre que aparece...
+            Assert.IsEmpty(report.Failures(data.Targets), "...mas a parcela dele é pequena: não é falha");
+
+            report.TraitPickShare["lider"] = max + 0.05f;
+            report.TraitPickShare["xerife"] = max + 0.10f;
+            var falhas = report.Failures(data.Targets);
+            Assert.AreEqual(1, falhas.Count, "só o traço mais escolhido vira linha: " + string.Join("\n", falhas));
+            StringAssert.Contains("xerife", falhas[0]);
+            StringAssert.Contains("parcela", falhas[0]);
         }
 
         [Test]
@@ -105,9 +123,10 @@ namespace Game.Core.Tests
             Assert.AreEqual(a.VeteranLevelUps, b.VeteranLevelUps);
             Assert.AreEqual(a.PaWinRateGainPoints, b.PaWinRateGainPoints);
             Assert.AreEqual(a.StrongestTeamTitleRate, b.StrongestTeamTitleRate);
-            CollectionAssert.AreEquivalent(a.TraitPickRateWhenOffered, b.TraitPickRateWhenOffered);
+            CollectionAssert.AreEquivalent(a.TraitPickShare, b.TraitPickShare);
             Assert.Greater(a.GoalsPerMatch, 0f, "as partidas da temporada foram contadas");
-            Assert.IsNotEmpty(a.TraitPickRateWhenOffered, "houve ofertas de traço");
+            Assert.IsNotEmpty(a.TraitPickShare, "houve ofertas de traço");
+            Assert.AreEqual(1f, a.TraitPickShare.Values.Sum(), 1e-4, "as parcelas somam todas as escolhas");
         }
     }
 }

@@ -15,6 +15,9 @@ namespace Game.Core
         public Range GoalsPerMatch;
         public Range PaWinRateGainPoints;
         public Range StrongestTeamTitleRate;
+        // Conferida como "parcela máxima de todas as escolhas": nenhum traço pode ser mais que esta
+        // fração de todos os traços escolhidos na simulação. (A taxa "quando oferecido" não serve:
+        // com ofertas de 3 opções, a média dela é pelo menos 1/3.) O nome da chave ficou o do arquivo.
         public float MaxTraitPickRateWhenOffered;
 
         // Como as métricas são medidas (não são metas).

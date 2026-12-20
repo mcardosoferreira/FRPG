@@ -18,13 +18,18 @@ namespace Game.Core
         public float PaWinRateGainPoints;
         // Fração das temporadas em que o time mais forte no início foi campeão.
         public float StrongestTeamTitleRate;
-        // Por traço: vezes escolhido / vezes oferecido (só traços que apareceram em alguma oferta).
-        public Dictionary<string, float> TraitPickRateWhenOffered = new Dictionary<string, float>();
+        // Por traço: vezes escolhido / total de escolhas de traço na simulação (todos os times).
+        // É esta parcela que a meta MaxTraitPickRateWhenOffered confere ("parcela máxima de todas as escolhas").
+        public Dictionary<string, float> TraitPickShare = new Dictionary<string, float>();
 
         // Detalhes para o relatório em texto (não entram nas metas).
         public int Seasons;
         public int MatchesSimulated;
+        // Por traço: vezes escolhido / vezes oferecido. Só informação: com ofertas de 3 opções,
+        // a média dessa taxa é pelo menos 1/3, então ela não serve como meta.
+        public Dictionary<string, float> TraitPickRateWhenOffered = new Dictionary<string, float>();
         public Dictionary<string, int> TraitTimesOffered = new Dictionary<string, int>();
+        public Dictionary<string, int> TraitTimesChosen = new Dictionary<string, int>();
         public Dictionary<string, float> TraitImpact = new Dictionary<string, float>();
 
         // Uma linha legível por meta fora da faixa. Lista vazia = tudo dentro das metas.
@@ -36,9 +41,12 @@ namespace Game.Core
             Check(list, "GoalsPerMatch", GoalsPerMatch, t.GoalsPerMatch);
             Check(list, "PaWinRateGainPoints", PaWinRateGainPoints, t.PaWinRateGainPoints);
             Check(list, "StrongestTeamTitleRate", StrongestTeamTitleRate, t.StrongestTeamTitleRate);
-            foreach (var kv in TraitPickRateWhenOffered.OrderBy(kv => kv.Key, StringComparer.Ordinal))
-                if (kv.Value > t.MaxTraitPickRateWhenOffered)
-                    list.Add($"TraitPickRateWhenOffered[{kv.Key}] {F(kv.Value)} acima de {F(t.MaxTraitPickRateWhenOffered)}");
+            // Só o traço mais escolhido importa: se ele está dentro do limite, todos estão.
+            var top = TraitPickShare.OrderByDescending(kv => kv.Value).ThenBy(kv => kv.Key, StringComparer.Ordinal)
+                                    .FirstOrDefault();
+            if (top.Key != null && top.Value > t.MaxTraitPickRateWhenOffered)
+                list.Add($"TraitPickShare[{top.Key}] {F(top.Value)} acima de {F(t.MaxTraitPickRateWhenOffered)} " +
+                         "(parcela máxima de todas as escolhas de traço)");
             return list;
         }
 

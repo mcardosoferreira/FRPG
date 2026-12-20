@@ -90,11 +90,14 @@ namespace Game.Core
                 StrongestTeamTitleRate = seasons == 0 ? 0f : (float)strongestTitles / seasons,
                 TraitImpact = impact,
             };
+            int totalChosen = chooser.TimesChosen.Values.Sum();
             foreach (var kv in chooser.TimesOffered)
             {
-                report.TraitTimesOffered[kv.Key] = kv.Value;
                 int chosen = chooser.TimesChosen.TryGetValue(kv.Key, out var c) ? c : 0;
+                report.TraitTimesOffered[kv.Key] = kv.Value;
+                report.TraitTimesChosen[kv.Key] = chosen;
                 report.TraitPickRateWhenOffered[kv.Key] = (float)chosen / kv.Value;
+                report.TraitPickShare[kv.Key] = totalChosen == 0 ? 0f : (float)chosen / totalChosen;
             }
             return report;
         }

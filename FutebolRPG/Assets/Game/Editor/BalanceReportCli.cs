@@ -48,22 +48,28 @@ namespace FutebolRPG.EditorTools
             Line(sb, "Títulos do time mais forte", report.StrongestTeamTitleRate, t.StrongestTeamTitleRate);
             sb.AppendLine();
 
-            sb.AppendLine($"Escolha de traços (máximo permitido quando oferecido: {Num(t.MaxTraitPickRateWhenOffered)})");
-            sb.AppendLine("Traço                        Impacto   Oferecido  Escolhido  Taxa   Situação");
+            // A meta de traços é conferida como "parcela máxima de todas as escolhas" (ver BalanceTargets).
+            sb.AppendLine($"Escolha de traços — meta: nenhum traço passa de {Num(t.MaxTraitPickRateWhenOffered)} de todas as escolhas");
+            sb.AppendLine("(conferida como parcela máxima de todas as escolhas; a taxa quando oferecido é só informação)");
+            sb.AppendLine("Traço                        Impacto   Oferecido  Escolhido  Taxa ofer.  Parcela  Situação");
+            var neverPicked = new System.Collections.Generic.List<string>();
             foreach (var trait in data.Traits.Values.OrderBy(x => x.Id, StringComparer.Ordinal))
             {
                 float impact = report.TraitImpact.TryGetValue(trait.Id, out var i) ? i : 0f;
-                if (!report.TraitPickRateWhenOffered.TryGetValue(trait.Id, out var rate))
+                if (!report.TraitTimesOffered.TryGetValue(trait.Id, out var offered))
                 {
-                    sb.AppendLine($"{trait.Name,-28} {Num(impact),7}   {0,9}  {"-",9}  {"-",5}  nunca oferecido");
+                    neverPicked.Add(trait.Name);
+                    sb.AppendLine($"{trait.Name,-28} {Num(impact),7}   {0,9}  {"-",9}  {"-",10}  {"-",7}  nunca oferecido");
                     continue;
                 }
-                int offered = report.TraitTimesOffered[trait.Id];
-                int chosen = (int)Math.Round(rate * offered);
-                string status = rate <= t.MaxTraitPickRateWhenOffered ? "OK" : "FORA";
-                sb.AppendLine($"{trait.Name,-28} {Num(impact),7}   {offered,9}  {chosen,9}  {Num(rate),5}  {status}");
+                int chosen = report.TraitTimesChosen[trait.Id];
+                float share = report.TraitPickShare[trait.Id];
+                if (chosen == 0) neverPicked.Add(trait.Name);
+                string status = share <= t.MaxTraitPickRateWhenOffered ? "OK" : "FORA";
+                sb.AppendLine($"{trait.Name,-28} {Num(impact),7}   {offered,9}  {chosen,9}  {Num(report.TraitPickRateWhenOffered[trait.Id]),10}  {Num(share),7}  {status}");
             }
             sb.AppendLine("(Impacto = ganho de taxa de vitória, em pontos %, quando um titular de nível médio recebe o traço.)");
+            sb.AppendLine("Traços nunca escolhidos: " + (neverPicked.Count == 0 ? "nenhum" : string.Join(", ", neverPicked)));
             sb.AppendLine();
 
             var falhas = report.Failures(t);
