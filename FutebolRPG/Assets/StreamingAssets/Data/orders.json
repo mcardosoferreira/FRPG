@@ -1,0 +1,7 @@
+[
+  { "Id": "pressionar", "Name": "Pressionar", "PaCost": 2, "Type": "Pressionar", "Value": 1.0 },
+  { "Id": "recuar", "Name": "Recuar", "PaCost": 1, "Type": "Recuar", "Value": 1.0 },
+  { "Id": "atacar-pelos-lados", "Name": "Atacar pelos lados", "PaCost": 2, "Type": "AtacarPelosLados", "Value": 1.0 },
+  { "Id": "substituicao", "Name": "Substituição", "PaCost": 1, "Type": "Substituicao", "Value": 0 },
+  { "Id": "discurso", "Name": "Discurso", "PaCost": 1, "Type": "Discurso", "Value": 5 }
+]
