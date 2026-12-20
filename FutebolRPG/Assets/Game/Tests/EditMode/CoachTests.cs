@@ -152,16 +152,23 @@ namespace Game.Core.Tests
         {
             var d = TestData.Load();
             var skill = SkillWith(d, SkillEffectType.OrderEffectBonus);
-            var (sim, _) = TestFactory.Match(seed: 3, setupOverride: s => s.HomeCoach = CoachWith(d, skill));
-            sim.Advance();
-            Assert.AreEqual(OrderResult.Ok, sim.ApplyOrder(Side.Home, "pressionar"));
-            Assert.AreEqual(OrderResult.Ok, sim.ApplyOrder(Side.Away, "pressionar"));
-            double plain = sim.TacticEffect(Side.Away);
-            double boosted = sim.TacticEffect(Side.Home);
-            Assert.AreEqual(d.Orders["pressionar"].Value * d.Tuning.OrderBaseEffect, plain, 1e-6);
-            Assert.AreEqual(plain * (1 + skill.Value / 100.0), boosted, 1e-6);
-            Assert.AreEqual(1f + skill.Value / 100f, CoachService.OrderEffectMultiplier(CoachWith(d, skill), d), 1e-6);
-            Assert.AreEqual(1f, CoachService.OrderEffectMultiplier(new Coach(), d), 1e-6);
+            // Mesma semente e times: só muda a ordem dada e o técnico. Mede a chance real de posse do mandante.
+            double HomePossession(Coach coach, string orderId)
+            {
+                var (sim, _) = TestFactory.Match(seed: 3, setupOverride: s => s.HomeCoach = coach);
+                sim.Advance();
+                if (orderId != null) Assert.AreEqual(OrderResult.Ok, sim.ApplyOrder(Side.Home, orderId));
+                return new LanceResolver(sim, sim.Data.Tuning, new XorShiftRandom(1)).PossessionChanceHome();
+            }
+            double none = HomePossession(new Coach(), null);
+            double plain = HomePossession(new Coach(), "pressionar");
+            double boosted = HomePossession(CoachWith(d, skill), "pressionar");
+            double baseGain = d.Orders["pressionar"].Value * d.Tuning.OrderBaseEffect;
+            Assert.That(none, Is.InRange(d.Tuning.ChanceMin + 0.1, d.Tuning.ChanceMax - 0.1), "fora do limite, o fator não apareceria");
+            Assert.AreEqual(baseGain, plain - none, 1e-9);
+            Assert.AreEqual(baseGain * (1 + skill.Value / 100.0), boosted - none, 1e-9);
+            Assert.AreEqual(1 + skill.Value / 100.0, CoachService.OrderEffectMultiplier(CoachWith(d, skill), d), 1e-12);
+            Assert.AreEqual(1.0, CoachService.OrderEffectMultiplier(new Coach(), d), 1e-12);
         }
 
         [Test] public void SpeechMoraleBonus_AumentaMoralDoDiscurso()
@@ -228,15 +235,20 @@ namespace Game.Core.Tests
             int pa = sim.ActionPoints(Side.Home);
             Assert.AreEqual(OrderResult.InvalidArgs, sim.ApplyOrder(Side.Home, "pressionar"));
             Assert.AreEqual(pa, sim.ActionPoints(Side.Home));
-            // Outra tática troca a anterior normalmente; e na decisão seguinte a mesma volta a valer.
+            // Outra tática troca a anterior normalmente.
             Assert.AreEqual(OrderResult.Ok, sim.ApplyOrder(Side.Home, "recuar"));
+            // No intervalo (decisão dos dois lados) a mesma ordem volta a valer.
             sim.ContinueAfterDecision();
-            int guard = 0;
-            while (sim.PendingDecision == null && !sim.IsFinished && guard++ < 20) sim.Advance();
-            if (sim.PendingDecision != null && sim.PendingDecision.Sides.Contains(Side.Home))
-                Assert.AreEqual(OrderResult.Ok, sim.ApplyOrder(Side.Home, "recuar"));
+            while (!sim.IsFinished && (sim.PendingDecision == null || sim.PendingDecision.Kind != DecisionKind.Intervalo))
+            {
+                if (sim.PendingDecision != null) sim.ContinueAfterDecision();
+                sim.Advance();
+            }
+            Assert.IsNotNull(sim.PendingDecision, "o intervalo precisa ter sido alcançado");
+            Assert.AreEqual(DecisionKind.Intervalo, sim.PendingDecision.Kind);
+            Assert.Contains(Side.Home, sim.PendingDecision.Sides.ToList());
+            Assert.AreEqual(OrderResult.Ok, sim.ApplyOrder(Side.Home, "recuar"));
         }
-
         // ---------- Dados ----------
 
         [Test] public void Dados_6PorRamo_RequisitosExistem()

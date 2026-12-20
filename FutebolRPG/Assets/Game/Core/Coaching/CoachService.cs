@@ -36,8 +36,8 @@ namespace Game.Core
             => data.Tuning.TrainingSlots + SumOf(c, data, SkillEffectType.TrainingSlotBonus);
 
         // Value da habilidade é em porcentagem: 15 => ordens 15% mais fortes.
-        public static float OrderEffectMultiplier(Coach c, GameData data)
-            => 1f + SumOf(c, data, SkillEffectType.OrderEffectBonus) / 100f;
+        public static double OrderEffectMultiplier(Coach c, GameData data)
+            => 1.0 + SumOf(c, data, SkillEffectType.OrderEffectBonus) / 100.0;
 
         // Moral extra que o discurso dá a cada jogador em campo.
         public static int SpeechMoraleBonus(Coach c, GameData data) => SumOf(c, data, SkillEffectType.SpeechMoraleBonus);

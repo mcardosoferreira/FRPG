@@ -78,7 +78,7 @@ namespace Game.Core
         // ---------- Chances ----------
 
         // Chance de o mandante ficar com a bola neste lance.
-        double PossessionChanceHome()
+        internal double PossessionChanceHome()
         {
             var h = _sim.State(Side.Home);
             var a = _sim.State(Side.Away);

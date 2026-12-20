@@ -19,7 +19,7 @@ namespace Game.Core.Tests
 
         [Test] public void SemPontosSuficientes_Recusada()
         {
-            // Tatica 1 + LeituraDeJogo 1 → 3 + (2 - 20) / 8 = 1 PA.
+            // Tatica 1 + LeituraDeJogo 1 → 3 + floor(-18 / 8) = 0, e o mínimo (MinActionPoints) leva a 1 PA.
             var (sim, _) = TestFactory.Match(seed: 2, setupOverride: s => s.HomeCoach = new Coach { Tatica = 1, LeituraDeJogo = 1 });
             sim.Advance();
             Assert.AreEqual(1, sim.ActionPoints(Side.Home));

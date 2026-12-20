@@ -203,9 +203,6 @@ namespace Game.Core
 
         internal GameData Data => _data;
 
-        // Efeito atual da ordem tática do lado (0 sem ordem), já com o bônus de habilidade do técnico.
-        internal double TacticEffect(Side s) => State(s).Tactic == null ? 0 : _lances.OrderEffect(State(s));
-
         internal SideState State(Side s) => s == Side.Home ? _home : _away;
 
         internal PlayerMatchStats Stats(string playerId)
