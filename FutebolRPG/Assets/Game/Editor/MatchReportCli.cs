@@ -18,7 +18,7 @@ namespace FutebolRPG.EditorTools
             try
             {
                 int seed = ReadIntArg("-seed", 1);
-                string path = Write(seed);
+                string path = Write(seed, ReadIntArg("-traits", 0) == 1);
                 Debug.Log("Relatório da partida escrito em " + path);
             }
             catch (Exception e)
@@ -28,7 +28,7 @@ namespace FutebolRPG.EditorTools
             }
         }
 
-        static string Write(int seed)
+        static string Write(int seed, bool withTraits)
         {
             var data = GameDataLoader.LoadFromDirectory(Path.Combine(Application.streamingAssetsPath, "Data"));
             var teams = LeagueGenerator.Generate(data, new XorShiftRandom((ulong)seed));
@@ -36,6 +36,7 @@ namespace FutebolRPG.EditorTools
             var setup = new MatchSetup { Home = teams[0], Away = teams[1], HomeCoach = new Coach(), AwayCoach = new Coach() };
             AutoLineup.Apply(setup.Home, formation);
             AutoLineup.Apply(setup.Away, formation);
+            if (withTraits) GiveDemoTraits(data, setup.Home, setup.Away);
 
             var sim = new MatchSimulation(setup, data, new XorShiftRandom((ulong)seed));
             int paHome = sim.ActionPoints(Side.Home), paAway = sim.ActionPoints(Side.Away);
@@ -94,6 +95,25 @@ namespace FutebolRPG.EditorTools
                 sb.AppendLine($"  {p.Name,-24} {p.Position,-3} {s.Minutes,4} {s.Goals,5} {s.Tackles,9} {s.Saves,8} {s.Rating,5:0.0}{extra}");
             }
             sb.AppendLine();
+        }
+
+        // Só para o relatório: cada jogador recebe um traço compatível (em ordem de id) e os pares do time têm jogos juntos,
+        // para os traços e sinergias aparecerem no relato. Uso: -traits 1
+        static void GiveDemoTraits(GameData data, params Team[] teams)
+        {
+            var traits = data.Traits.Values.OrderBy(t => t.Id, StringComparer.Ordinal).ToList();
+            foreach (var team in teams)
+            {
+                int n = 0;
+                foreach (var p in team.Squad)
+                {
+                    var fit = traits.Where(t => t.Positions.Contains(p.Position)).ToList();
+                    if (fit.Count > 0) p.TraitIds.Add(fit[n++ % fit.Count].Id);
+                }
+                foreach (var a in team.Squad)
+                    foreach (var b in team.Squad)
+                        if (string.CompareOrdinal(a.Id, b.Id) < 0) team.PartnershipGames[Team.PartnershipKey(a.Id, b.Id)] = 5;
+            }
         }
 
         static int ReadIntArg(string name, int fallback)

@@ -16,6 +16,8 @@ namespace Game.Core
         readonly int[] _lanceMinutes;
         readonly List<MatchLogEntry> _log = new List<MatchLogEntry>();
         readonly Dictionary<string, PlayerMatchStats> _stats = new Dictionary<string, PlayerMatchStats>();
+        // Sinergias já registradas no relato (lado + id), para registrar uma vez por partida.
+        readonly HashSet<string> _synergiesLogged = new HashSet<string>();
 
         int _nextLance;
         int _minute;
@@ -199,6 +201,8 @@ namespace Game.Core
 
         // ---------- Usados pelo LanceResolver ----------
 
+        internal GameData Data => _data;
+
         internal SideState State(Side s) => s == Side.Home ? _home : _away;
 
         internal PlayerMatchStats Stats(string playerId)
@@ -214,7 +218,7 @@ namespace Game.Core
                                          TraitId = traitId, SynergyId = synergyId, Text = text });
         }
 
-        // Gancho para a Task 5: registra o disparo de um traço no relato.
+        // Registra o disparo de um traço no relato.
         internal void LogTrait(Side side, string playerId, string traitId, string text)
             => AddLog(_minute, LogKind.Traco, side, playerId, text, traitId: traitId);
 
@@ -227,8 +231,17 @@ namespace Game.Core
             conceding.HasConceded = true;
             Stats(scorer.Id).Goals++;
             foreach (var id in scoring.OnField) scoring.Team.Find(id).AddMorale(_t.MoraleGainOnGoal);
-            foreach (var id in conceding.OnField) conceding.Team.Find(id).AddMorale(-_t.MoraleLossOnConcede);
             AddLog(minute, LogKind.Gol, side, scorer.Id, $"{minute}' ⚽ Gol! {scorer.Name} {GoalPhrase(minute)} {Score()}.");
+            // Um Líder em campo reduz a perda de moral de quem sofreu o gol.
+            int loss = TraitRules.MoraleLossOnConcede(this, conceding.Side, _t.MoraleLossOnConcede, _data);
+            foreach (var id in conceding.OnField) conceding.Team.Find(id).AddMorale(-loss);
+        }
+
+        // Registra a sinergia no relato na primeira vez em que ela age neste lado.
+        internal void LogSynergyOnce(Side side, SynergyDef synergy, string text)
+        {
+            if (_synergiesLogged.Add(side + ":" + synergy.Id))
+                AddLog(_minute, LogKind.Sinergia, side, null, text, synergyId: synergy.Id);
         }
 
         // Expulsão: o jogador sai de campo e o time segue com menos.
@@ -268,8 +281,27 @@ namespace Game.Core
                     st.Rating = Rating(st);
                     r.Stats[id] = st;
                 }
+            AddPartnerships(r);
             return r;
         }
+
+        // Pares do mesmo time que dividiram o campo por pelo menos PartnershipMinMinutes.
+        void AddPartnerships(MatchResult r)
+        {
+            foreach (var side in new[] { _home, _away })
+            {
+                var ids = side.Played.OrderBy(id => id, StringComparer.Ordinal).ToList(); // ordem fixa, sem depender do HashSet
+                for (int i = 0; i < ids.Count; i++)
+                    for (int j = i + 1; j < ids.Count; j++)
+                    {
+                        int from = Math.Max(side.EnteredAt[ids[i]], side.EnteredAt[ids[j]]);
+                        int to = Math.Min(LeftOrEnd(side, ids[i]), LeftOrEnd(side, ids[j]));
+                        if (to - from >= _t.PartnershipMinMinutes) r.PartnershipsPlayed.Add((ids[i], ids[j]));
+                    }
+            }
+        }
+
+        int LeftOrEnd(SideState side, string id) => side.LeftAt.TryGetValue(id, out var l) ? l : _minute;
 
         // Nota = base + bônus por gol, desarme e defesa − punição por expulsão, dentro da faixa.
         float Rating(PlayerMatchStats s)

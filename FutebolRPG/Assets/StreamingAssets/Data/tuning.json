@@ -67,5 +67,10 @@
   "RatingMin": 1.0,
   "RatingMax": 10.0,
   "AiSubFatigueThreshold": 55,
-  "AiSpeechMoraleThreshold": 60
+  "AiSpeechMoraleThreshold": 60,
+  "PenaltyShareOfShots": 0.06,
+  "PenaltyGoalBonus": 0.35,
+  "AerialShareOfShots": 0.25,
+  "AggressionCardRiskBonus": 0.06,
+  "PartnershipMinMinutes": 45
 }

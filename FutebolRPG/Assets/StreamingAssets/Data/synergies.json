@@ -1,1 +1,6 @@
-[]
+[
+  { "Id": "entrosamento", "Name": "Entrosamento", "Type": "Partnership", "TraitA": null, "TraitB": null, "PositionGroup": ["ZAG"], "MinGamesTogether": 5, "Value": 0.05 },
+  { "Id": "sintonia-no-meio", "Name": "Sintonia no meio", "Type": "Partnership", "TraitA": null, "TraitB": null, "PositionGroup": ["VOL", "MEI"], "MinGamesTogether": 5, "Value": 0.05 },
+  { "Id": "dupla-de-area", "Name": "Dupla de área", "Type": "Partnership", "TraitA": null, "TraitB": null, "PositionGroup": ["ATA"], "MinGamesTogether": 6, "Value": 0.05 },
+  { "Id": "cruzamento-e-cabeca", "Name": "Cruzamento e cabeça", "Type": "TraitPair", "TraitA": "garcom", "TraitB": "dono-do-ar", "PositionGroup": null, "MinGamesTogether": 0, "Value": 0.06 }
+]

@@ -39,7 +39,7 @@ namespace Game.Core
                 Attacker = PickWeighted(att, BuildUpPositions, p => p.GetAttr(Attr.Passe) + p.GetAttr(Attr.Drible)),
                 Defender = PickWeighted(def, DefensePositions, p => p.GetAttr(Attr.Defesa)),
             };
-            // (Task 5: os traços entram aqui, mexendo em ctx.BuildUpBonus.)
+            TraitRules.Apply(ctx, _sim.Data); // traços e sinergias mexem em ctx.BuildUpBonus
 
             if (!Roll(BuildUpChance(ctx, att, def)))
             {
@@ -52,7 +52,13 @@ namespace Game.Core
                 ctx.Stage = LanceStage.Finalizacao;
                 ctx.Shooter = PickWeighted(att, ShooterPositions, p => p.GetAttr(Attr.Finalizacao));
                 ctx.Keeper = Keeper(def);
-                // (Task 5: os traços entram aqui, mexendo em ctx.GoalBonus.)
+                // Parte das finalizações é pênalti; das outras, parte é bola aérea.
+                ctx.IsPenalty = Roll(_t.PenaltyShareOfShots);
+                ctx.IsAerial = !ctx.IsPenalty && Roll(_t.AerialShareOfShots);
+                if (ctx.IsPenalty)
+                    _sim.AddLog(minute, LogKind.Lance, attackSide, ctx.Shooter.Id,
+                        $"{minute}' 🎯 Pênalti para {att.Team.Name}! {ctx.Shooter.Name} vai para a cobrança.");
+                TraitRules.Apply(ctx, _sim.Data); // traços e sinergias mexem em ctx.GoalBonus
 
                 if (Roll(GoalChance(ctx)))
                     _sim.ScoreGoal(attackSide, ctx.Shooter, minute);
@@ -104,6 +110,7 @@ namespace Game.Core
             double p = _t.BaseGoalChance
                 + _t.AttributeWeight * (Eff(ctx.Shooter, Attr.Finalizacao) - keeper)
                 + _t.MoraleWeight * (ctx.Shooter.Morale - ctx.Keeper.Morale)
+                + (ctx.IsPenalty ? _t.PenaltyGoalBonus : 0)
                 + ctx.GoalBonus;
             return Clamp(p);
         }
@@ -147,7 +154,7 @@ namespace Game.Core
         // segundo amarelo também expulsa. Time no mínimo de jogadores não leva mais cartão.
         void MaybeCard(LanceContext ctx, SideState def)
         {
-            if (!Roll(_t.CardChancePerLance)) return;
+            if (!Roll(_t.CardChancePerLance + ctx.CardBonus)) return;
             if (def.OnField.Count <= _t.MinPlayersOnField) return;
             var p = ctx.Defender;
             if (!def.OnField.Contains(p.Id)) return;

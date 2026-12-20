@@ -63,13 +63,16 @@ namespace Game.Core
         // Chave: id do jogador. Só quem entrou em campo.
         public Dictionary<string, PlayerMatchStats> Stats = new Dictionary<string, PlayerMatchStats>();
         public List<MatchLogEntry> Log = new List<MatchLogEntry>();
+        // Pares do mesmo time que jogaram juntos tempo suficiente (ids em ordem alfabética).
+        // A Task 9 soma +1 em Team.PartnershipGames para cada um.
+        public List<(string, string)> PartnershipsPlayed = new List<(string, string)>();
     }
 
     // Etapa do lance em que o contexto está sendo usado.
     internal enum LanceStage { Construcao, Finalizacao }
 
     // Tudo o que um lance precisa saber, montado antes de sortear o resultado.
-    // Gancho para a Task 5: os traços leem o contexto, somam nos bônus e chamam Sim.LogTrait.
+    // Os traços (TraitRules) leem o contexto, somam nos bônus e chamam Sim.LogTrait.
     internal class LanceContext
     {
         public MatchSimulation Sim;
@@ -84,6 +87,11 @@ namespace Game.Core
         // Modificadores somados direto na chance da etapa (ex.: +0.05 = +5 pontos percentuais).
         public float BuildUpBonus;
         public float GoalBonus;
+        // Chance extra de cartão neste lance (traço agressivo).
+        public float CardBonus;
+        // Tipo da finalização (sorteado pelo LanceResolver).
+        public bool IsPenalty;
+        public bool IsAerial;
     }
 
     // Estado de um lado durante a partida.

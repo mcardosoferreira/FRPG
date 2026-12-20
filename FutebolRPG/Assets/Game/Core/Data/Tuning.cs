@@ -90,5 +90,15 @@ namespace Game.Core
         // IA do técnico (SmartController)
         public int AiSubFatigueThreshold { get; set; }
         public int AiSpeechMoraleThreshold { get; set; }
+        // Traços e jogadas especiais
+        // Fração das finalizações que são pênalti, e quanto o pênalti soma na chance de gol
+        public float PenaltyShareOfShots { get; set; }
+        public float PenaltyGoalBonus { get; set; }
+        // Fração das finalizações (fora pênalti) que vêm de bola aérea
+        public float AerialShareOfShots { get; set; }
+        // Chance extra de cartão no lance de quem tem o traço de agressividade
+        public float AggressionCardRiskBonus { get; set; }
+        // Minutos mínimos em campo juntos para a dupla ganhar um jogo de entrosamento
+        public int PartnershipMinMinutes { get; set; }
     }
 }
