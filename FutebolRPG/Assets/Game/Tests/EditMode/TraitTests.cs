@@ -214,8 +214,8 @@ namespace Game.Core.Tests
 
         [Test] public void Active_DevolveSoSinergiasQueCumpremORequisito()
         {
-            var (sim, a, b) = ZagPair(5);
             var data = TestData.Load();
+            var (sim, a, b) = ZagPair(data.Synergies.First(s => s.Id == "entrosamento").MinGamesTogether);
             var home = sim.TeamOf(Side.Home);
             CollectionAssert.Contains(SynergyRules.Active(home, sim.OnField(Side.Home), data).Select(s => s.Id).ToList(), "entrosamento");
             // Sem um dos dois em campo, a sinergia some.

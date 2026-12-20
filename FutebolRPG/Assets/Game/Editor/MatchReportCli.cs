@@ -101,7 +101,7 @@ namespace FutebolRPG.EditorTools
         // (com o maior MinGamesTogether das sinergias) para os traços e sinergias aparecerem no relato. Uso: -traits 1
         static void GiveDemoTraits(GameData data, params Team[] teams)
         {
-            int games = data.Synergies.Where(s => s.Type == SynergyType.Partnership).Max(s => s.MinGamesTogether);
+            int games = data.Synergies.Where(s => s.Type == SynergyType.Partnership).Select(s => s.MinGamesTogether).DefaultIfEmpty(0).Max();
             var traits = data.Traits.Values.OrderBy(t => t.Id, StringComparer.Ordinal).ToList();
             foreach (var team in teams)
             {
