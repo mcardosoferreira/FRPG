@@ -17,7 +17,8 @@ namespace Game.Core
         };
 
         // Atributos em que cada posição é mais forte (recebem PositionAttrBonus).
-        static Attr[] KeyAttrs(Position p)
+        // Também usado pela escalação automática (AutoLineup).
+        internal static Attr[] KeyAttrs(Position p)
         {
             switch (p)
             {

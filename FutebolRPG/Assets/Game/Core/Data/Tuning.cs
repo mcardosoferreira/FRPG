@@ -58,5 +58,37 @@ namespace Game.Core
         public int PositionAttrBonus { get; set; }
         // IA
         public float AutoPickNoise { get; set; }
+        // Partida: relógio e momentos de decisão
+        public int MatchMinutes { get; set; }
+        public int HalftimeMinute { get; set; }
+        public int FinalStretchMinute { get; set; }
+        // Partida: limites de toda chance (nenhum lance é certeza nem impossível)
+        public float ChanceMin { get; set; }
+        public float ChanceMax { get; set; }
+        // Partida: chance base de a construção da jogada passar pela defesa
+        public float BuildUpBaseChance { get; set; }
+        // Partida: perda na disputa de posse por jogador a menos em campo
+        public float ShortHandedPenalty { get; set; }
+        // Partida: fadiga extra por lance de quem está pressionando
+        public int PressExtraFatigue { get; set; }
+        public int MaxSubstitutions { get; set; }
+        // Abaixo disso o time não leva mais cartão vermelho (a partida não pode acabar sem time)
+        public int MinPlayersOnField { get; set; }
+        public int MoraleGainOnGoal { get; set; }
+        public int MoraleLossOnConcede { get; set; }
+        // Técnico: soma Tatica + LeituraDeJogo que dá exatamente BaseActionPoints
+        public int CoachAttrNeutralSum { get; set; }
+        public int MinActionPoints { get; set; }
+        // Nota do jogador na partida
+        public float RatingBase { get; set; }
+        public float RatingPerGoal { get; set; }
+        public float RatingPerTackle { get; set; }
+        public float RatingPerSave { get; set; }
+        public float RatingSentOffPenalty { get; set; }
+        public float RatingMin { get; set; }
+        public float RatingMax { get; set; }
+        // IA do técnico (SmartController)
+        public int AiSubFatigueThreshold { get; set; }
+        public int AiSpeechMoraleThreshold { get; set; }
     }
 }

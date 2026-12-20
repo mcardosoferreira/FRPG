@@ -37,5 +37,22 @@ namespace Game.Core.Tests
             foreach (Attr a in Enum.GetValues(typeof(Attr))) p.Attributes[a] = 10;
             return p;
         }
+
+        // Partida entre os times 0 e 1 de uma liga gerada com a semente, técnicos padrão,
+        // escalação automática no 4-4-2. tuningOverride muda o tuning antes de tudo;
+        // setupOverride mexe nos times e técnicos antes de a simulação começar.
+        public static (MatchSimulation sim, GameData data) Match(int seed, Action<Tuning> tuningOverride = null,
+                                                                 Action<MatchSetup> setupOverride = null)
+        {
+            var data = TestData.Load();
+            tuningOverride?.Invoke(data.Tuning);
+            var teams = LeagueGenerator.Generate(data, new XorShiftRandom((ulong)seed));
+            var formation = data.Formations["4-4-2"];
+            var setup = new MatchSetup { Home = teams[0], Away = teams[1], HomeCoach = new Coach(), AwayCoach = new Coach() };
+            setupOverride?.Invoke(setup);
+            AutoLineup.Apply(setup.Home, formation);
+            AutoLineup.Apply(setup.Away, formation);
+            return (new MatchSimulation(setup, data, new XorShiftRandom((ulong)seed)), data);
+        }
     }
 }
