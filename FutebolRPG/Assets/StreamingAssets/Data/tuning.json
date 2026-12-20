@@ -35,5 +35,12 @@
   "YouthStartLevel": 1,
   "VeteranPotentialMin": 3,
   "VeteranPotentialMax": 7,
+  "YouthAge": 17,
+  "VeteranAgeMin": 22,
+  "VeteranAgeMax": 34,
+  "BaseAttributeTier1": 5,
+  "AttributePerTier": 2,
+  "AttributeSpread": 2,
+  "PositionAttrBonus": 3,
   "AutoPickNoise": 0.15
 }
