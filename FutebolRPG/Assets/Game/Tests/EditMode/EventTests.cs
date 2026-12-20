@@ -264,5 +264,93 @@ namespace Game.Core.Tests
             }
             finally { TestData.DeleteTemp(dir); }
         }
+
+        // Jogador-alvo p4 (jovem); todos os jogadores começam no extremo pedido.
+        SeasonState ExtremeState(bool high)
+        {
+            var s = NewState();
+            foreach (var p in s.UserTeam.Squad)
+            {
+                p.Morale = high ? Player.MaxMeter : Player.MinMeter;
+                p.Fatigue = high ? Player.MaxMeter : Player.MinMeter;
+                foreach (Attr a in Enum.GetValues(typeof(Attr))) p.Attributes[a] = high ? Player.MaxAttr : Player.MinAttr;
+            }
+            return s;
+        }
+
+        [Test] public void EventosDoJogo_TodasAsEscolhasAplicamSemEstourarFaixas()
+        {
+            foreach (var def in data.Events)
+                for (int choice = 0; choice < def.Choices.Count; choice++)
+                    foreach (var high in new[] { true, false })
+                    {
+                        var s = ExtremeState(high);
+                        var ev = new ActiveEvent { EventId = def.Id, SubjectPlayerId = EventDeck.HasSubject(def.Condition.Type) ? "p4" : null };
+                        Assert.DoesNotThrow(() => EventResolver.Apply(s, ev, choice, data, prog, new XorShiftRandom(1)), $"{def.Id}/{choice}");
+                        foreach (var p in s.UserTeam.Squad)
+                        {
+                            Assert.That(p.Morale, Is.InRange(Player.MinMeter, Player.MaxMeter), $"{def.Id}/{choice} moral");
+                            Assert.That(p.Fatigue, Is.InRange(Player.MinMeter, Player.MaxMeter), $"{def.Id}/{choice} fadiga");
+                            foreach (Attr a in Enum.GetValues(typeof(Attr)))
+                                Assert.That(p.GetAttr(a), Is.InRange(Player.MinAttr, Player.MaxAttr), $"{def.Id}/{choice} {a}");
+                        }
+                        Assert.GreaterOrEqual(s.Coach.SkillPoints, 0, def.Id);
+                    }
+        }
+
+        // Soma por (alvo, estatística, atributo). Todas as estatísticas dos dados são "quanto maior, melhor"
+        // (não há fadiga nem custo positivo nos eventos); se surgir uma, ajuste o sinal aqui.
+        static Dictionary<string, int> Totals(EventChoice c)
+        {
+            var d = new Dictionary<string, int>();
+            foreach (var fx in c.Effects)
+            {
+                var key = $"{fx.Target}|{fx.Stat}|{fx.Attribute}";
+                d[key] = (d.TryGetValue(key, out var v) ? v : 0) + fx.Amount;
+            }
+            return d;
+        }
+
+        static bool Dominates(EventChoice a, EventChoice b)
+        {
+            var ta = Totals(a); var tb = Totals(b);
+            bool strictly = false;
+            foreach (var key in ta.Keys.Union(tb.Keys))
+            {
+                int va = ta.TryGetValue(key, out var x) ? x : 0, vb = tb.TryGetValue(key, out var y) ? y : 0;
+                if (va < vb) return false;
+                if (va > vb) strictly = true;
+            }
+            return strictly;
+        }
+
+        [Test] public void EventosDoJogo_NenhumaEscolhaDominaOutra()
+        {
+            foreach (var def in data.Events)
+                for (int i = 0; i < def.Choices.Count; i++)
+                    for (int j = 0; j < def.Choices.Count; j++)
+                        if (i != j)
+                            Assert.IsFalse(Dominates(def.Choices[i], def.Choices[j]),
+                                $"{def.Id}: escolha {i} domina a escolha {j}");
+        }
+
+        [Test] public void AlvoInvalido_NaoDeixaEscolhaAplicadaPelaMetade()
+        {
+            data.Events.Add(new EventDef
+            {
+                Id = "metade", Title = "t", Text = "t", Condition = new EventCondition { Type = ConditionType.PlayerMoraleBelow, Value = 40 },
+                Choices = { new EventChoice { Text = "a", Effects =
+                {
+                    new EventEffect { Target = EffectTarget.Team, Stat = EffectStat.Morale, Amount = -5 },
+                    new EventEffect { Target = EffectTarget.Coach, Stat = EffectStat.SkillPoints, Amount = 1 },
+                    new EventEffect { Target = EffectTarget.SubjectPlayer, Stat = EffectStat.Morale, Amount = 5 },
+                } } }
+            });
+            var s = NewState();
+            Assert.Throws<InvalidOperationException>(() =>
+                EventResolver.Apply(s, new ActiveEvent { EventId = "metade", SubjectPlayerId = "naoexiste" }, 0, data, prog, new XorShiftRandom(1)));
+            Assert.IsTrue(s.UserTeam.Squad.All(p => p.Morale == 70));
+            Assert.AreEqual(0, s.Coach.SkillPoints);
+        }
     }
 }

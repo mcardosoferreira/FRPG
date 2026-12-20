@@ -17,16 +17,32 @@ namespace Game.Core
                 throw new ArgumentOutOfRangeException(nameof(choiceIndex), choiceIndex, "Escolha inexistente");
             var user = s.UserTeam;
 
+            // Primeiro resolve e valida todos os alvos; só depois muda o estado (nada fica pela metade).
+            var plan = new List<(EventEffect fx, List<Player> targets)>();
             foreach (var fx in def.Choices[choiceIndex].Effects)
             {
                 if (fx.Target == EffectTarget.Coach)
                 {
                     if (fx.Stat != EffectStat.SkillPoints)
                         throw new InvalidOperationException($"Evento '{def.Id}': o técnico só recebe SkillPoints");
+                    plan.Add((fx, null));
+                    continue;
+                }
+                if (fx.Stat == EffectStat.Attribute && fx.Attribute == null)
+                    throw new InvalidOperationException($"Evento '{def.Id}': efeito de atributo sem Attribute");
+                if (fx.Stat == EffectStat.SkillPoints)
+                    throw new InvalidOperationException($"Evento '{def.Id}': {fx.Stat} não vale para jogadores");
+                plan.Add((fx, Targets(fx, e, user, def)));
+            }
+
+            foreach (var (fx, targets) in plan)
+            {
+                if (targets == null)
+                {
                     s.Coach.SkillPoints = Math.Max(0, s.Coach.SkillPoints + fx.Amount);
                     continue;
                 }
-                foreach (var p in Targets(fx, e, user, def))
+                foreach (var p in targets)
                     switch (fx.Stat)
                     {
                         case EffectStat.Morale: p.AddMorale(fx.Amount); break;

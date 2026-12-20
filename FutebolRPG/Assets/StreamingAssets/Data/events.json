@@ -5,7 +5,7 @@
     "Condition": { "Type": "Always", "Value": 0 },
     "Choices": [
       { "Text": "Recusar e reforçar o compromisso com o time", "Effects": [ { "Target": "Team", "Stat": "Morale", "Attribute": null, "Amount": 4 } ] },
-      { "Text": "Ouvir a proposta e negociar", "Effects": [ { "Target": "Coach", "Stat": "SkillPoints", "Attribute": null, "Amount": 1 }, { "Target": "Team", "Stat": "Morale", "Attribute": null, "Amount": -3 } ] },
+      { "Text": "Ouvir a proposta e negociar", "Effects": [ { "Target": "Coach", "Stat": "SkillPoints", "Attribute": null, "Amount": 2 }, { "Target": "Team", "Stat": "Morale", "Attribute": null, "Amount": -3 } ] },
       { "Text": "Usar a proposta para pedir reforços à diretoria", "Effects": [ { "Target": "Team", "Stat": "Morale", "Attribute": null, "Amount": 2 }, { "Target": "Coach", "Stat": "SkillPoints", "Attribute": null, "Amount": 1 } ] }
     ]
   },
@@ -16,7 +16,7 @@
     "Choices": [
       { "Text": "Assumir a responsabilidade em público", "Effects": [ { "Target": "Team", "Stat": "Morale", "Attribute": null, "Amount": 3 }, { "Target": "Coach", "Stat": "SkillPoints", "Attribute": null, "Amount": 1 } ] },
       { "Text": "Fechar o grupo e treinar a mentalidade", "Effects": [ { "Target": "Team", "Stat": "Morale", "Attribute": null, "Amount": -2 }, { "Target": "Team", "Stat": "Attribute", "Attribute": "Mentalidade", "Amount": 1 } ] },
-      { "Text": "Ignorar os protestos", "Effects": [ { "Target": "Team", "Stat": "Morale", "Attribute": null, "Amount": -5 } ] }
+      { "Text": "Culpar a arbitragem em público", "Effects": [ { "Target": "Team", "Stat": "Morale", "Attribute": null, "Amount": 4 }, { "Target": "Team", "Stat": "Attribute", "Attribute": "Mentalidade", "Amount": -1 } ] }
     ]
   },
   {
@@ -55,7 +55,7 @@
     "Choices": [
       { "Text": "Conversar a sós e ouvir o que o incomoda", "Effects": [ { "Target": "SubjectPlayer", "Stat": "Morale", "Attribute": null, "Amount": 10 } ] },
       { "Text": "Dar uma bronca para ele reagir", "Effects": [ { "Target": "SubjectPlayer", "Stat": "Morale", "Attribute": null, "Amount": -5 }, { "Target": "SubjectPlayer", "Stat": "Attribute", "Attribute": "Mentalidade", "Amount": 1 } ] },
-      { "Text": "Deixar passar", "Effects": [ { "Target": "SubjectPlayer", "Stat": "Morale", "Attribute": null, "Amount": -3 } ] }
+      { "Text": "Combinar um treino individual extra", "Effects": [ { "Target": "SubjectPlayer", "Stat": "Morale", "Attribute": null, "Amount": -1 }, { "Target": "SubjectPlayer", "Stat": "Xp", "Attribute": null, "Amount": 30 } ] }
     ]
   },
   {
@@ -109,7 +109,7 @@
     "Text": "Os torcedores penduraram uma faixa de apoio no estádio.",
     "Condition": { "Type": "Always", "Value": 0 },
     "Choices": [
-      { "Text": "Agradecer pelas redes do clube", "Effects": [ { "Target": "Team", "Stat": "Morale", "Attribute": null, "Amount": 3 } ] },
+      { "Text": "Agradecer pelas redes do clube", "Effects": [ { "Target": "Team", "Stat": "Morale", "Attribute": null, "Amount": 3 }, { "Target": "Coach", "Stat": "SkillPoints", "Attribute": null, "Amount": 1 } ] },
       { "Text": "Levar o elenco para cumprimentar a arquibancada", "Effects": [ { "Target": "Team", "Stat": "Morale", "Attribute": null, "Amount": 5 }, { "Target": "Team", "Stat": "Xp", "Attribute": null, "Amount": 10 } ] }
     ]
   }
