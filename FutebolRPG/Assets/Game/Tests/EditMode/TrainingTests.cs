@@ -14,12 +14,15 @@ namespace Game.Core.Tests
 
         static int Round(double v) => (int)Math.Round(v, MidpointRounding.AwayFromZero);
 
+        // Fadiga inicial alta o bastante para a recuperação do tuning não bater no 0 (o limite cortaria a conta).
+        const int StartFatigue = 95;
+
         Team TwoPlayerTeam(bool youth = false)
         {
             var team = new Team { Id = "t" };
             foreach (var id in new[] { "a", "b" })
             {
-                var p = TestFactory.Player(id); p.Fatigue = 50; p.PotentialLevel = 10; p.IsYouth = youth;
+                var p = TestFactory.Player(id); p.Fatigue = StartFatigue; p.PotentialLevel = 10; p.IsYouth = youth;
                 team.Squad.Add(p);
             }
             return team;
@@ -37,7 +40,7 @@ namespace Game.Core.Tests
             var team = TwoPlayerTeam();
             var plan = Plan(("a", Attr.Passe), ("b", Attr.Drible));
             Assert.Throws<ArgumentException>(() => Training.Apply(team, plan, 1, data, prog, new XorShiftRandom(1)));
-            Assert.AreEqual(50, team.Squad[0].Fatigue); // nada mudou
+            Assert.AreEqual(StartFatigue, team.Squad[0].Fatigue); // nada mudou
             Assert.AreEqual(0, team.Squad[0].Xp);
         }
 
@@ -46,7 +49,7 @@ namespace Game.Core.Tests
             var team = TwoPlayerTeam();
             var plan = Plan(("a", Attr.Passe), ("zzz", Attr.Drible));
             Assert.Throws<ArgumentException>(() => Training.Apply(team, plan, 5, data, prog, new XorShiftRandom(1)));
-            Assert.AreEqual(50, team.Squad[0].Fatigue);
+            Assert.AreEqual(StartFatigue, team.Squad[0].Fatigue);
             Assert.AreEqual(0, team.Squad[0].Xp);
             Assert.IsNull(team.Squad[0].TrainingFocus);
         }
@@ -59,10 +62,10 @@ namespace Game.Core.Tests
             var trained = team.Squad[0]; var rested = team.Squad[1];
             Assert.AreEqual(t.XpTrainingSession, trained.Xp);
             Assert.AreEqual(Attr.Drible, trained.TrainingFocus);
-            Assert.AreEqual(50 - t.FatigueRecoveryTrained, trained.Fatigue);
+            Assert.AreEqual(StartFatigue - t.FatigueRecoveryTrained, trained.Fatigue);
             Assert.AreEqual(0, rested.Xp);
             Assert.IsNull(rested.TrainingFocus);
-            Assert.AreEqual(50 - t.FatigueRecoveryRest, rested.Fatigue);
+            Assert.AreEqual(StartFatigue - t.FatigueRecoveryRest, rested.Fatigue);
             Assert.Less(rested.Fatigue, trained.Fatigue);
         }
 

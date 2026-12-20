@@ -16,7 +16,7 @@
     "Choices": [
       { "Text": "Assumir a responsabilidade em público", "Effects": [ { "Target": "Team", "Stat": "Morale", "Attribute": null, "Amount": 3 }, { "Target": "Coach", "Stat": "SkillPoints", "Attribute": null, "Amount": 1 } ] },
       { "Text": "Fechar o grupo e treinar a mentalidade", "Effects": [ { "Target": "Team", "Stat": "Morale", "Attribute": null, "Amount": -2 }, { "Target": "Team", "Stat": "Attribute", "Attribute": "Mentalidade", "Amount": 1 } ] },
-      { "Text": "Culpar a arbitragem em público", "Effects": [ { "Target": "Team", "Stat": "Morale", "Attribute": null, "Amount": 4 }, { "Target": "Team", "Stat": "Attribute", "Attribute": "Mentalidade", "Amount": -1 } ] }
+      { "Text": "Culpar a arbitragem em público", "Effects": [ { "Target": "Team", "Stat": "Morale", "Attribute": null, "Amount": 6 }, { "Target": "Team", "Stat": "Attribute", "Attribute": "Mentalidade", "Amount": -1 } ] }
     ]
   },
   {
