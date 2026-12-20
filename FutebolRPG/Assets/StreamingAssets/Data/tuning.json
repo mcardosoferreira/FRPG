@@ -72,5 +72,11 @@
   "PenaltyGoalBonus": 0.35,
   "AerialShareOfShots": 0.25,
   "AggressionCardRiskBonus": 0.06,
-  "PartnershipMinMinutes": 45
+  "PartnershipMinMinutes": 45,
+  "ObjectiveTopN": 4,
+  "MoraleAfterWin": 3,
+  "MoraleAfterDraw": 0,
+  "MoraleAfterLoss": -3,
+  "MoraleNoMinutes": -2,
+  "AiLineupMaxFatigue": 80
 }

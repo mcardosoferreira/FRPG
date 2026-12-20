@@ -1,0 +1,362 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace Game.Core
+{
+    // O que aconteceu na rodada, para a tela de pós-jogo.
+    public class PostMatchReport
+    {
+        public MatchResult UserMatch;
+        public List<MatchResult> OtherResults = new List<MatchResult>();
+        // Subidas de nível do time do usuário nesta semana (treino + partida).
+        public List<LevelUp> LevelUps = new List<LevelUp>();
+    }
+
+    // Resumo do fim da temporada.
+    public class SeasonSummary
+    {
+        public List<TableRow> FinalTable = new List<TableRow>();
+        public bool ObjectiveMet;
+        // null enquanto a temporada não acabou.
+        public string ChampionId;
+        public List<(string playerId, int levelsGained, List<string> traitsGained)> UserPlayers
+            = new List<(string playerId, int levelsGained, List<string> traitsGained)>();
+    }
+
+    // A temporada em andamento: liga o ciclo Semana → Partida → Pós-jogo de todos os sistemas.
+    // Guarda um único gerador aleatório; o estado dele vai no save, então carregar e continuar
+    // dá exatamente o mesmo resultado que continuar sem salvar.
+    public class GameSession
+    {
+        readonly GameData _data;
+        readonly XorShiftRandom _rng;
+        readonly ProgressionService _prog;
+        // Partida do usuário em andamento (só na fase Partida).
+        MatchSimulation _userMatch;
+        // Subidas de nível do treino da semana, entregues no PostMatchReport.
+        List<LevelUp> _trainingLevelUps = new List<LevelUp>();
+
+        public SeasonState State { get; }
+        public GameData Data => _data;
+        public bool IsSeasonOver => State.Phase == WeekPhase.FimDeTemporada;
+        public Team UserTeam => State.UserTeam;
+
+        GameSession(GameData data, SeasonState state, XorShiftRandom rng)
+        {
+            _data = data;
+            State = state;
+            _rng = rng;
+            _prog = new ProgressionService(data);
+        }
+
+        // ---------- Criar, salvar e carregar ----------
+
+        public static GameSession NewSeason(GameData data, ulong seed)
+        {
+            var rng = new XorShiftRandom(seed);
+            var teams = LeagueGenerator.Generate(data, rng);
+            var user = teams.Single(t => t.IsUserControlled);
+            var ids = teams.Select(t => t.Id).ToList();
+            var state = new SeasonState
+            {
+                Seed = seed,
+                Teams = teams,
+                UserTeamId = user.Id,
+                Schedule = Schedule.DoubleRoundRobin(ids),
+                Table = new LeagueTable(ids),
+                ObjectiveTopN = data.Tuning.ObjectiveTopN,
+                Phase = WeekPhase.Semana,
+            };
+            foreach (var p in user.Squad)
+            {
+                state.LevelAtSeasonStart[p.Id] = p.Level;
+                state.TraitsAtSeasonStart[p.Id] = new List<string>(p.TraitIds);
+            }
+
+            var g = new GameSession(data, state, rng);
+            g.PrepareAiTeams();
+            // Escalação inicial do usuário (ele pode trocar com SetLineup).
+            var (formationId, lineup) = AiManager.ChooseLineup(user, data);
+            user.FormationId = formationId;
+            user.LineupIds = lineup;
+            state.PendingEvents = EventDeck.Draw(state, data, rng);
+            return g;
+        }
+
+        // Só salva fora da partida (o save é da semana, não do meio do jogo).
+        public string Save()
+        {
+            if (State.Phase == WeekPhase.Partida)
+                throw new InvalidOperationException("Não dá para salvar durante a partida.");
+            State.Rng = _rng.GetState();
+            return SeasonSerializer.ToJson(State);
+        }
+
+        public static GameSession Load(GameData data, string json)
+        {
+            var state = SeasonSerializer.FromJson(json);
+            if (state.Phase == WeekPhase.Partida)
+                throw new InvalidOperationException("Save inválido: salvo no meio de uma partida.");
+            if (state.UserTeam == null)
+                throw new InvalidOperationException("Save inválido: time do usuário não encontrado.");
+            var rng = new XorShiftRandom(state.Seed);
+            rng.SetState(state.Rng);
+            return new GameSession(data, state, rng);
+        }
+
+        // ---------- Semana ----------
+
+        public void ResolveEvent(int pendingIndex, int choiceIndex)
+        {
+            RequirePhase(WeekPhase.Semana);
+            if (pendingIndex < 0 || pendingIndex >= State.PendingEvents.Count)
+                throw new ArgumentOutOfRangeException(nameof(pendingIndex), pendingIndex, "Evento pendente inexistente");
+            // Apply valida tudo antes de mudar o estado; se lançar, o evento continua pendente.
+            EventResolver.Apply(State, State.PendingEvents[pendingIndex], choiceIndex, _data, _prog, _rng);
+            State.PendingEvents.RemoveAt(pendingIndex);
+        }
+
+        // As vagas dependem do técnico (habilidades dão vagas extras).
+        public void SetTraining(TrainingPlan plan)
+        {
+            RequirePhase(WeekPhase.Semana);
+            var assignments = plan?.Assignments ?? new Dictionary<string, Attr>();
+            int slots = CoachService.TrainingSlotsFor(State.Coach, _data);
+            if (assignments.Count > slots)
+                throw new ArgumentException("Mais jogadores no treino (" + assignments.Count + ") que vagas (" + slots + ")");
+            foreach (var id in assignments.Keys)
+                if (UserTeam.Find(id) == null) throw new ArgumentException("Jogador fora do elenco: " + id);
+            State.PendingTraining = new TrainingPlan { Assignments = new Dictionary<string, Attr>(assignments) };
+        }
+
+        public void SetLineup(string formationId, List<string> playerIds)
+        {
+            RequirePhase(WeekPhase.Semana);
+            if (formationId == null || !_data.Formations.ContainsKey(formationId))
+                throw new ArgumentException("Formação inexistente: " + formationId);
+            string error = LineupError(UserTeam, playerIds);
+            if (error != null) throw new ArgumentException(error);
+            UserTeam.FormationId = formationId;
+            UserTeam.LineupIds = new List<string>(playerIds);
+        }
+
+        // Escalação válida = 11 ids distintos do elenco, com exatamente 1 goleiro. null = válida.
+        internal static string LineupError(Team team, IList<string> ids)
+        {
+            if (ids == null || ids.Count != 11) return "A escalação precisa de 11 jogadores.";
+            if (ids.Distinct().Count() != ids.Count) return "Jogador repetido na escalação.";
+            foreach (var id in ids)
+                if (team.Find(id) == null) return "Jogador fora do elenco: " + id;
+            if (ids.Count(id => team.Find(id).Position == Position.GOL) != 1) return "A escalação precisa de exatamente 1 goleiro.";
+            return null;
+        }
+
+        public void ChooseTrait(string playerId, int offerIndex, string traitId)
+        {
+            if (State.Phase == WeekPhase.Partida) throw new InvalidOperationException("Traços se escolhem fora da partida.");
+            var p = UserTeam.Find(playerId) ?? throw new ArgumentException("Jogador fora do elenco: " + playerId);
+            if (offerIndex < 0 || offerIndex >= p.PendingTraitOffers.Count)
+                throw new ArgumentException("Oferta inexistente: " + offerIndex);
+            if (!p.PendingTraitOffers[offerIndex].Contains(traitId))
+                throw new ArgumentException("Traço fora da oferta: " + traitId);
+            // A oferta pode ter sido feita antes de o jogador ganhar um traço que exclui este.
+            if (!TraitOffers.Eligible(p, _data).Contains(traitId))
+                throw new ArgumentException("Traço não combina com os que o jogador já tem: " + traitId);
+            TraitOffers.Choose(p, offerIndex, traitId);
+        }
+
+        public UnlockResult UnlockSkill(string skillId)
+        {
+            if (State.Phase == WeekPhase.Partida) throw new InvalidOperationException("Habilidades se compram fora da partida.");
+            return CoachService.Unlock(State.Coach, skillId, _data);
+        }
+
+        // ---------- Partida ----------
+
+        // O jogo do usuário nesta rodada.
+        public Fixture CurrentFixture => IsSeasonOver ? null
+            : State.Schedule[State.CurrentRound].First(f => f.HomeId == State.UserTeamId || f.AwayId == State.UserTeamId);
+
+        public Side UserSide => CurrentFixture.HomeId == State.UserTeamId ? Side.Home : Side.Away;
+
+        // Técnico do computador para o adversário do usuário (e para os outros jogos).
+        // Usa o gerador da sessão, para o save continuar a mesma sequência.
+        public IMatchController CreateAiController() => new SmartController(_data, _rng);
+
+        // Aplica o treino da semana e começa a partida do usuário.
+        // Quem chama joga a partida (ex.: MatchRunner com o controlador do usuário e CreateAiController()).
+        public MatchSimulation StartUserMatch()
+        {
+            RequirePhase(WeekPhase.Semana);
+            if (State.PendingEvents.Count > 0)
+                throw new InvalidOperationException("Resolva os eventos da semana antes da partida.");
+            string error = LineupError(UserTeam, UserTeam.LineupIds);
+            if (error != null) throw new InvalidOperationException("Escalação inválida: " + error);
+
+            _trainingLevelUps = Training.Apply(UserTeam, State.PendingTraining, CoachService.TrainingSlotsFor(State.Coach, _data),
+                                               _data, _prog, _rng);
+            State.PendingTraining = null;
+
+            _userMatch = new MatchSimulation(SetupFor(CurrentFixture), _data, _rng);
+            State.Phase = WeekPhase.Partida;
+            return _userMatch;
+        }
+
+        MatchSetup SetupFor(Fixture f)
+        {
+            var home = FindTeam(f.HomeId);
+            var away = FindTeam(f.AwayId);
+            return new MatchSetup
+            {
+                Home = home, Away = away,
+                // Técnico do computador: atributos padrão e sem árvore de habilidades.
+                HomeCoach = home.IsUserControlled ? State.Coach : new Coach(),
+                AwayCoach = away.IsUserControlled ? State.Coach : new Coach(),
+            };
+        }
+
+        Team FindTeam(string id) => State.Teams.First(t => t.Id == id);
+
+        // ---------- Pós-jogo ----------
+
+        public PostMatchReport FinishRound(MatchSimulation userMatch)
+        {
+            RequirePhase(WeekPhase.Partida);
+            if (userMatch == null || !ReferenceEquals(userMatch, _userMatch))
+                throw new InvalidOperationException("Esta não é a partida do usuário desta rodada.");
+            if (!userMatch.IsFinished)
+                throw new InvalidOperationException("A partida do usuário ainda não terminou.");
+
+            var report = new PostMatchReport { UserMatch = userMatch.ToResult() };
+            report.LevelUps.AddRange(_trainingLevelUps);
+
+            // Os outros jogos da rodada, sem pausas, com o técnico do computador nos dois lados.
+            var ai = CreateAiController();
+            foreach (var f in State.Schedule[State.CurrentRound])
+            {
+                if (f == CurrentFixture) continue;
+                var sim = new MatchSimulation(SetupFor(f), _data, _rng);
+                report.OtherResults.Add(MatchRunner.RunToEnd(sim, ai, ai));
+            }
+
+            foreach (var r in new[] { report.UserMatch }.Concat(report.OtherResults))
+            {
+                State.Table.Record(r.HomeId, r.AwayId, r.HomeGoals, r.AwayGoals);
+                var homeUps = AfterMatch(FindTeam(r.HomeId), r, r.HomeGoals, r.AwayGoals);
+                var awayUps = AfterMatch(FindTeam(r.AwayId), r, r.AwayGoals, r.HomeGoals);
+                if (r.HomeId == State.UserTeamId) report.LevelUps.AddRange(homeUps);
+                if (r.AwayId == State.UserTeamId) report.LevelUps.AddRange(awayUps);
+            }
+            UpdateUserStreaks(report.UserMatch);
+
+            State.CurrentRound++;
+            _userMatch = null;
+            _trainingLevelUps = new List<LevelUp>();
+
+            if (State.CurrentRound >= State.Schedule.Count)
+            {
+                State.Phase = WeekPhase.FimDeTemporada;
+                State.PendingEvents.Clear();
+                if (UserPosition() <= State.ObjectiveTopN) State.Coach.SkillPoints += _data.Tuning.SkillPointsPerObjective;
+            }
+            else
+            {
+                PrepareAiTeams();
+                State.PendingEvents = EventDeck.Draw(State, _data, _rng);
+                State.Phase = WeekPhase.Semana;
+            }
+            return report;
+        }
+
+        // XP, minutos, moral e entrosamento de um time depois do jogo. Devolve as subidas de nível.
+        List<LevelUp> AfterMatch(Team team, MatchResult r, int goalsFor, int goalsAgainst)
+        {
+            var t = _data.Tuning;
+            int resultMorale = goalsFor > goalsAgainst ? t.MoraleAfterWin
+                             : goalsFor == goalsAgainst ? t.MoraleAfterDraw : t.MoraleAfterLoss;
+            var ups = new List<LevelUp>();
+            // Percorre o elenco (lista), não o Dictionary de estatísticas: a ordem do sorteio fica fixa.
+            foreach (var p in team.Squad)
+            {
+                if (r.Stats.TryGetValue(p.Id, out var st))
+                {
+                    ups.AddRange(_prog.AwardXp(p, _prog.MatchXp(st, p.IsYouth), _rng));
+                    State.MinutesThisSeason[p.Id] = (State.MinutesThisSeason.TryGetValue(p.Id, out var m) ? m : 0) + st.Minutes;
+                    p.AddMorale(resultMorale);
+                }
+                else
+                {
+                    // Não entrou em campo: sente o resultado e mais a falta de minutos.
+                    p.AddMorale(resultMorale + t.MoraleNoMinutes);
+                }
+            }
+            foreach (var (a, b) in r.PartnershipsPlayed)
+            {
+                if (team.Find(a) == null || team.Find(b) == null) continue; // par do outro time
+                string key = Team.PartnershipKey(a, b);
+                team.PartnershipGames[key] = (team.PartnershipGames.TryGetValue(key, out var n) ? n : 0) + 1;
+            }
+            return ups;
+        }
+
+        void UpdateUserStreaks(MatchResult r)
+        {
+            bool home = r.HomeId == State.UserTeamId;
+            int gf = home ? r.HomeGoals : r.AwayGoals;
+            int ga = home ? r.AwayGoals : r.HomeGoals;
+            if (gf > ga)
+            {
+                State.WinningStreak++;
+                State.LosingStreak = 0;
+                State.Coach.SkillPoints += _data.Tuning.SkillPointsPerWin;
+            }
+            else if (gf < ga)
+            {
+                State.LosingStreak++;
+                State.WinningStreak = 0;
+            }
+            else
+            {
+                State.WinningStreak = 0;
+                State.LosingStreak = 0;
+            }
+        }
+
+        // Treino, traços e escalação dos times do computador, na ordem da lista de times.
+        void PrepareAiTeams()
+        {
+            foreach (var t in State.Teams)
+                if (!t.IsUserControlled) AiManager.PrepareWeek(t, _data, _prog, _rng);
+        }
+
+        // Posição do usuário na tabela (1 = primeiro).
+        int UserPosition() => State.Table.Standings().FindIndex(r => r.TeamId == State.UserTeamId) + 1;
+
+        // ---------- Resumo ----------
+
+        public SeasonSummary Summary()
+        {
+            var table = State.Table.Standings();
+            var s = new SeasonSummary
+            {
+                FinalTable = table,
+                ChampionId = IsSeasonOver ? table[0].TeamId : null,
+                ObjectiveMet = IsSeasonOver && UserPosition() <= State.ObjectiveTopN,
+            };
+            foreach (var p in UserTeam.Squad)
+            {
+                int startLevel = State.LevelAtSeasonStart.TryGetValue(p.Id, out var l) ? l : p.Level;
+                var startTraits = State.TraitsAtSeasonStart.TryGetValue(p.Id, out var tr) ? tr : new List<string>();
+                s.UserPlayers.Add((p.Id, p.Level - startLevel, p.TraitIds.Where(id => !startTraits.Contains(id)).ToList()));
+            }
+            return s;
+        }
+
+        void RequirePhase(WeekPhase phase)
+        {
+            if (State.Phase != phase)
+                throw new InvalidOperationException("Ação permitida só na fase " + phase + " (fase atual: " + State.Phase + ").");
+        }
+    }
+}

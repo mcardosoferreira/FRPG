@@ -54,5 +54,10 @@ namespace Game.Core.Tests
             AutoLineup.Apply(setup.Away, formation);
             return (new MatchSimulation(setup, data, new XorShiftRandom((ulong)seed)), data);
         }
+
+        // Uma semana inteira no automático: eventos (escolha 0), traços (primeira opção válida),
+        // treino e escalação automáticos, partida com SmartController nos dois lados e pós-jogo.
+        public static PostMatchReport PlayWeekAuto(GameSession g, bool keepTraitOffersPending = false)
+            => SeasonAutoPilot.PlayWeek(g, keepTraitOffersPending);
     }
 }

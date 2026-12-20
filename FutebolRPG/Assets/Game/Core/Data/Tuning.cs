@@ -100,5 +100,16 @@ namespace Game.Core
         public float AggressionCardRiskBonus { get; set; }
         // Minutos mínimos em campo juntos para a dupla ganhar um jogo de entrosamento
         public int PartnershipMinMinutes { get; set; }
+        // Temporada
+        // Objetivo da diretoria: terminar entre os N primeiros
+        public int ObjectiveTopN { get; set; }
+        // Moral de todo o elenco depois do resultado (vitória, empate, derrota)
+        public int MoraleAfterWin { get; set; }
+        public int MoraleAfterDraw { get; set; }
+        public int MoraleAfterLoss { get; set; }
+        // Moral de quem não entrou em campo na rodada (soma ao do resultado)
+        public int MoraleNoMinutes { get; set; }
+        // IA: acima desta fadiga o jogador só é escalado se não houver outro
+        public int AiLineupMaxFatigue { get; set; }
     }
 }

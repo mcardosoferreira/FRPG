@@ -15,19 +15,32 @@ namespace Game.Core
     public class LeagueTable
     {
         const int PointsForWin = 3, PointsForDraw = 1;
-        readonly Dictionary<string, TableRow> rows = new Dictionary<string, TableRow>();
+
+        // Uma linha por time, na ordem em que os times foram dados. Lista pública para ir no save.
+        public List<TableRow> Rows = new List<TableRow>();
+
+        // Construtor vazio: usado ao carregar o save (as linhas vêm do JSON).
+        public LeagueTable() { }
 
         public LeagueTable(IEnumerable<string> teamIds)
         {
-            foreach (var id in teamIds) rows[id] = new TableRow { TeamId = id };
+            foreach (var id in teamIds)
+            {
+                if (Find(id) != null) throw new ArgumentException("Time repetido na tabela: " + id);
+                Rows.Add(new TableRow { TeamId = id });
+            }
         }
+
+        TableRow Find(string id) => Rows.FirstOrDefault(r => r.TeamId == id);
 
         public void Record(string homeId, string awayId, int homeGoals, int awayGoals)
         {
-            if (!rows.ContainsKey(homeId) || !rows.ContainsKey(awayId))
+            var home = Find(homeId);
+            var away = Find(awayId);
+            if (home == null || away == null)
                 throw new ArgumentException("Time desconhecido na tabela.");
-            Apply(rows[homeId], homeGoals, awayGoals);
-            Apply(rows[awayId], awayGoals, homeGoals);
+            Apply(home, homeGoals, awayGoals);
+            Apply(away, awayGoals, homeGoals);
         }
 
         static void Apply(TableRow r, int goalsFor, int goalsAgainst)
@@ -44,7 +57,7 @@ namespace Game.Core
         // Ordem: pontos, saldo de gols, gols pró, id (para o resultado ser sempre o mesmo).
         public List<TableRow> Standings()
         {
-            return rows.Values
+            return Rows
                 .OrderByDescending(r => r.Points)
                 .ThenByDescending(r => r.GoalDiff)
                 .ThenByDescending(r => r.GoalsFor)
