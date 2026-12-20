@@ -60,6 +60,7 @@ namespace Game.Core
             foreach (var f in d.Formations.Values)
                 if (f.Slots == null || f.Slots.Length != 11 || f.Slots.Count(s => s == Position.GOL) != 1)
                     throw new GameDataException($"Formação '{f.Id}' precisa de 11 posições com exatamente 1 GOL em formations.json");
+            ValidateSkills(d);
             var eventIds = new HashSet<string>();
             foreach (var e in d.Events)
             {
@@ -91,6 +92,33 @@ namespace Game.Core
                 throw new GameDataException("FirstNames/LastNames ausentes em names.json");
             if (n.TeamNames == null || n.TeamNames.Length != 8)
                 throw new GameDataException("names.json precisa de exatamente 8 TeamNames");
+        }
+
+        static void ValidateSkills(GameData d)
+        {
+            foreach (var branch in new[] { "Motivador", "Estrategista" })
+                if (d.Skills.Values.Count(s => s.Branch == branch) != 6)
+                    throw new GameDataException($"O ramo '{branch}' precisa de exatamente 6 habilidades em skills.json");
+            foreach (var s in d.Skills.Values)
+            {
+                if (s.Branch != "Motivador" && s.Branch != "Estrategista")
+                    throw new GameDataException($"Habilidade '{s.Id}' com ramo inválido '{s.Branch}' em skills.json");
+                if (string.IsNullOrEmpty(s.Name) || string.IsNullOrEmpty(s.Description))
+                    throw new GameDataException($"Habilidade '{s.Id}' sem Name/Description em skills.json");
+                if (s.Cost < 1 || s.Cost > 3)
+                    throw new GameDataException($"Habilidade '{s.Id}' com custo fora de 1 a 3 em skills.json");
+                if (s.Value <= 0)
+                    throw new GameDataException($"Habilidade '{s.Id}' com Value menor que 1 em skills.json");
+                if (!string.IsNullOrEmpty(s.RequiresId) && !d.Skills.ContainsKey(s.RequiresId))
+                    throw new GameDataException($"Habilidade '{s.Id}' exige '{s.RequiresId}', que não existe em skills.json");
+                // Subindo pelos requisitos nunca se passa de Skills.Count passos; mais que isso é ciclo.
+                var cur = s; int steps = 0;
+                while (!string.IsNullOrEmpty(cur.RequiresId))
+                {
+                    if (++steps > d.Skills.Count) throw new GameDataException($"Habilidade '{s.Id}' está em um ciclo de requisitos em skills.json");
+                    cur = d.Skills[cur.RequiresId];
+                }
+            }
         }
 
         static T Read<T>(string dir, string fileName) where T : class

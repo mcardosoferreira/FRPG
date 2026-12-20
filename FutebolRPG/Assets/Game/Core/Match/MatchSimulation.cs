@@ -47,19 +47,10 @@ namespace Game.Core
         {
             if (team.LineupIds == null || team.LineupIds.Count == 0 || team.LineupIds.Any(id => team.Find(id) == null))
                 throw new ArgumentException($"Escalação inválida para o time {team.Name}.");
-            var s = new SideState { Side = side, Team = team, Coach = coach, ActionPoints = ActionPointsFor(coach, _t) };
+            var s = new SideState { Side = side, Team = team, Coach = coach, ActionPoints = CoachService.ActionPointsFor(coach, _data) };
             foreach (var id in team.LineupIds) EnterField(s, id, 0);
             s.StartingCount = s.OnField.Count;
             return s;
-        }
-
-        // PA = BaseActionPoints + (Tatica + LeituraDeJogo - CoachAttrNeutralSum) / CoachAttrPerExtraPoint.
-        // Divisão inteira: cada CoachAttrPerExtraPoint pontos acima (ou abaixo) do neutro vale 1 PA.
-        internal static int ActionPointsFor(Coach c, Tuning t)
-        {
-            if (c == null) return 0;
-            int pa = t.BaseActionPoints + (c.Tatica + c.LeituraDeJogo - t.CoachAttrNeutralSum) / t.CoachAttrPerExtraPoint;
-            return Math.Max(t.MinActionPoints, pa);
         }
 
         public int ActionPoints(Side s) => State(s).ActionPoints;
@@ -111,6 +102,11 @@ namespace Game.Core
             _halftimeDone = true;
             _minute = _t.HalftimeMinute;
             AddLog(_minute, LogKind.Intervalo, Side.Home, null, $"{_minute}' Intervalo: {Score()}.");
+            foreach (var side in new[] { _home, _away })
+            {
+                int rest = CoachService.HalftimeFatigueRecovery(side.Coach, _data);
+                if (rest > 0) foreach (var id in side.OnField) side.Team.Find(id).AddFatigue(-rest);
+            }
             OpenDecision(DecisionKind.Intervalo, _minute, Side.Home, Side.Away);
         }
 
@@ -146,6 +142,9 @@ namespace Game.Core
             if (orderId == null || !_data.Orders.TryGetValue(orderId, out var order)) return OrderResult.InvalidArgs;
             var side = State(s);
             if (side.ActionPoints < order.PaCost) return OrderResult.NotEnoughPoints;
+            // Repetir a mesma ordem tática na mesma decisão não muda nada: recusa sem cobrar PA.
+            if (order.Type != OrderType.Substituicao && order.Type != OrderType.Discurso && side.Tactic != null && side.Tactic.Id == order.Id)
+                return OrderResult.InvalidArgs;
 
             switch (order.Type)
             {
@@ -154,8 +153,9 @@ namespace Game.Core
                     Substitute(side, args.PlayerOutId, args.PlayerInId);
                     break;
                 case OrderType.Discurso:
-                    // Value = pontos de moral para cada jogador em campo.
-                    foreach (var id in side.OnField) side.Team.Find(id).AddMorale((int)order.Value);
+                    // Value = pontos de moral para cada jogador em campo, mais o bônus de habilidade do técnico.
+                    int morale = (int)order.Value + CoachService.SpeechMoraleBonus(side.Coach, _data);
+                    foreach (var id in side.OnField) side.Team.Find(id).AddMorale(morale);
                     AddLog(_minute, LogKind.Ordem, s, null, $"{_minute}' 📣 {side.Team.Name}: o técnico faz um discurso ao time.");
                     break;
                 default:
@@ -202,6 +202,9 @@ namespace Game.Core
         // ---------- Usados pelo LanceResolver ----------
 
         internal GameData Data => _data;
+
+        // Efeito atual da ordem tática do lado (0 sem ordem), já com o bônus de habilidade do técnico.
+        internal double TacticEffect(Side s) => State(s).Tactic == null ? 0 : _lances.OrderEffect(State(s));
 
         internal SideState State(Side s) => s == Side.Home ? _home : _away;
 

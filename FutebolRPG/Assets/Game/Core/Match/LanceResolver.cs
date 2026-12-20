@@ -97,8 +97,8 @@ namespace Game.Core
             double p = _t.BuildUpBaseChance
                 + _t.AttributeWeight * (attack - Eff(ctx.Defender, Attr.Defesa))
                 + _t.MoraleWeight * (ctx.Attacker.Morale - ctx.Defender.Morale)
-                + (att.TacticType == OrderType.AtacarPelosLados ? OrderEffect(att.Tactic) : 0)
-                - (def.TacticType == OrderType.Recuar ? OrderEffect(def.Tactic) : 0)
+                + (att.TacticType == OrderType.AtacarPelosLados ? OrderEffect(att) : 0)
+                - (def.TacticType == OrderType.Recuar ? OrderEffect(def) : 0)
                 + ctx.BuildUpBonus;
             return Clamp(p);
         }
@@ -118,13 +118,15 @@ namespace Game.Core
         // Pressionar ganha posse; Recuar abre mão dela.
         double TacticPossession(SideState s)
         {
-            if (s.TacticType == OrderType.Pressionar) return OrderEffect(s.Tactic);
-            if (s.TacticType == OrderType.Recuar) return -OrderEffect(s.Tactic);
+            if (s.TacticType == OrderType.Pressionar) return OrderEffect(s);
+            if (s.TacticType == OrderType.Recuar) return -OrderEffect(s);
             return 0;
         }
 
-        // Value da ordem multiplica o efeito base (Value 1 = OrderBaseEffect inteiro).
-        double OrderEffect(OrderDef order) => order.Value * _t.OrderBaseEffect;
+        // Value da ordem multiplica o efeito base (Value 1 = OrderBaseEffect inteiro);
+        // habilidades do técnico do lado reforçam o resultado.
+        internal double OrderEffect(SideState s)
+            => s.Tactic.Value * _t.OrderBaseEffect * CoachService.OrderEffectMultiplier(s.Coach, _sim.Data);
 
         // ---------- Rendimento ----------
 
