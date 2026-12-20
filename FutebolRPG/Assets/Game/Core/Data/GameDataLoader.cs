@@ -60,6 +60,28 @@ namespace Game.Core
             foreach (var f in d.Formations.Values)
                 if (f.Slots == null || f.Slots.Length != 11 || f.Slots.Count(s => s == Position.GOL) != 1)
                     throw new GameDataException($"Formação '{f.Id}' precisa de 11 posições com exatamente 1 GOL em formations.json");
+            var eventIds = new HashSet<string>();
+            foreach (var e in d.Events)
+            {
+                if (string.IsNullOrEmpty(e.Id) || !eventIds.Add(e.Id))
+                    throw new GameDataException($"Evento sem id ou com id repetido ('{e.Id}') em events.json");
+                if (e.Condition == null || e.Choices == null || e.Choices.Count < 2 || e.Choices.Count > 3)
+                    throw new GameDataException($"Evento '{e.Id}' precisa de Condition e de 2 ou 3 escolhas em events.json");
+                foreach (var c in e.Choices)
+                {
+                    if (c.Effects == null || c.Effects.Count == 0)
+                        throw new GameDataException($"Evento '{e.Id}' tem escolha sem efeitos em events.json");
+                    foreach (var fx in c.Effects)
+                    {
+                        if (fx.Stat == EffectStat.Attribute && fx.Attribute == null)
+                            throw new GameDataException($"Evento '{e.Id}': efeito de atributo sem Attribute em events.json");
+                        if ((fx.Target == EffectTarget.Coach) != (fx.Stat == EffectStat.SkillPoints))
+                            throw new GameDataException($"Evento '{e.Id}': SkillPoints vale só para o técnico (e o técnico só recebe SkillPoints) em events.json");
+                        if (fx.Target == EffectTarget.SubjectPlayer && !EventDeck.HasSubject(e.Condition.Type))
+                            throw new GameDataException($"Evento '{e.Id}': efeito no jogador-alvo exige condição com jogador em events.json");
+                    }
+                }
+            }
             var g = d.Targets;
             if (g.YouthLevelUps == null || g.VeteranLevelUps == null || g.GoalsPerMatch == null
                 || g.PaWinRateGainPoints == null || g.StrongestTeamTitleRate == null)

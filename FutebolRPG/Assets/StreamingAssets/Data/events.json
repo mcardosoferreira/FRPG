@@ -1,1 +1,116 @@
-[]
+[
+  {
+    "Id": "proposta_outro_clube", "Title": "Proposta de outro clube",
+    "Text": "O presidente do Atlético Serrano ligou: querem você no comando já na próxima temporada, com salário maior.",
+    "Condition": { "Type": "Always", "Value": 0 },
+    "Choices": [
+      { "Text": "Recusar e reforçar o compromisso com o time", "Effects": [ { "Target": "Team", "Stat": "Morale", "Attribute": null, "Amount": 4 } ] },
+      { "Text": "Ouvir a proposta e negociar", "Effects": [ { "Target": "Coach", "Stat": "SkillPoints", "Attribute": null, "Amount": 1 }, { "Target": "Team", "Stat": "Morale", "Attribute": null, "Amount": -3 } ] },
+      { "Text": "Usar a proposta para pedir reforços à diretoria", "Effects": [ { "Target": "Team", "Stat": "Morale", "Attribute": null, "Amount": 2 }, { "Target": "Coach", "Stat": "SkillPoints", "Attribute": null, "Amount": 1 } ] }
+    ]
+  },
+  {
+    "Id": "crise_torcida", "Title": "Crise com a torcida",
+    "Text": "Três derrotas seguidas. A torcida organizada protesta na porta do CT e cobra explicações.",
+    "Condition": { "Type": "LosingStreakAtLeast", "Value": 3 },
+    "Choices": [
+      { "Text": "Assumir a responsabilidade em público", "Effects": [ { "Target": "Team", "Stat": "Morale", "Attribute": null, "Amount": 3 }, { "Target": "Coach", "Stat": "SkillPoints", "Attribute": null, "Amount": 1 } ] },
+      { "Text": "Fechar o grupo e treinar a mentalidade", "Effects": [ { "Target": "Team", "Stat": "Morale", "Attribute": null, "Amount": -2 }, { "Target": "Team", "Stat": "Attribute", "Attribute": "Mentalidade", "Amount": 1 } ] },
+      { "Text": "Ignorar os protestos", "Effects": [ { "Target": "Team", "Stat": "Morale", "Attribute": null, "Amount": -5 } ] }
+    ]
+  },
+  {
+    "Id": "jovem_pede_chance", "Title": "Jovem pede uma chance",
+    "Text": "Um garoto da base te procura no vestiário: está treinando forte e quer jogar.",
+    "Condition": { "Type": "YouthWithoutMinutes", "Value": 2 },
+    "Choices": [
+      { "Text": "Prometer minutos nos próximos jogos", "Effects": [ { "Target": "SubjectPlayer", "Stat": "Morale", "Attribute": null, "Amount": 8 } ] },
+      { "Text": "Pedir paciência e acompanhar de perto", "Effects": [ { "Target": "SubjectPlayer", "Stat": "Morale", "Attribute": null, "Amount": -3 }, { "Target": "SubjectPlayer", "Stat": "Xp", "Attribute": null, "Amount": 40 } ] },
+      { "Text": "Mandar treinar mais a cabeça", "Effects": [ { "Target": "SubjectPlayer", "Stat": "Attribute", "Attribute": "Mentalidade", "Amount": 1 }, { "Target": "SubjectPlayer", "Stat": "Morale", "Attribute": null, "Amount": -2 } ] }
+    ]
+  },
+  {
+    "Id": "embalo_vitorias", "Title": "Embalo de vitórias",
+    "Text": "O time emendou uma sequência de vitórias e a cidade inteira fala nisso.",
+    "Condition": { "Type": "WinningStreakAtLeast", "Value": 3 },
+    "Choices": [
+      { "Text": "Manter os pés no chão", "Effects": [ { "Target": "Team", "Stat": "Attribute", "Attribute": "Mentalidade", "Amount": 1 } ] },
+      { "Text": "Dar um dia de folga ao grupo", "Effects": [ { "Target": "Team", "Stat": "Morale", "Attribute": null, "Amount": 6 } ] },
+      { "Text": "Cobrar ainda mais nos treinos", "Effects": [ { "Target": "Team", "Stat": "Xp", "Attribute": null, "Amount": 30 }, { "Target": "Team", "Stat": "Morale", "Attribute": null, "Amount": -3 } ] }
+    ]
+  },
+  {
+    "Id": "elenco_desanimado", "Title": "Elenco desanimado",
+    "Text": "O clima no vestiário está pesado e ninguém sorri nos treinos.",
+    "Condition": { "Type": "TeamMoraleBelow", "Value": 50 },
+    "Choices": [
+      { "Text": "Organizar um churrasco com o elenco", "Effects": [ { "Target": "Team", "Stat": "Morale", "Attribute": null, "Amount": 8 } ] },
+      { "Text": "Fazer uma reunião franca e dura", "Effects": [ { "Target": "Team", "Stat": "Morale", "Attribute": null, "Amount": 3 }, { "Target": "Team", "Stat": "Attribute", "Attribute": "Mentalidade", "Amount": 1 } ] }
+    ]
+  },
+  {
+    "Id": "jogador_desmotivado", "Title": "Jogador desmotivado",
+    "Text": "Um atleta anda cabisbaixo e quase não fala com os colegas.",
+    "Condition": { "Type": "PlayerMoraleBelow", "Value": 40 },
+    "Choices": [
+      { "Text": "Conversar a sós e ouvir o que o incomoda", "Effects": [ { "Target": "SubjectPlayer", "Stat": "Morale", "Attribute": null, "Amount": 10 } ] },
+      { "Text": "Dar uma bronca para ele reagir", "Effects": [ { "Target": "SubjectPlayer", "Stat": "Morale", "Attribute": null, "Amount": -5 }, { "Target": "SubjectPlayer", "Stat": "Attribute", "Attribute": "Mentalidade", "Amount": 1 } ] },
+      { "Text": "Deixar passar", "Effects": [ { "Target": "SubjectPlayer", "Stat": "Morale", "Attribute": null, "Amount": -3 } ] }
+    ]
+  },
+  {
+    "Id": "briga_vestiario", "Title": "Briga no vestiário",
+    "Text": "Dois jogadores discutiram feio depois do treino e o grupo ficou dividido.",
+    "Condition": { "Type": "PlayerMoraleBelow", "Value": 55 },
+    "Choices": [
+      { "Text": "Chamar os dois e resolver na hora", "Effects": [ { "Target": "SubjectPlayer", "Stat": "Morale", "Attribute": null, "Amount": 6 }, { "Target": "Team", "Stat": "Morale", "Attribute": null, "Amount": 1 } ] },
+      { "Text": "Afastar o envolvido por uma semana", "Effects": [ { "Target": "SubjectPlayer", "Stat": "Morale", "Attribute": null, "Amount": -6 }, { "Target": "Team", "Stat": "Morale", "Attribute": null, "Amount": 3 } ] }
+    ]
+  },
+  {
+    "Id": "visita_patrocinador", "Title": "Visita do patrocinador",
+    "Text": "O patrocinador master pede um treino aberto para os fãs e a imprensa.",
+    "Condition": { "Type": "Always", "Value": 0 },
+    "Choices": [
+      { "Text": "Abrir o treino para o público", "Effects": [ { "Target": "Team", "Stat": "Morale", "Attribute": null, "Amount": 4 } ] },
+      { "Text": "Manter o treino fechado e focar na tática", "Effects": [ { "Target": "Coach", "Stat": "SkillPoints", "Attribute": null, "Amount": 1 } ] }
+    ]
+  },
+  {
+    "Id": "veterano_mentor", "Title": "Veterano quer ajudar a base",
+    "Text": "O capitão mais experiente se oferece para orientar os garotos depois do treino.",
+    "Condition": { "Type": "Always", "Value": 0 },
+    "Choices": [
+      { "Text": "Aceitar e montar sessões de mentoria", "Effects": [ { "Target": "Team", "Stat": "Xp", "Attribute": null, "Amount": 20 } ] },
+      { "Text": "Deixar o grupo descansar", "Effects": [ { "Target": "Team", "Stat": "Morale", "Attribute": null, "Amount": 3 } ] }
+    ]
+  },
+  {
+    "Id": "entrevista_coletiva", "Title": "Coletiva de imprensa",
+    "Text": "Os repórteres querem saber o que você pensa sobre o momento do time.",
+    "Condition": { "Type": "Always", "Value": 0 },
+    "Choices": [
+      { "Text": "Elogiar o elenco publicamente", "Effects": [ { "Target": "Team", "Stat": "Morale", "Attribute": null, "Amount": 3 } ] },
+      { "Text": "Falar de tática e planejamento", "Effects": [ { "Target": "Coach", "Stat": "SkillPoints", "Attribute": null, "Amount": 1 } ] },
+      { "Text": "Provocar o rival", "Effects": [ { "Target": "Team", "Stat": "Morale", "Attribute": null, "Amount": 5 }, { "Target": "Team", "Stat": "Attribute", "Attribute": "Mentalidade", "Amount": -1 } ] }
+    ]
+  },
+  {
+    "Id": "treino_extra", "Title": "Treino extra",
+    "Text": "A comissão sugere puxar o ritmo nesta semana, mas o elenco está cansado.",
+    "Condition": { "Type": "Always", "Value": 0 },
+    "Choices": [
+      { "Text": "Aplicar o treino extra", "Effects": [ { "Target": "Team", "Stat": "Xp", "Attribute": null, "Amount": 25 }, { "Target": "Team", "Stat": "Morale", "Attribute": null, "Amount": -2 } ] },
+      { "Text": "Fazer um treino leve", "Effects": [ { "Target": "Team", "Stat": "Morale", "Attribute": null, "Amount": 3 } ] }
+    ]
+  },
+  {
+    "Id": "faixa_torcida", "Title": "Faixa da torcida",
+    "Text": "Os torcedores penduraram uma faixa de apoio no estádio.",
+    "Condition": { "Type": "Always", "Value": 0 },
+    "Choices": [
+      { "Text": "Agradecer pelas redes do clube", "Effects": [ { "Target": "Team", "Stat": "Morale", "Attribute": null, "Amount": 3 } ] },
+      { "Text": "Levar o elenco para cumprimentar a arquibancada", "Effects": [ { "Target": "Team", "Stat": "Morale", "Attribute": null, "Amount": 5 }, { "Target": "Team", "Stat": "Xp", "Attribute": null, "Amount": 10 } ] }
+    ]
+  }
+]
