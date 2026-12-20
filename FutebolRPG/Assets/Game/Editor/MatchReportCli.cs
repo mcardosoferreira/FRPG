@@ -98,9 +98,10 @@ namespace FutebolRPG.EditorTools
         }
 
         // Só para o relatório: cada jogador recebe um traço compatível (em ordem de id) e os pares do time têm jogos juntos,
-        // para os traços e sinergias aparecerem no relato. Uso: -traits 1
+        // (com o maior MinGamesTogether das sinergias) para os traços e sinergias aparecerem no relato. Uso: -traits 1
         static void GiveDemoTraits(GameData data, params Team[] teams)
         {
+            int games = data.Synergies.Where(s => s.Type == SynergyType.Partnership).Max(s => s.MinGamesTogether);
             var traits = data.Traits.Values.OrderBy(t => t.Id, StringComparer.Ordinal).ToList();
             foreach (var team in teams)
             {
@@ -112,7 +113,7 @@ namespace FutebolRPG.EditorTools
                 }
                 foreach (var a in team.Squad)
                     foreach (var b in team.Squad)
-                        if (string.CompareOrdinal(a.Id, b.Id) < 0) team.PartnershipGames[Team.PartnershipKey(a.Id, b.Id)] = 5;
+                        if (string.CompareOrdinal(a.Id, b.Id) < 0) team.PartnershipGames[Team.PartnershipKey(a.Id, b.Id)] = games;
             }
         }
 

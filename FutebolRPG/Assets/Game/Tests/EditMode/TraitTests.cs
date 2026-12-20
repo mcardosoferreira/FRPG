@@ -75,7 +75,7 @@ namespace Game.Core.Tests
         {
             var data = TestData.Load();
             var trait = data.Traits["folego-de-gato"];
-            int Fires(int fatigue)
+            (int logs, float bonus) Fires(int fatigue)
             {
                 var (sim, d) = TestFactory.Match(4, setupOverride: s => { GiveTrait(s.Home, trait); GiveTrait(s.Away, trait); });
                 var home = sim.State(Side.Home);
@@ -85,11 +85,15 @@ namespace Game.Core.Tests
                 var ctx = new LanceContext { Sim = sim, Minute = 80, Stage = LanceStage.Construcao,
                     AttackSide = Side.Home, DefendSide = Side.Away, Attacker = att, Defender = def };
                 TraitRules.Apply(ctx, d);
-                return sim.Log.Count(l => l.Kind == LogKind.Traco && l.TraitId == trait.Id);
+                return (sim.Log.Count(l => l.Kind == LogKind.Traco && l.TraitId == trait.Id), ctx.BuildUpBonus);
             }
             int limit = data.Tuning.FatigueLateThreshold;
-            Assert.AreEqual(0, Fires(limit - 1));
-            Assert.AreEqual(1, Fires(limit));
+            var below = Fires(limit - 1);
+            Assert.AreEqual(0, below.logs);
+            Assert.AreEqual(0f, below.bonus, 1e-6);
+            var at = Fires(limit);
+            Assert.AreEqual(1, at.logs);
+            Assert.AreEqual(trait.Value, at.bonus, 1e-6);
         }
 
         [Test] public void FolegoDeGato_SemFadigaNuncaLoga()
@@ -119,8 +123,8 @@ namespace Game.Core.Tests
                 sim.ScoreGoal(Side.Home, scorer, 10);
                 return 70 - away.Team.Find(away.OnField[0]).Morale;
             }
-            Assert.AreEqual(3, Loss(false));
-            Assert.Less(Loss(true), 3);
+            Assert.AreEqual(data.Tuning.MoraleLossOnConcede, Loss(false));
+            Assert.Less(Loss(true), data.Tuning.MoraleLossOnConcede);
         }
 
         [Test] public void Tracos_MesmaSemente_MesmoRelato()
@@ -133,6 +137,53 @@ namespace Game.Core.Tests
             }
             CollectionAssert.AreEqual(Run(), Run());
         }
+        // Contexto de lance montado à mão para checar o bônus de uma regra isolada.
+        static (LanceContext ctx, GameData data) Ctx(LanceStage stage, string traitId, Side traitSide, Position traitPos, Action<LanceContext> tweak = null)
+        {
+            var (sim, data) = TestFactory.Match(6);
+            var home = sim.State(Side.Home); var away = sim.State(Side.Away);
+            var ctx = new LanceContext { Sim = sim, Minute = 30, Stage = stage, AttackSide = Side.Home, DefendSide = Side.Away,
+                Attacker = home.Team.Find(home.OnField.First(id => home.Team.Find(id).Position == Position.MEI)),
+                Defender = away.Team.Find(away.OnField.First(id => away.Team.Find(id).Position == Position.ZAG)),
+                Shooter = home.Team.Find(home.OnField.First(id => home.Team.Find(id).Position == Position.MEI)),
+                Keeper = away.Team.Find(away.OnField.First(id => away.Team.Find(id).Position == Position.GOL)) };
+            var holder = traitSide == Side.Home ? ctx.Shooter : ctx.Defender;
+            holder.TraitIds.Add(traitId);
+            tweak?.Invoke(ctx);
+            return (ctx, data);
+        }
+
+        [Test] public void Interception_SoQuandoALeituraDoMarcadorSuperaOPasseDeQuemConduz()
+        {
+            var trait = TestData.Load().Traits["leitor-de-jogo"];
+            // Leitura = Mentalidade do marcador contra o Passe de quem conduz.
+            var (ctx, data) = Ctx(LanceStage.Construcao, trait.Id, Side.Away, Position.ZAG, c =>
+            { c.Defender.Attributes[Attr.Mentalidade] = 10; c.Attacker.Attributes[Attr.Passe] = 10; });
+            TraitRules.Apply(ctx, data);
+            Assert.AreEqual(0f, ctx.BuildUpBonus, 1e-6);
+            Assert.AreEqual(0, ctx.Sim.Log.Count(l => l.TraitId == trait.Id));
+
+            (ctx, data) = Ctx(LanceStage.Construcao, trait.Id, Side.Away, Position.ZAG, c =>
+            { c.Defender.Attributes[Attr.Mentalidade] = 15; c.Attacker.Attributes[Attr.Passe] = 10; });
+            TraitRules.Apply(ctx, data);
+            Assert.AreEqual(-trait.Value, ctx.BuildUpBonus, 1e-6);
+            Assert.AreEqual(1, ctx.Sim.Log.Count(l => l.TraitId == trait.Id));
+        }
+
+        [Test] public void LongShot_SoEmChuteQueNaoEPenaltiNemBolaAerea()
+        {
+            var trait = TestData.Load().Traits["canhao-de-longe"];
+            float Bonus(bool penalty, bool aerial)
+            {
+                var (ctx, data) = Ctx(LanceStage.Finalizacao, trait.Id, Side.Home, Position.MEI, c => { c.IsPenalty = penalty; c.IsAerial = aerial; });
+                TraitRules.Apply(ctx, data);
+                return ctx.GoalBonus;
+            }
+            Assert.AreEqual(0f, Bonus(true, false), 1e-6);
+            Assert.AreEqual(0f, Bonus(false, true), 1e-6);
+            Assert.AreEqual(trait.Value, Bonus(false, false), 1e-6);
+        }
+
     }
 
     public class SynergyTests
@@ -151,7 +202,6 @@ namespace Game.Core.Tests
         {
             var data = TestData.Load();
             int min = data.Synergies.First(s => s.Id == "entrosamento").MinGamesTogether;
-            Assert.AreEqual(5, min);
 
             var (few, _, _) = ZagPair(min - 1);
             var r1 = MatchRunner.RunToEnd(few, new PassiveController(), new PassiveController());
@@ -214,6 +264,70 @@ namespace Game.Core.Tests
             // Cada par aparece uma vez, sempre em ordem alfabética.
             Assert.AreEqual(r.PartnershipsPlayed.Count, r.PartnershipsPlayed.Distinct().Count());
             Assert.IsTrue(r.PartnershipsPlayed.All(p => string.CompareOrdinal(p.Item1, p.Item2) < 0));
+        }
+
+        // Joga a partida inteira com o mandante; devolve os 3 primeiros titulares de linha (a, b, c).
+        // beforeLoop roda antes de a partida começar; onFinalStretch roda na pausa da reta final.
+        static (MatchResult r, string a, string b, string c) PlayedWith(Action<MatchSimulation, GameData> beforeLoop,
+                                                                       Action<MatchSimulation> onFinalStretch = null)
+        {
+            var (sim, data) = TestFactory.Match(8, t => t.CardChancePerLance = 0f);
+            var home = sim.TeamOf(Side.Home);
+            var field = sim.OnField(Side.Home).Where(id => home.Find(id).Position != Position.GOL).ToList();
+            beforeLoop?.Invoke(sim, data);
+            while (!sim.IsFinished)
+            {
+                sim.Advance();
+                if (sim.PendingDecision == null) continue;
+                if (sim.PendingDecision.Kind == DecisionKind.RetaFinal) onFinalStretch?.Invoke(sim);
+                sim.ContinueAfterDecision();
+            }
+            return (sim.ToResult(), field[0], field[1], field[2]);
+        }
+
+        static (string, string) Key(string x, string y) => string.CompareOrdinal(x, y) <= 0 ? (x, y) : (y, x);
+
+        [Test] public void PartnershipsPlayed_SubstitutoComPoucoTempoJuntoNaoConta()
+        {
+            var data = TestData.Load();
+            var t = data.Tuning;
+            Assert.That(t.MatchMinutes - t.FinalStretchMinute, Is.LessThan(t.PartnershipMinMinutes), "pré-condição do teste");
+            var subOrder = data.Orders.Values.First(o => o.Type == OrderType.Substituicao);
+            string benchId = null;
+            var (r, a, b, c) = PlayedWith(null, sim =>
+            {
+                var home = sim.TeamOf(Side.Home);
+                var outId = sim.OnField(Side.Home).First(id => home.Find(id).Position != Position.GOL); // = a
+                benchId = home.Squad.Select(p => p.Id).First(id => sim.CanEnter(Side.Home, id) && home.Find(id).Position != Position.GOL);
+                Assert.AreEqual(OrderResult.Ok, sim.ApplyOrder(Side.Home, subOrder.Id, new OrderArgs { PlayerOutId = outId, PlayerInId = benchId }));
+            });
+            // O reserva só jogou o fim: menos que o mínimo juntos com b.
+            CollectionAssert.DoesNotContain(r.PartnershipsPlayed, Key(benchId, b));
+            // Quem saiu na reta final jogou o bastante com b.
+            CollectionAssert.Contains(r.PartnershipsPlayed, Key(a, b));
+        }
+
+        [Test] public void PartnershipsPlayed_CartaoVermelhoQueCortaOTempoJuntoDesfazOPar()
+        {
+            var (r, a, b, c) = PlayedWith((sim, data) =>
+            {
+                sim.Advance();                 // abre o momento "Inicio"
+                sim.ContinueAfterDecision();
+                // Expulso antes de completar o tempo mínimo juntos.
+                sim.SendOff(Side.Home, sim.TeamOf(Side.Home).Find(sim.OnField(Side.Home).First(id => sim.TeamOf(Side.Home).Find(id).Position != Position.GOL)),
+                            data.Tuning.PartnershipMinMinutes - 1, "teste");
+            });
+            CollectionAssert.DoesNotContain(r.PartnershipsPlayed, Key(a, b));
+            CollectionAssert.DoesNotContain(r.PartnershipsPlayed, Key(a, c));
+            // Os demais seguem juntos o jogo todo.
+            CollectionAssert.Contains(r.PartnershipsPlayed, Key(b, c));
+        }
+
+        [Test] public void PartnershipsPlayed_ParComTempoSuficienteConta()
+        {
+            var (r, a, b, c) = PlayedWith(null);
+            CollectionAssert.Contains(r.PartnershipsPlayed, Key(a, b));
+            CollectionAssert.Contains(r.PartnershipsPlayed, Key(b, c));
         }
     }
 }

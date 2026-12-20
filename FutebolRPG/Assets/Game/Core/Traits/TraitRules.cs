@@ -44,7 +44,8 @@ namespace Game.Core
                         Say(ctx, side, p, t, "🔥", "entra firme na marcação, arriscando o cartão.");
                         break;
                     case TraitEffectType.Interception:
-                        if (attacking) break;
+                        // Só quando a leitura de jogo do marcador (Mentalidade) supera o Passe de quem conduz.
+                        if (attacking || p.GetAttr(Attr.Mentalidade) <= ctx.Attacker.GetAttr(Attr.Passe)) break;
                         ctx.BuildUpBonus -= t.Value;
                         Say(ctx, side, p, t, "✂️", "antecipa o passe.");
                         break;
@@ -91,7 +92,8 @@ namespace Game.Core
                         Say(ctx, ctx.AttackSide, ctx.Shooter, t, "💪", "chuta com garra, precisando do gol.");
                         break;
                     case TraitEffectType.LongShot:
-                        if (ctx.IsPenalty || ctx.Shooter.Position != Position.MEI) break;
+                        // Só no chute de longe: nem pênalti nem bola aérea.
+                        if (ctx.IsPenalty || ctx.IsAerial) break;
                         ctx.GoalBonus += t.Value;
                         Say(ctx, ctx.AttackSide, ctx.Shooter, t, "🚀", "arrisca de fora da área.");
                         break;
