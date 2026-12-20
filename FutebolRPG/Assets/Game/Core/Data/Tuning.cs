@@ -28,6 +28,8 @@ namespace Game.Core
         public int XpTrainingSession { get; set; }
         public float YouthXpMultiplier { get; set; }
         public int AttributePointsPerLevel { get; set; }
+        // Quantos traços diferentes cada oferta de subida de nível mostra (menos, se não houver elegíveis)
+        public int TraitOfferSize { get; set; }
         // Treino e recuperação
         public int TrainingSlots { get; set; }
         public int FatigueRecoveryRest { get; set; }

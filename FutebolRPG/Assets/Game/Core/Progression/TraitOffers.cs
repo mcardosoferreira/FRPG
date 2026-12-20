@@ -25,8 +25,12 @@ namespace Game.Core
         static bool Excludes(TraitDef t, string otherId)
             => t.ExcludesTraitIds != null && Array.IndexOf(t.ExcludesTraitIds, otherId) >= 0;
 
+        // Oferta do jogo: até TraitOfferSize (tuning.json) traços distintos.
+        public static List<string> Create(Player p, GameData data, IRandom rng)
+            => Create(p, data, rng, data.Tuning.TraitOfferSize);
+
         // Sorteia até 'count' traços distintos. Com menos elegíveis, a oferta é menor; com 0, vazia.
-        public static List<string> Create(Player p, GameData data, IRandom rng, int count = 3)
+        public static List<string> Create(Player p, GameData data, IRandom rng, int count)
         {
             var pool = Eligible(p, data);
             var offer = new List<string>();

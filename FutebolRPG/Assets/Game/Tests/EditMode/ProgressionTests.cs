@@ -158,6 +158,19 @@ namespace Game.Core.Tests
             }
         }
 
+        // O tamanho da oferta vem do tuning (TraitOfferSize), não do código.
+        [Test] public void Oferta_TamanhoVemDoTuning()
+        {
+            var pl = TestFactory.Player();
+            int eligible = TraitsFor(pl.Position).Count;
+            int size = data.Tuning.TraitOfferSize;
+            Assert.That(size, Is.InRange(1, eligible - 1), "o teste precisa de mais elegíveis que o tamanho da oferta");
+            Assert.AreEqual(size, TraitOffers.Create(pl, data, new XorShiftRandom(9)).Count);
+
+            data.Tuning.TraitOfferSize = size + 1;
+            Assert.AreEqual(size + 1, TraitOffers.Create(pl, data, new XorShiftRandom(9)).Count);
+        }
+
         [Test] public void Oferta_MesmaSemente_MesmoResultado()
         {
             var a = TraitOffers.Create(TestFactory.Player(), data, new XorShiftRandom(9));

@@ -7,9 +7,11 @@ namespace Game.Core.Tests
     {
         [Test] public void Gera8TimesCompletos()
         {
-            var teams = LeagueGenerator.Generate(TestData.Load(), new XorShiftRandom(1));
+            var data = TestData.Load();
+            var tun = data.Tuning;
+            var teams = LeagueGenerator.Generate(data, new XorShiftRandom(1));
             Assert.AreEqual(8, teams.Count);
-            Assert.IsTrue(teams.All(t => t.Squad.Count == 18 && t.Squad.Count(p => p.Position == Position.GOL) == 2));
+            Assert.IsTrue(teams.All(t => t.Squad.Count == tun.SquadSize && t.Squad.Count(p => p.Position == Position.GOL) == 2));
             Assert.IsTrue(teams.All(t => t.Squad.Count(p => p.Position == Position.ZAG) == 4
                 && t.Squad.Count(p => p.Position == Position.LAT) == 3
                 && t.Squad.Count(p => p.Position == Position.VOL) == 3
@@ -18,7 +20,8 @@ namespace Game.Core.Tests
             Assert.AreEqual(1, teams.Count(t => t.IsUserControlled));
             Assert.IsTrue(teams[0].IsUserControlled);
             Assert.AreEqual(2, teams[0].StrengthTier);
-            Assert.AreEqual(3, teams[0].Squad.Count(p => p.IsYouth && p.Age == 17 && p.PotentialLevel == 12 && p.Level == 1));
+            Assert.AreEqual(tun.YouthCount, teams[0].Squad.Count(p => p.IsYouth && p.Age == tun.YouthAge
+                && p.PotentialLevel == tun.YouthPotentialLevel && p.Level == tun.YouthStartLevel));
             Assert.AreEqual(0, teams.Skip(1).SelectMany(t => t.Squad).Count(p => p.IsYouth));
             Assert.AreEqual(teams.SelectMany(t => t.Squad).Count(), teams.SelectMany(t => t.Squad).Select(p => p.Id).Distinct().Count());
             Assert.AreEqual("t0", teams[0].Id);
@@ -27,12 +30,13 @@ namespace Game.Core.Tests
 
         [Test] public void TiersEPotencialEAtributosNosLimites()
         {
-            var teams = LeagueGenerator.Generate(TestData.Load(), new XorShiftRandom(3));
+            var data = TestData.Load();
+            var teams = LeagueGenerator.Generate(data, new XorShiftRandom(3));
             for (int tier = 1; tier <= 4; tier++) Assert.AreEqual(2, teams.Count(t => t.StrengthTier == tier));
             foreach (var p in teams.Skip(1).SelectMany(t => t.Squad))
-                Assert.That(p.PotentialLevel, Is.InRange(3, 7));
+                Assert.That(p.PotentialLevel, Is.InRange(data.Tuning.VeteranPotentialMin, data.Tuning.VeteranPotentialMax));
             foreach (var p in teams.SelectMany(t => t.Squad))
-                foreach (var v in p.Attributes.Values) Assert.That(v, Is.InRange(1, 20));
+                foreach (var v in p.Attributes.Values) Assert.That(v, Is.InRange(Player.MinAttr, Player.MaxAttr));
             double Avg(int tier) => teams.Where(t => t.StrengthTier == tier).SelectMany(t => t.Squad)
                 .SelectMany(p => p.Attributes.Values).Average();
             Assert.Less(Avg(1), Avg(2)); Assert.Less(Avg(2), Avg(3)); Assert.Less(Avg(3), Avg(4));

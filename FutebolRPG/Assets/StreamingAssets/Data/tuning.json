@@ -21,6 +21,7 @@
   "XpTrainingSession": 20,
   "YouthXpMultiplier": 1.25,
   "AttributePointsPerLevel": 2,
+  "TraitOfferSize": 3,
   "TrainingSlots": 6,
   "FatigueRecoveryRest": 60,
   "FatigueRecoveryTrained": 40,

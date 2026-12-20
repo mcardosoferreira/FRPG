@@ -31,10 +31,13 @@ namespace Game.Core.Tests
                 foreach (var ex in t.ExcludesTraitIds) Assert.IsTrue(d.Traits.ContainsKey(ex), $"{t.Id} exclui {ex}");
         }
 
+        // Traço sem efeito no lance (o bônus dele é de XP, fora da partida): não aparece no relato.
+        static bool HasMatchEffect(TraitDef t) => t.Effect != TraitEffectType.FastLearner;
+
         [Test] public void TodoTraco_DisparaELogaEmAlgumaPartida()
         {
             var data = TestData.Load();
-            foreach (var trait in data.Traits.Values)
+            foreach (var trait in data.Traits.Values.Where(HasMatchEffect))
             {
                 bool fired = false;
                 for (int seed = 1; seed <= 200 && !fired; seed++)
@@ -44,6 +47,22 @@ namespace Game.Core.Tests
                     fired = r.Log.Any(l => l.Kind == LogKind.Traco && l.TraitId == trait.Id && l.Text.Contains(trait.Name));
                 }
                 Assert.IsTrue(fired, $"Traço '{trait.Id}' nunca apareceu no relato em 200 partidas");
+            }
+        }
+
+        // "Aprendiz rápido" só dá XP: nada no relato da partida e nada de nota de programador no texto do jogador.
+        [Test] public void TracoSemEfeitoNoLance_NaoApareceNoRelato()
+        {
+            var data = TestData.Load();
+            foreach (var trait in data.Traits.Values.Where(t => !HasMatchEffect(t)))
+            {
+                StringAssert.DoesNotContain("Value", trait.Description, trait.Id);
+                for (int seed = 1; seed <= 5; seed++)
+                {
+                    var (sim, _) = TestFactory.Match(seed, setupOverride: s => { GiveTrait(s.Home, trait); GiveTrait(s.Away, trait); });
+                    var r = MatchRunner.RunToEnd(sim, new PassiveController(), new PassiveController());
+                    Assert.IsFalse(r.Log.Any(l => l.TraitId == trait.Id), $"'{trait.Id}' apareceu no relato (semente {seed})");
+                }
             }
         }
 

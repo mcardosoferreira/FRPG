@@ -227,7 +227,8 @@ namespace Game.Core.Tests
             Assert.IsTrue(CoachService.CanSeeOpponentLineup(CoachWith(d, skill), d));
         }
 
-        [Test] public void MesmaOrdemTaticaNaMesmaDecisao_Recusada_SemCobrarPA()
+        // Timeout: o laço até o intervalo não tem contador; se a partida travar, o teste falha em vez de pendurar.
+        [Test, Timeout(120000)] public void MesmaOrdemTaticaNaMesmaDecisao_Recusada_SemCobrarPA()
         {
             var (sim, _) = TestFactory.Match(seed: 3, tuningOverride: t => t.BaseActionPoints = 10);
             sim.Advance();

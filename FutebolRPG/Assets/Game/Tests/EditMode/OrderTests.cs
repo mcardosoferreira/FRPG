@@ -19,12 +19,15 @@ namespace Game.Core.Tests
 
         [Test] public void SemPontosSuficientes_Recusada()
         {
-            // Tatica 1 + LeituraDeJogo 1 → 3 + floor(-18 / 8) = 0, e o mínimo (MinActionPoints) leva a 1 PA.
-            var (sim, _) = TestFactory.Match(seed: 2, setupOverride: s => s.HomeCoach = new Coach { Tatica = 1, LeituraDeJogo = 1 });
+            // Técnico com os atributos no mínimo: poucos PA (a conta é a de CoachService, com o piso MinActionPoints).
+            var weak = new Coach { Tatica = 1, LeituraDeJogo = 1 };
+            var (sim, data) = TestFactory.Match(seed: 2, setupOverride: s => s.HomeCoach = weak);
+            int min = CoachService.ActionPointsFor(weak, data);
+            Assert.Less(min, data.Orders["pressionar"].PaCost, "o teste precisa de uma ordem mais cara que os PA do técnico fraco");
             sim.Advance();
-            Assert.AreEqual(1, sim.ActionPoints(Side.Home));
+            Assert.AreEqual(min, sim.ActionPoints(Side.Home));
             Assert.AreEqual(OrderResult.NotEnoughPoints, sim.ApplyOrder(Side.Home, "pressionar"));
-            Assert.AreEqual(1, sim.ActionPoints(Side.Home));
+            Assert.AreEqual(min, sim.ActionPoints(Side.Home));
         }
 
         [Test] public void SemTecnico_ZeroPA()

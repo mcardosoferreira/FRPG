@@ -61,11 +61,8 @@ namespace Game.Core
                         ctx.BuildUpBonus += t.Value;
                         Say(ctx, side, p, t, "🏃", "dispara no contra-ataque.");
                         break;
-                    case TraitEffectType.FastLearner:
-                        // Sem efeito no lance; o bônus de XP é aplicado na progressão. Registra uma vez por jogador e partida.
-                        if (sim.Log.Any(l => l.TraitId == t.Id && l.PlayerId == p.Id)) break;
-                        Say(ctx, side, p, t, "📚", "aprende com o duelo.");
-                        break;
+                    // FastLearner ("Aprendiz rápido") não tem efeito no lance nem linha no relato:
+                    // o bônus de XP é aplicado na progressão (ProgressionService.AwardXp).
                 }
             }
         }

@@ -12,6 +12,6 @@
   { "Id": "garcom", "Name": "Garçom", "Description": "Quando o time não está na frente, serve o companheiro no momento certo.", "Positions": ["MEI", "ATA"], "Effect": "PlaymakerVision", "Value": 0.06, "ExcludesTraitIds": [] },
   { "Id": "reflexo-felino", "Name": "Reflexo felino", "Description": "Em pênalti ou chute de dentro da área, o goleiro salva o impossível.", "Positions": ["GOL"], "Effect": "SaveReflex", "Value": 0.10, "ExcludesTraitIds": [] },
   { "Id": "muralha", "Name": "Muralha", "Description": "No fim do jogo, cansado, o goleiro não cai de rendimento e fecha o gol.", "Positions": ["GOL"], "Effect": "NoLateFatigue", "Value": 0.10, "ExcludesTraitIds": [] },
-  { "Id": "aprendiz-rapido", "Name": "Aprendiz rápido", "Description": "Aprende com o jogo: ganha mais experiência (Value = bônus de XP).", "Positions": ["ZAG", "LAT", "VOL", "MEI", "ATA"], "Effect": "FastLearner", "Value": 0.5, "ExcludesTraitIds": [] },
+  { "Id": "aprendiz-rapido", "Name": "Aprendiz rápido", "Description": "Ganha bem mais experiência em jogos, treinos e eventos.", "Positions": ["ZAG", "LAT", "VOL", "MEI", "ATA"], "Effect": "FastLearner", "Value": 0.5, "ExcludesTraitIds": [] },
   { "Id": "contra-ataque-letal", "Name": "Contra-ataque letal", "Description": "Quando o time está na frente, o rival se abre e ele corre para o espaço.", "Positions": ["ATA", "LAT", "MEI"], "Effect": "CounterAttack", "Value": 0.08, "ExcludesTraitIds": [] }
 ]
