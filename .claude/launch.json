@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "painel-agentes",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["tools/painel/server.js"],
+      "port": 4317
+    }
+  ]
+}
