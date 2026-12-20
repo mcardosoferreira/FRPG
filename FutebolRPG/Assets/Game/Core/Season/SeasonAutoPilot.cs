@@ -21,6 +21,8 @@ namespace Game.Core
             SpendSkillPoints(g);
 
             g.SetTraining(AiManager.AutoTrainingPlan(user, CoachService.TrainingSlotsFor(g.State.Coach, data)));
+            // Treina (e recupera fadiga e moral) antes de escalar, como os times do computador.
+            g.ApplyTraining();
             var (formationId, ids) = AiManager.ChooseLineup(user, data);
             g.SetLineup(formationId, ids);
 

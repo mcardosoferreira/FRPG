@@ -121,6 +121,8 @@ namespace Game.Core
         public void SetTraining(TrainingPlan plan)
         {
             RequirePhase(WeekPhase.Semana);
+            if (State.TrainingDoneThisWeek)
+                throw new InvalidOperationException("O treino desta semana já foi feito.");
             var assignments = plan?.Assignments ?? new Dictionary<string, Attr>();
             int slots = CoachService.TrainingSlotsFor(State.Coach, _data);
             if (assignments.Count > slots)
@@ -178,13 +180,36 @@ namespace Game.Core
         public Fixture CurrentFixture => IsSeasonOver ? null
             : State.Schedule[State.CurrentRound].First(f => f.HomeId == State.UserTeamId || f.AwayId == State.UserTeamId);
 
-        public Side UserSide => CurrentFixture.HomeId == State.UserTeamId ? Side.Home : Side.Away;
+        public Side UserSide
+        {
+            get
+            {
+                var f = CurrentFixture ?? throw new InvalidOperationException("A temporada acabou: não há partida do usuário.");
+                return f.HomeId == State.UserTeamId ? Side.Home : Side.Away;
+            }
+        }
 
         // Técnico do computador para o adversário do usuário (e para os outros jogos).
         // Usa o gerador da sessão, para o save continuar a mesma sequência.
         public IMatchController CreateAiController() => new SmartController(_data, _rng);
 
-        // Aplica o treino da semana e começa a partida do usuário.
+        // Aplica o treino da semana com a recuperação semanal (fadiga e moral), uma vez só por semana.
+        // Chamar antes de escalar permite escolher o time já recuperado, como a IA faz.
+        // Se não for chamado, StartUserMatch aplica.
+        public List<LevelUp> ApplyTraining()
+        {
+            RequirePhase(WeekPhase.Semana);
+            if (State.TrainingDoneThisWeek)
+                throw new InvalidOperationException("O treino desta semana já foi feito.");
+            var ups = Training.Apply(UserTeam, State.PendingTraining, CoachService.TrainingSlotsFor(State.Coach, _data),
+                                     _data, _prog, _rng);
+            _trainingLevelUps.AddRange(ups);
+            State.PendingTraining = null;
+            State.TrainingDoneThisWeek = true;
+            return ups;
+        }
+
+        // Começa a partida do usuário (aplica o treino antes, se ainda não foi aplicado).
         // Quem chama joga a partida (ex.: MatchRunner com o controlador do usuário e CreateAiController()).
         public MatchSimulation StartUserMatch()
         {
@@ -194,9 +219,7 @@ namespace Game.Core
             string error = LineupError(UserTeam, UserTeam.LineupIds);
             if (error != null) throw new InvalidOperationException("Escalação inválida: " + error);
 
-            _trainingLevelUps = Training.Apply(UserTeam, State.PendingTraining, CoachService.TrainingSlotsFor(State.Coach, _data),
-                                               _data, _prog, _rng);
-            State.PendingTraining = null;
+            if (!State.TrainingDoneThisWeek) ApplyTraining();
 
             _userMatch = new MatchSimulation(SetupFor(CurrentFixture), _data, _rng);
             State.Phase = WeekPhase.Partida;
@@ -251,6 +274,7 @@ namespace Game.Core
             UpdateUserStreaks(report.UserMatch);
 
             State.CurrentRound++;
+            State.TrainingDoneThisWeek = false; // semana nova, treino novo
             _userMatch = null;
             _trainingLevelUps = new List<LevelUp>();
 

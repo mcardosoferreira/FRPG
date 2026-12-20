@@ -32,6 +32,9 @@ namespace Game.Core
         public int TrainingSlots { get; set; }
         public int FatigueRecoveryRest { get; set; }
         public int FatigueRecoveryTrained { get; set; }
+        // Moral volta toda semana em direção à base, até este tanto de pontos (0 = desliga)
+        public int MoraleBaseline { get; set; }
+        public int MoraleWeeklyRecovery { get; set; }
         // Eventos
         public int EventsPerWeekMin { get; set; }
         public int EventsPerWeekMax { get; set; }

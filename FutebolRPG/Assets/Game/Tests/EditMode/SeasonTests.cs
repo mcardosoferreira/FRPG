@@ -31,6 +31,8 @@ namespace Game.Core.Tests
             Assert.AreEqual(table[0].TeamId, g.Summary().ChampionId);
             Assert.IsNotNull(g.Summary().ChampionId);
             Assert.AreEqual(0, g.State.PendingEvents.Count);
+            Assert.IsNull(g.CurrentFixture);
+            Assert.Throws<InvalidOperationException>(() => { var side = g.UserSide; });
         }
 
         [Test] public void NaoComecaPartidaComEventoPendente()
@@ -89,6 +91,45 @@ namespace Game.Core.Tests
             Assert.Throws<InvalidOperationException>(() => g.FinishRound(sim));
             Assert.AreEqual(0, g.State.CurrentRound);
             Assert.IsTrue(g.State.Table.Standings().All(r => r.Played == 0));
+        }
+
+        [Test] public void RecuperacaoSemanal_RodaUmaVezSoPorSemana()
+        {
+            var data = TestData.Load();
+            var t = data.Tuning;
+            var g = GameSession.NewSeason(data, 4);
+            while (g.State.PendingEvents.Count > 0) g.ResolveEvent(0, 0);
+            var p = g.UserTeam.Squad[0];
+            p.Fatigue = 60; p.Morale = 20;
+            g.SetTraining(new TrainingPlan()); // ninguém treina: todos descansam
+
+            // Recupera antes de escalar (como a IA)...
+            g.ApplyTraining();
+            Assert.AreEqual(60 - t.FatigueRecoveryRest, p.Fatigue);
+            Assert.AreEqual(20 + t.MoraleWeeklyRecovery, p.Morale);
+            int fatigue = p.Fatigue, morale = p.Morale;
+            // ...e não de novo: nem chamando outra vez, nem ao começar a partida.
+            Assert.Throws<InvalidOperationException>(() => g.ApplyTraining());
+            Assert.Throws<InvalidOperationException>(() => g.SetTraining(new TrainingPlan()));
+            var sim = g.StartUserMatch();
+            Assert.AreEqual(fatigue, p.Fatigue);
+            Assert.AreEqual(morale, p.Morale);
+
+            // Na semana seguinte o treino volta a ser possível (uma vez).
+            var ai = g.CreateAiController();
+            MatchRunner.RunToEnd(sim, ai, ai);
+            g.FinishRound(sim);
+            Assert.IsFalse(g.State.TrainingDoneThisWeek);
+
+            // Sem ApplyTraining, StartUserMatch aplica a recuperação (uma vez).
+            var h = GameSession.NewSeason(TestData.Load(), 4);
+            while (h.State.PendingEvents.Count > 0) h.ResolveEvent(0, 0);
+            var q = h.UserTeam.Squad[0];
+            q.Fatigue = 60; q.Morale = 20;
+            h.StartUserMatch();
+            Assert.AreEqual(60 - t.FatigueRecoveryRest, q.Fatigue);
+            Assert.AreEqual(20 + t.MoraleWeeklyRecovery, q.Morale);
+            Assert.IsTrue(h.State.TrainingDoneThisWeek);
         }
 
         [Test] public void JovensDoUsuarioSobemDeNivel()

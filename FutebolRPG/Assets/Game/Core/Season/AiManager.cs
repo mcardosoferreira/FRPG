@@ -54,13 +54,44 @@ namespace Game.Core
             return (bestId, bestIds);
         }
 
-        static List<string> PickRested(Team t, FormationDef f, int maxFatigue)
+        // 1ª passada: só descansados (melhor da posição; na linha, se faltar, o melhor descansado de linha).
+        // 2ª passada: as vagas que sobraram vão para os menos cansados dos outros (mesma posição primeiro).
+        // Goleiro só vai para o gol e jogador de linha só vai para a linha, enquanto houver opção.
+        internal static List<string> PickRested(Team t, FormationDef f, int maxFatigue)
         {
-            var rested = new Team { Id = t.Id, Name = t.Name, Squad = t.Squad.Where(p => p.Fatigue <= maxFatigue).ToList() };
-            var ids = AutoLineup.Pick(rested, f);
-            // Descansados não bastam (ou faltou goleiro): escala com o elenco inteiro.
-            return GameSession.LineupError(t, ids) == null ? ids : AutoLineup.Pick(t, f);
+            var slots = new string[f.Slots.Length];
+            var used = new HashSet<string>();
+            bool Free(Player p) => !used.Contains(p.Id);
+            bool Fits(Player p, Position slot) => (p.Position == Position.GOL) == (slot == Position.GOL);
+
+            for (int i = 0; i < slots.Length; i++)
+            {
+                var slot = f.Slots[i];
+                var rested = t.Squad.Where(p => Free(p) && p.Fatigue <= maxFatigue).ToList();
+                var best = BestByScore(rested.Where(p => p.Position == slot))
+                           ?? (slot != Position.GOL ? BestByScore(rested.Where(p => Fits(p, slot))) : null);
+                if (best != null) { slots[i] = best.Id; used.Add(best.Id); }
+            }
+            for (int i = 0; i < slots.Length; i++)
+            {
+                if (slots[i] != null) continue;
+                var slot = f.Slots[i];
+                var others = t.Squad.Where(Free).ToList();
+                var pool = others.Where(p => Fits(p, slot)).ToList();
+                if (pool.Count == 0) pool = others; // elenco sem opção certa: qualquer um
+                var filler = pool
+                    .OrderBy(p => p.Position == slot ? 0 : 1)
+                    .ThenBy(p => p.Fatigue)
+                    .ThenByDescending(AutoLineup.PositionScore)
+                    .ThenBy(p => p.Id, StringComparer.Ordinal)
+                    .FirstOrDefault();
+                if (filler != null) { slots[i] = filler.Id; used.Add(filler.Id); }
+            }
+            return slots.Where(id => id != null).ToList();
         }
+
+        static Player BestByScore(IEnumerable<Player> candidates)
+            => candidates.OrderByDescending(AutoLineup.PositionScore).ThenBy(p => p.Id, StringComparer.Ordinal).FirstOrDefault();
 
         // Força da escalação: soma dos atributos principais de quem joga na própria posição.
         static int Strength(Team t, FormationDef f, List<string> ids)

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using NUnit.Framework;
 
 namespace Game.Core.Tests
@@ -91,6 +92,42 @@ namespace Game.Core.Tests
             Training.Apply(team, new TrainingPlan(), data.Tuning.TrainingSlots, data, prog, new XorShiftRandom(1));
             Assert.AreEqual(0, team.Squad[0].Fatigue);
             Assert.AreEqual(80 - data.Tuning.FatigueRecoveryRest, team.Squad[1].Fatigue);
+        }
+
+        static Team MoraleTeam(params int[] morales)
+        {
+            var team = new Team { Id = "m", Name = "Moral" };
+            for (int i = 0; i < morales.Length; i++)
+            {
+                var p = TestFactory.Player("m" + i);
+                p.Morale = morales[i];
+                team.Squad.Add(p);
+            }
+            return team;
+        }
+
+        [Test] public void MoralVoltaParaABase_SemPassarDela()
+        {
+            var t = data.Tuning;
+            int b = t.MoraleBaseline, r = t.MoraleWeeklyRecovery;
+            Assert.Greater(r, 0, "o teste precisa da recuperação ligada");
+            // Com base 70 e recuperação 8: 20 -> 28, 75 -> 70 (não 67), 95 -> 87.
+            int low = b - 50, near = b + r / 2 + 1, high = b + 25;
+            var team = MoraleTeam(low, near, high);
+            // Um treina e dois descansam: a moral volta para todos do mesmo jeito.
+            Training.Apply(team, Plan(("m0", Attr.Passe)), t.TrainingSlots, data, prog, new XorShiftRandom(1));
+            Assert.AreEqual(low + r, team.Squad[0].Morale);   // abaixo da base: sobe r
+            Assert.AreEqual(b, team.Squad[1].Morale);         // perto da base: para nela, sem passar
+            Assert.AreEqual(high - r, team.Squad[2].Morale);  // acima da base: desce r
+        }
+
+        [Test] public void MoralSemanalZero_NaoMudaNada()
+        {
+            var local = TestData.Load();
+            local.Tuning.MoraleWeeklyRecovery = 0;
+            var team = MoraleTeam(20, 75, 95);
+            Training.Apply(team, new TrainingPlan(), local.Tuning.TrainingSlots, local, new ProgressionService(local), new XorShiftRandom(1));
+            CollectionAssert.AreEqual(new[] { 20, 75, 95 }, team.Squad.Select(p => p.Morale));
         }
     }
 }

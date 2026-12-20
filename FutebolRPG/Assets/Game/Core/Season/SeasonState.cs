@@ -34,6 +34,9 @@ namespace Game.Core
         public Dictionary<string, int> EventLastRound = new Dictionary<string, int>();
         // Treino escolhido para esta semana (null = todos descansam).
         public TrainingPlan PendingTraining;
+        // O treino (e a recuperação semanal de fadiga e moral) desta semana já foi aplicado?
+        // Garante que ele roda uma vez só por semana.
+        public bool TrainingDoneThisWeek;
         // Nível e traços de cada jogador do usuário no início da temporada (para o resumo final).
         public Dictionary<string, int> LevelAtSeasonStart = new Dictionary<string, int>();
         public Dictionary<string, List<string>> TraitsAtSeasonStart = new Dictionary<string, List<string>>();

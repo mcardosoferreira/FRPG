@@ -40,6 +40,44 @@ namespace Game.Core.Tests
             AssertValidLineup(team, data);
         }
 
+        [Test] public void Escalacao_MantemDescansados_CompletaComMenosCansados()
+        {
+            var data = TestData.Load();
+            int max = data.Tuning.AiLineupMaxFatigue;
+            var g = GameSession.NewSeason(data, 7);
+            var team = g.State.Teams.First(t => !t.IsUserControlled);
+
+            // Só 10 descansados (1 GOL + os 9 primeiros de linha); os outros cansados, cada um com fadiga diferente.
+            var keeper = team.Squad.First(p => p.Position == Position.GOL);
+            var rested = new List<Player> { keeper };
+            rested.AddRange(team.Squad.Where(p => p.Position != Position.GOL).Take(9));
+            int k = 0;
+            foreach (var p in team.Squad) p.Fatigue = rested.Contains(p) ? 0 : max + 1 + k++;
+
+            var (formationId, ids) = AiManager.ChooseLineup(team, data);
+            team.FormationId = formationId; team.LineupIds = ids;
+            AssertValidLineup(team, data);
+            foreach (var p in rested) CollectionAssert.Contains(ids, p.Id, "descansado não pode sair do time");
+
+            // A vaga que faltou vai para o menos cansado (da posição da vaga, se houver).
+            int idx = ids.FindIndex(id => !rested.Any(r => r.Id == id));
+            var filler = team.Find(ids[idx]);
+            var slot = data.Formations[formationId].Slots[idx];
+            var others = team.Squad.Where(p => !ids.Contains(p.Id) && p.Position != Position.GOL).ToList();
+            var samePos = others.Where(p => p.Position == slot).ToList();
+            var pool = filler.Position == slot ? samePos : others;
+            Assert.IsTrue(pool.All(p => p.Fatigue >= filler.Fatigue), "completou com alguém mais cansado que outra opção");
+
+            // Os dois goleiros cansados (o resto descansado): entra o goleiro menos cansado.
+            foreach (var p in team.Squad) p.Fatigue = 0;
+            var keepers = team.Squad.Where(p => p.Position == Position.GOL).ToList();
+            keepers[0].Fatigue = max + 5;
+            keepers[1].Fatigue = max + 2;
+            (formationId, ids) = AiManager.ChooseLineup(team, data);
+            CollectionAssert.Contains(ids, keepers[1].Id);
+            CollectionAssert.DoesNotContain(ids, keepers[0].Id);
+        }
+
         [Test] public void TimesDoComputadorEvoluem()
         {
             var data = TestData.Load();
@@ -67,18 +105,30 @@ namespace Game.Core.Tests
         [Test] public void TimeDoComputador_NaoRecebeEventos()
         {
             var g = GameSession.NewSeason(TestData.Load(), 17);
-            int seen = 0;
+            int seen = 0, withSubject = 0;
+            // Moral 0 em um jogador do usuário e em todos do computador: os eventos de "moral baixa"
+            // sempre têm candidatos, e um jogador do computador seria escolhido se o baralho olhasse para ele.
+            void LowerMorale()
+            {
+                foreach (var t in g.State.Teams)
+                    foreach (var p in t.Squad)
+                        if (!t.IsUserControlled || p == g.UserTeam.Squad[0]) p.Morale = Player.MinMeter;
+            }
             while (!g.IsSeasonOver)
             {
+                // Os eventos da semana seguinte são sorteados no fim desta rodada: baixa a moral antes.
+                LowerMorale();
                 foreach (var e in g.State.PendingEvents)
                 {
                     seen++;
                     if (e.SubjectPlayerId == null) continue;
+                    withSubject++;
                     Assert.IsNotNull(g.UserTeam.Find(e.SubjectPlayerId), "evento aponta jogador fora do elenco do usuário");
                 }
                 TestFactory.PlayWeekAuto(g);
             }
             Assert.Greater(seen, 0);
+            Assert.Greater(withSubject, 0, "precisa ter havido evento com jogador-alvo para o teste valer");
         }
     }
 }
