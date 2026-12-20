@@ -1,6 +1,7 @@
 using System.IO;
 using System.Linq;
 using NUnit.Framework;
+using Newtonsoft.Json.Linq;
 
 namespace Game.Core.Tests
 {
@@ -22,11 +23,25 @@ namespace Game.Core.Tests
                 StringAssert.Contains("tuning.json", ex.Message);
             } finally { TestData.DeleteTemp(dir); }
         }
-        [Test] public void ChaveDeTuningFaltando_ErroComNomeDoArquivo() {
+        [Test] public void ChaveDeTuningRemovida_ErroComArquivoEChave() {
             var dir = TestData.CopyDataToTemp();
             try {
                 var path = Path.Combine(dir, "tuning.json");
-                File.WriteAllText(path, File.ReadAllText(path).Replace("\"LancesPerMatch\"", "\"LancesPorPartida\""));
+                var json = JObject.Parse(File.ReadAllText(path));
+                Assert.IsTrue(json.Remove("LancesPerMatch"), "a chave precisa existir antes de remover");
+                File.WriteAllText(path, json.ToString());
+                var ex = Assert.Throws<GameDataException>(() => GameDataLoader.LoadFromDirectory(dir));
+                StringAssert.Contains("tuning.json", ex.Message);
+                StringAssert.Contains("LancesPerMatch", ex.Message);
+            } finally { TestData.DeleteTemp(dir); }
+        }
+        [Test] public void ChaveDeTuningDesconhecida_ErroComNomeDoArquivo() {
+            var dir = TestData.CopyDataToTemp();
+            try {
+                var path = Path.Combine(dir, "tuning.json");
+                var json = JObject.Parse(File.ReadAllText(path));
+                json["ChaveInventada"] = 1;
+                File.WriteAllText(path, json.ToString());
                 var ex = Assert.Throws<GameDataException>(() => GameDataLoader.LoadFromDirectory(dir));
                 StringAssert.Contains("tuning.json", ex.Message);
             } finally { TestData.DeleteTemp(dir); }
