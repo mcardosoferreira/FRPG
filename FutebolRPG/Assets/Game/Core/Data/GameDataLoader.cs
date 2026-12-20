@@ -35,6 +35,7 @@ namespace Game.Core
                 Names = Read<NamePool>(dir, "names.json"),
             };
             RequireAllTuningKeys(dir);
+            RequireMinNotAboveMax(data.Tuning);
             Validate(data);
             return data;
         }
@@ -46,6 +47,19 @@ namespace Game.Core
             foreach (var prop in typeof(Tuning).GetProperties())
                 if (!json.ContainsKey(prop.Name))
                     throw new GameDataException($"Chave ausente em tuning.json: {prop.Name}");
+        }
+
+        // Pares de faixa (XxxMin e XxxMax, ex.: EventsPerWeekMin/EventsPerWeekMax): o mínimo não passa do máximo.
+        static void RequireMinNotAboveMax(Tuning t)
+        {
+            foreach (var min in typeof(Tuning).GetProperties().Where(p => p.Name.EndsWith("Min", StringComparison.Ordinal)))
+            {
+                var max = typeof(Tuning).GetProperty(min.Name.Substring(0, min.Name.Length - 3) + "Max");
+                if (max == null) continue;
+                double a = Convert.ToDouble(min.GetValue(t)), b = Convert.ToDouble(max.GetValue(t));
+                if (a > b)
+                    throw new GameDataException($"Em tuning.json, {min.Name} ({a}) é maior que {max.Name} ({b})");
+            }
         }
 
         // Regras de conteúdo que não dá para deixar só nos testes.
@@ -87,6 +101,11 @@ namespace Game.Core
             if (g.YouthLevelUps == null || g.VeteranLevelUps == null || g.GoalsPerMatch == null
                 || g.PaWinRateGainPoints == null || g.StrongestTeamTitleRate == null)
                 throw new GameDataException("Faixa ausente em balance-targets.json");
+            // Número ausente no JSON vira 0; nestas chaves 0 não faz sentido, então é erro de dados.
+            if (g.MaxTraitImpactVsMedian <= 0)
+                throw new GameDataException("MaxTraitImpactVsMedian ausente ou não positivo em balance-targets.json");
+            if (g.SimulationSeasons <= 0)
+                throw new GameDataException("SimulationSeasons ausente ou não positivo em balance-targets.json");
             var n = d.Names;
             if (n.FirstNames == null || n.FirstNames.Length == 0 || n.LastNames == null || n.LastNames.Length == 0)
                 throw new GameDataException("FirstNames/LastNames ausentes em names.json");

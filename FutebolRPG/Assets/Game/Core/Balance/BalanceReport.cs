@@ -25,12 +25,26 @@ namespace Game.Core
         // Detalhes para o relatório em texto (não entram nas metas).
         public int Seasons;
         public int MatchesSimulated;
-        // Por traço: vezes escolhido / vezes oferecido. Só informação: com ofertas de 3 opções,
-        // a média dessa taxa é pelo menos 1/3, então ela não serve como meta.
+        // Por traço: vezes escolhido / vezes oferecido. Só informação: com ofertas de N opções,
+        // a média dessa taxa é pelo menos 1/N, então ela não serve como meta.
         public Dictionary<string, float> TraitPickRateWhenOffered = new Dictionary<string, float>();
         public Dictionary<string, int> TraitTimesOffered = new Dictionary<string, int>();
         public Dictionary<string, int> TraitTimesChosen = new Dictionary<string, int>();
+        // Por traço: impacto estimado (TraitImpactEstimator). A meta MaxTraitImpactVsMedian confere cada um.
         public Dictionary<string, float> TraitImpact = new Dictionary<string, float>();
+        // Por evento: quantas vezes saiu, em média, por temporada (time do usuário). Só informação.
+        public Dictionary<string, float> EventsPerSeason = new Dictionary<string, float>();
+
+        // Mediana dos impactos de todos os traços (0 se não houver nenhum).
+        public float MedianTraitImpact()
+        {
+            var v = TraitImpact.Values.OrderBy(x => x).ToList();
+            if (v.Count == 0) return 0f;
+            return v.Count % 2 == 1 ? v[v.Count / 2] : (v[v.Count / 2 - 1] + v[v.Count / 2]) / 2;
+        }
+
+        // Maior impacto que um traço pode ter: MaxTraitImpactVsMedian × a mediana.
+        public float MaxAllowedTraitImpact(BalanceTargets t) => t.MaxTraitImpactVsMedian * MedianTraitImpact();
 
         // Uma linha legível por meta fora da faixa. Lista vazia = tudo dentro das metas.
         public List<string> Failures(BalanceTargets t)
@@ -47,6 +61,12 @@ namespace Game.Core
             if (top.Key != null && top.Value > t.MaxTraitPickRateWhenOffered)
                 list.Add($"TraitPickShare[{top.Key}] {F(top.Value)} acima de {F(t.MaxTraitPickRateWhenOffered)} " +
                          "(parcela máxima de todas as escolhas de traço)");
+            // Cada traço contra a mediana: pega o traço forte demais mesmo que a posição dele seja rara.
+            float limit = MaxAllowedTraitImpact(t);
+            foreach (var kv in TraitImpact.OrderBy(kv => kv.Key, StringComparer.Ordinal))
+                if (kv.Value > limit)
+                    list.Add($"TraitImpact[{kv.Key}] {F(kv.Value)} acima de {F(limit)} " +
+                             $"({F(t.MaxTraitImpactVsMedian)} × a mediana dos impactos, {F(MedianTraitImpact())})");
             return list;
         }
 

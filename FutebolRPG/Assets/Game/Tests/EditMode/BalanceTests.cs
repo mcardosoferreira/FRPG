@@ -8,13 +8,14 @@ namespace Game.Core.Tests
     {
         // A meta do jogo: simula muitas temporadas e confere TODAS as faixas de balance-targets.json.
         // As faixas vêm do arquivo; para mudar uma meta, basta editar o JSON.
-        // 200 temporadas: com 40, a taxa de títulos do mais forte varia uns ±8 pontos só por sorte
+        // Temporadas: SimulationSeasons de balance-targets.json (o mesmo número do BalanceReportCli).
+        // Com 40, a taxa de títulos do mais forte varia uns ±8 pontos só por sorte
         // (a faixa-alvo tem 10 de largura); com 200, uns ±3,5.
         [Test, Timeout(600000)]
         public void MetasDeBalanceamento()
         {
             var data = TestData.Load();
-            var report = new BalanceSimulator(data).Run(seasons: 200, seed: 2026);
+            var report = new BalanceSimulator(data).Run(data.Targets.SimulationSeasons, seed: 2026);
             var falhas = report.Failures(data.Targets);
             Assert.IsEmpty(falhas, string.Join("\n", falhas));
         }
@@ -31,6 +32,8 @@ namespace Game.Core.Tests
                 PaWinRateGainPoints = Mid(t.PaWinRateGainPoints),
                 StrongestTeamTitleRate = Mid(t.StrongestTeamTitleRate),
                 TraitPickShare = new Dictionary<string, float> { ["maestro"] = t.MaxTraitPickRateWhenOffered / 2 },
+                // Todos com o mesmo impacto: ninguém passa do limite em relação à mediana.
+                TraitImpact = new Dictionary<string, float> { ["maestro"] = 1f, ["lider"] = 1f, ["xerife"] = 1f },
             };
         }
 
@@ -86,6 +89,27 @@ namespace Game.Core.Tests
             StringAssert.Contains("parcela", falhas[0]);
         }
 
+        // Segunda meta de traços: nenhum traço pode ter impacto maior que MaxTraitImpactVsMedian × a mediana.
+        // Vale para todo traço (a parcela de escolhas não enxerga um traço forte de uma posição só).
+        [Test]
+        public void Failures_ImpactoMuitoAcimaDaMediana_UmaLinhaPorTraco()
+        {
+            var data = TestData.Load();
+            float k = data.Targets.MaxTraitImpactVsMedian;
+            var report = ReportInsideTargets(data.Targets);
+            // Mediana 1: o limite é k.
+            report.TraitImpact["muralha"] = k;
+            report.TraitImpact["reflexo-felino"] = 1f;
+            Assert.IsEmpty(report.Failures(data.Targets), "no limite ainda vale");
+
+            report.TraitImpact["muralha"] = k + 0.5f;
+            report.TraitImpact["reflexo-felino"] = k + 1f;
+            var falhas = report.Failures(data.Targets);
+            Assert.AreEqual(2, falhas.Count, string.Join("\n", falhas));
+            foreach (var nome in new[] { "muralha", "reflexo-felino" })
+                Assert.IsTrue(falhas.Any(f => f.Contains(nome) && f.Contains("mediana")), "faltou a falha de " + nome + ":\n" + string.Join("\n", falhas));
+        }
+
         [Test]
         public void ImpactChooser_EscolheOMaiorImpactoEContaOfertas()
         {
@@ -124,6 +148,8 @@ namespace Game.Core.Tests
             Assert.AreEqual(a.PaWinRateGainPoints, b.PaWinRateGainPoints);
             Assert.AreEqual(a.StrongestTeamTitleRate, b.StrongestTeamTitleRate);
             CollectionAssert.AreEquivalent(a.TraitPickShare, b.TraitPickShare);
+            CollectionAssert.AreEquivalent(a.EventsPerSeason, b.EventsPerSeason);
+            Assert.IsNotEmpty(a.EventsPerSeason, "houve eventos na temporada");
             Assert.Greater(a.GoalsPerMatch, 0f, "as partidas da temporada foram contadas");
             Assert.IsNotEmpty(a.TraitPickShare, "houve ofertas de traço");
             Assert.AreEqual(1f, a.TraitPickShare.Values.Sum(), 1e-4, "as parcelas somam todas as escolhas");

@@ -24,6 +24,7 @@ namespace Game.Core
             var veteranGains = new List<int>();
             int goals = 0, matches = 0, strongestTitles = 0;
             int paWinsA = 0, paWinsB = 0, paMatches = 0;
+            var eventsFired = new Dictionary<string, int>();
 
             for (int s = 0; s < seasons; s++)
             {
@@ -39,6 +40,8 @@ namespace Game.Core
                 while (!g.IsSeasonOver)
                 {
                     PickUserTraits(g, chooser);
+                    // Eventos sorteados para esta semana (o piloto automático resolve todos).
+                    foreach (var e in g.State.PendingEvents) eventsFired[e.EventId] = (eventsFired.TryGetValue(e.EventId, out var k) ? k : 0) + 1;
                     var week = SeasonAutoPilot.PlayWeek(g, keepTraitOffersPending: true);
                     foreach (var r in new[] { week.UserMatch }.Concat(week.OtherResults))
                     {
@@ -90,6 +93,7 @@ namespace Game.Core
                 StrongestTeamTitleRate = seasons == 0 ? 0f : (float)strongestTitles / seasons,
                 TraitImpact = impact,
             };
+            foreach (var kv in eventsFired) report.EventsPerSeason[kv.Key] = seasons == 0 ? 0f : (float)kv.Value / seasons;
             int totalChosen = chooser.TimesChosen.Values.Sum();
             foreach (var kv in chooser.TimesOffered)
             {
