@@ -1,0 +1,5 @@
+[
+  { "Id": "4-4-2", "Name": "4-4-2", "Slots": ["GOL","LAT","ZAG","ZAG","LAT","MEI","VOL","VOL","MEI","ATA","ATA"] },
+  { "Id": "4-3-3", "Name": "4-3-3", "Slots": ["GOL","LAT","ZAG","ZAG","LAT","VOL","MEI","MEI","ATA","ATA","ATA"] },
+  { "Id": "3-5-2", "Name": "3-5-2", "Slots": ["GOL","ZAG","ZAG","ZAG","LAT","VOL","MEI","VOL","LAT","ATA","ATA"] }
+]

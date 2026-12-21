@@ -1,0 +1,15 @@
+{
+  "YouthLevelUps": { "Min": 3, "Max": 4 },
+  "VeteranLevelUps": { "Min": 1, "Max": 2 },
+  "GoalsPerMatch": { "Min": 2.3, "Max": 3.0 },
+  "PaWinRateGainPoints": { "Min": 10, "Max": 15 },
+  "StrongestTeamTitleRate": { "Min": 0.40, "Max": 0.50 },
+  "MaxTraitPickRateWhenOffered": 0.25,
+  "MaxTraitImpactVsMedian": 3.0,
+
+  "VeteranMinAge": 24,
+  "VeteranMinMatches": 7,
+  "PaMatchesPerSeason": 20,
+  "ImpactMatchesPerTrait": 1000,
+  "SimulationSeasons": 200
+}

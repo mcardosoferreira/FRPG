@@ -1,0 +1,15 @@
+[
+  { "Id": "mot-voz-de-comando", "Branch": "Motivador", "Name": "Voz de Comando", "Description": "Seus discursos dão +2 de moral extra a cada jogador em campo.", "RequiresId": null, "Cost": 1, "Effect": "SpeechMoraleBonus", "Value": 2 },
+  { "Id": "mot-vestiario-unido", "Branch": "Motivador", "Name": "Vestiário Unido", "Description": "Mais 1 vaga no treino semanal.", "RequiresId": "mot-voz-de-comando", "Cost": 2, "Effect": "TrainingSlotBonus", "Value": 1 },
+  { "Id": "mot-palavra-certa", "Branch": "Motivador", "Name": "Palavra Certa", "Description": "Discursos dão mais +3 de moral a cada jogador em campo.", "RequiresId": "mot-voz-de-comando", "Cost": 2, "Effect": "SpeechMoraleBonus", "Value": 3 },
+  { "Id": "mot-folego-extra", "Branch": "Motivador", "Name": "Fôlego Extra", "Description": "No intervalo, cada jogador em campo recupera 10 de fadiga.", "RequiresId": "mot-vestiario-unido", "Cost": 2, "Effect": "HalftimeFatigueRecovery", "Value": 10 },
+  { "Id": "mot-lideranca-natural", "Branch": "Motivador", "Name": "Liderança Natural", "Description": "Ganha +1 ponto de ação em cada partida.", "RequiresId": "mot-palavra-certa", "Cost": 3, "Effect": "ExtraActionPoints", "Value": 1 },
+  { "Id": "mot-centro-de-treinamento", "Branch": "Motivador", "Name": "Centro de Treinamento", "Description": "Mais 1 vaga no treino semanal.", "RequiresId": "mot-folego-extra", "Cost": 3, "Effect": "TrainingSlotBonus", "Value": 1 },
+
+  { "Id": "est-prancheta-afiada", "Branch": "Estrategista", "Name": "Prancheta Afiada", "Description": "Ordens táticas ficam 15% mais fortes.", "RequiresId": null, "Cost": 1, "Effect": "OrderEffectBonus", "Value": 15 },
+  { "Id": "est-olheiro-tatico", "Branch": "Estrategista", "Name": "Olheiro Tático", "Description": "Mostra a escalação do adversário antes da partida.", "RequiresId": "est-prancheta-afiada", "Cost": 1, "Effect": "RevealOpponentLineup", "Value": 1 },
+  { "Id": "est-leitura-rapida", "Branch": "Estrategista", "Name": "Leitura Rápida", "Description": "Ganha +1 ponto de ação em cada partida.", "RequiresId": "est-prancheta-afiada", "Cost": 2, "Effect": "ExtraActionPoints", "Value": 1 },
+  { "Id": "est-ajustes-finos", "Branch": "Estrategista", "Name": "Ajustes Finos", "Description": "Ordens táticas ficam mais 20% fortes.", "RequiresId": "est-olheiro-tatico", "Cost": 2, "Effect": "OrderEffectBonus", "Value": 20 },
+  { "Id": "est-mente-fria", "Branch": "Estrategista", "Name": "Mente Fria", "Description": "Ganha mais +1 ponto de ação em cada partida.", "RequiresId": "est-leitura-rapida", "Cost": 3, "Effect": "ExtraActionPoints", "Value": 1 },
+  { "Id": "est-mestre-tatico", "Branch": "Estrategista", "Name": "Mestre Tático", "Description": "Ordens táticas ficam mais 25% fortes.", "RequiresId": "est-ajustes-finos", "Cost": 3, "Effect": "OrderEffectBonus", "Value": 25 }
+]

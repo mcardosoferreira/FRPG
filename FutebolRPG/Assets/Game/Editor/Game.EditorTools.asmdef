@@ -1,0 +1,14 @@
+{
+    "name": "Game.EditorTools",
+    "rootNamespace": "FutebolRPG.EditorTools",
+    "references": ["Game.Core"],
+    "includePlatforms": ["Editor"],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
