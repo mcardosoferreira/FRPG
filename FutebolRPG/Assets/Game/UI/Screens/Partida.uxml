@@ -21,7 +21,7 @@
             </ui:VisualElement>
         </ui:VisualElement>
 
-        <!-- Painel de PA: aparece por cima do relato em cada pausa de decisão. -->
+        <!-- Painel de PA: aparece por cima do campo em cada pausa de decisão (o relato fica à vista). -->
         <ui:VisualElement name="painel-decisao" class="painel painel--decisao">
             <ui:Label text="PAUSA" class="rotulo" />
             <ui:Label name="titulo-decisao" class="destaque acento-estrategia" />

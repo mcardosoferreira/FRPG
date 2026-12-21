@@ -131,6 +131,39 @@ namespace Game.PlayMode.Tests
             CollectionAssert.IsEmpty(excecoes);
         }
 
+        // Review Focus 2: save vazio ou de uma versão mais nova do jogo. Mesmo caminho do save
+        // corrompido: a tela inicial mostra a mensagem, e a nova temporada guarda o arquivo à parte.
+        [UnityTest] public IEnumerator SaveVazio_TelaInicialMostraErro_NovaTemporadaGuardaOArquivo()
+        {
+            yield return SaveRuimNaoAbre_NovaTemporadaGuarda("", "save");
+        }
+
+        [UnityTest] public IEnumerator SaveDeVersaoMaisNova_TelaInicialMostraErro_NovaTemporadaGuardaOArquivo()
+        {
+            string atual = Game.Core.GameSession.NewSeason(GameDataProvider.Load(), 7).Save();
+            string versao99 = System.Text.RegularExpressions.Regex.Replace(atual, "\"SaveVersion\"\\s*:\\s*\\d+", "\"SaveVersion\": 99");
+            Assert.AreNotEqual(atual, versao99, "o teste precisa achar a versão no save");
+            yield return SaveRuimNaoAbre_NovaTemporadaGuarda(versao99, "versão desconhecida (99)");
+        }
+
+        IEnumerator SaveRuimNaoAbre_NovaTemporadaGuarda(string conteudo, string trechoDaMensagem)
+        {
+            File.WriteAllText(SavePath, conteudo);
+
+            yield return AbrirJogo();
+            var app = App;
+            Assert.AreEqual(ScreenId.Inicio, app.Current, "o jogo abre na tela inicial, sem fechar");
+            StringAssert.Contains(trechoDaMensagem, app.Root.Q<Label>("erro-save").text);
+            Assert.IsFalse(app.Root.Q<Button>("continuar").enabledSelf);
+
+            Clicar(app.Root.Q<Button>("nova-temporada"));
+            yield return null;
+            Assert.AreEqual(ScreenId.Semana, app.Current);
+            Assert.AreEqual(conteudo, File.ReadAllText(SavePath + ".corrompido"), "o arquivo ruim é guardado, não apagado");
+            Assert.IsNull(new SaveStore(pasta).TryLoad(app.Data).Error, "o save novo abre");
+            CollectionAssert.IsEmpty(excecoes);
+        }
+
         [UnityTest] public IEnumerator SaveValido_NovaTemporadaPedeConfirmacao_ContinuarAbreSemana()
         {
             yield return AbrirJogo();

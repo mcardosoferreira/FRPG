@@ -12,6 +12,7 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 using UnityEngine.UIElements;
+using static Game.PlayMode.Tests.TelasDeTeste;
 
 namespace Game.PlayMode.Tests
 {
@@ -55,24 +56,6 @@ namespace Game.PlayMode.Tests
             };
         }
 
-        static List<string> Avisos(GameApp app)
-            => app.Root.Query<Label>(className: "aviso").ToList().Select(l => l.text).ToList();
-
-        // Abre o jogo, começa a temporada e resolve os eventos: o hub fica pronto para jogar.
-        static IEnumerator HubProntoParaJogar()
-        {
-            SceneManager.LoadScene("Main");
-            yield return null;
-            yield return null;
-            var app = App;
-            app.NewSeason();
-            yield return null;
-            var g = app.Session;
-            app.Act(() => { while (g.State.PendingEvents.Count > 0) g.ResolveEvent(0, 0); });
-            yield return null;
-            Assert.IsTrue(app.Root.Q<Button>("jogar").enabledSelf);
-        }
-
         // Volta ao hub com a semana de antes da partida e o aviso; o próximo "Jogar" funciona.
         IEnumerator ConferirVoltaAoHub_E_JogarDeNovo(GameApp app, string semanaAntes)
         {
@@ -94,7 +77,7 @@ namespace Game.PlayMode.Tests
 
         [UnityTest] public IEnumerator FalhaAoComecar_VoltaAoHub_E_OSegundoJogarFunciona()
         {
-            yield return HubProntoParaJogar();
+            yield return HubPronto();
             var app = App;
             string semanaAntes = app.Session.Save();
 
@@ -106,7 +89,7 @@ namespace Game.PlayMode.Tests
 
         [UnityTest] public IEnumerator FalhaAoContinuar_VoltaAoHub_E_OSegundoJogarFunciona()
         {
-            yield return HubProntoParaJogar();
+            yield return HubPronto();
             var app = App;
             string semanaAntes = app.Session.Save();
 
@@ -124,7 +107,7 @@ namespace Game.PlayMode.Tests
         // Mostrar a Partida de novo sem vir do "Jogar" do hub (ex.: voltando do pós-jogo) não começa outra partida.
         [UnityTest] public IEnumerator PartidaSemPedidoDoHub_NaoComecaOutra()
         {
-            yield return HubProntoParaJogar();
+            yield return HubPronto();
             var app = App;
             string semanaAntes = app.Session.Save();
 
@@ -137,22 +120,6 @@ namespace Game.PlayMode.Tests
         }
 
         string SavePath => Path.Combine(pasta, SaveStore.FileName);
-
-        static GameApp App => UnityEngine.Object.FindAnyObjectByType<GameApp>();
-
-        static void Clicar(Button botao)
-        {
-            Assert.IsNotNull(botao, "botão não encontrado");
-            using (var e = ClickEvent.GetPooled())
-            {
-                e.target = botao;
-                botao.SendEvent(e);
-            }
-        }
-
-        static bool Visivel(VisualElement e) => e.style.display.value != DisplayStyle.None;
-
-        static List<Label> Relato(GameApp app) => app.Root.Q<ScrollView>("relato").Query<Label>().ToList();
 
         [UnityTest] public IEnumerator Partida_PulaEContinuaEmCadaPausa_ChegaAoFim_E_FechaARodada()
         {

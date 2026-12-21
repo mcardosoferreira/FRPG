@@ -251,13 +251,15 @@ namespace Game.UI
         // ---- Temporada ----
 
         // Começa uma temporada nova, salva e abre o hub. Um save ruim é guardado à parte antes.
-        public void NewSeason()
+        // A semente vem do relógio aqui, na camada Unity; o Core só recebe o número.
+        public void NewSeason() => NewSeason((ulong)DateTime.UtcNow.Ticks);
+
+        // Só para testes: a mesma temporada nova, com uma semente fixa (sempre a mesma temporada).
+        internal void NewSeason(ulong seed)
         {
             if (LoadError != null) SetAsideBrokenSave();
             try
             {
-                // A semente vem do relógio aqui, na camada Unity; o Core só recebe o número.
-                ulong seed = (ulong)DateTime.UtcNow.Ticks;
                 Session = GameSession.NewSeason(Data, seed);
                 LoadError = null;
             }

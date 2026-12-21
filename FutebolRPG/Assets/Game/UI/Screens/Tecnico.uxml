@@ -13,11 +13,15 @@
         <ui:VisualElement class="linha-paineis">
             <ui:VisualElement class="painel painel--largo">
                 <ui:Label text="MOTIVADOR" class="rotulo" />
-                <ui:VisualElement name="ramo-Motivador" />
+                <ui:ScrollView class="lista">
+                    <ui:VisualElement name="ramo-Motivador" />
+                </ui:ScrollView>
             </ui:VisualElement>
             <ui:VisualElement class="painel painel--largo">
                 <ui:Label text="ESTRATEGISTA" class="rotulo" />
-                <ui:VisualElement name="ramo-Estrategista" />
+                <ui:ScrollView class="lista">
+                    <ui:VisualElement name="ramo-Estrategista" />
+                </ui:ScrollView>
             </ui:VisualElement>
         </ui:VisualElement>
     </ui:VisualElement>

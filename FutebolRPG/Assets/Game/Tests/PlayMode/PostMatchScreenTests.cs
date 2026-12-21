@@ -12,6 +12,7 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 using UnityEngine.UIElements;
+using static Game.PlayMode.Tests.TelasDeTeste;
 
 namespace Game.PlayMode.Tests
 {
@@ -44,54 +45,6 @@ namespace Game.PlayMode.Tests
         }
 
         string SavePath => Path.Combine(pasta, SaveStore.FileName);
-
-        static GameApp App => UnityEngine.Object.FindAnyObjectByType<GameApp>();
-
-        static void Clicar(Button botao)
-        {
-            Assert.IsNotNull(botao, "botão não encontrado");
-            using (var e = ClickEvent.GetPooled())
-            {
-                e.target = botao;
-                botao.SendEvent(e);
-            }
-        }
-
-        static bool Visivel(VisualElement e) => e.style.display.value != DisplayStyle.None;
-
-        static List<string> Avisos(GameApp app)
-            => app.Root.Query<Label>(className: "aviso").ToList().Select(l => l.text).ToList();
-
-        // Abre o jogo, começa a temporada e resolve os eventos: o hub fica pronto para jogar.
-        static IEnumerator HubPronto()
-        {
-            SceneManager.LoadScene("Main");
-            yield return null;
-            yield return null;
-            var app = App;
-            app.NewSeason();
-            yield return null;
-            var g = app.Session;
-            app.Act(() => { while (g.State.PendingEvents.Count > 0) g.ResolveEvent(0, 0); });
-            yield return null;
-        }
-
-        // Do hub até o botão "Ver pós-jogo": pula e continua em cada pausa.
-        static IEnumerator JogarPartidaAteOFim(GameApp app)
-        {
-            Clicar(app.Root.Q<Button>("jogar"));
-            yield return null;
-            Assert.AreEqual(ScreenId.Partida, app.Current);
-            var ver = app.Root.Q<Button>("ver-pos-jogo");
-            int guarda = 0;
-            while (!Visivel(ver))
-            {
-                Assert.Less(++guarda, 100, "a partida não terminou");
-                Clicar(app.Root.Q<Button>("pular"));
-                yield return null;
-                if (Visivel(app.Root.Q("painel-decisao"))) Clicar(app.Root.Q<Button>("continuar-decisao"));
-            }
-        }
 
         // Um jogador de linha com uma oferta pendente de 3 traços.
         static Player DarOferta(GameSession g)
