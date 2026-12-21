@@ -6,14 +6,14 @@
 const fs = require('fs');
 const path = require('path');
 const file = path.join(__dirname, 'status.json');
-const TITLES = ['Projeto, script de testes e gerador aleatório', 'Modelo e carregamento de dados', 'Liga: geração, calendário e tabela',
-  'Motor da partida, ordens e relatório', 'Traços e sinergias em campo', 'Progressão: XP, níveis, traços e treino', 'Eventos da semana',
-  'Técnico: árvore de habilidades e PA', 'Temporada: sessão, times do computador e save', 'Balanceamento automático contra as metas'];
+const TITLES = ['Zona da bola no relato', 'Assemblies, cena, tema e save em arquivo', 'Textos, fluxo de telas e view models de leitura',
+  'Telas: início, hub, elenco, ficha e tabela', 'Semana: eventos, treino e técnico', 'Escalação e formação', 'MatchPlayer: andamento da partida',
+  'Tela da partida: relato, campo 2D e PA', 'Pós-jogo, subida de nível e fim de temporada', 'Temporada pela interface e build do Windows'];
 const now = () => new Date().toISOString();
 let s = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : null;
 const [cmd, ...a] = process.argv.slice(2);
 if (cmd === 'init' || !s) {
-  s = { branch: 'futebol-manager-rpg-nucleo', phase: 'Preparando', updated: now(), events: [], tasks: TITLES.map((title, i) => ({ n: i + 1, title, status: 'aguardando' })) };
+  s = { branch: 'futebol-manager-rpg-telas', phase: 'Preparando', updated: now(), events: [], tasks: TITLES.map((title, i) => ({ n: i + 1, title, status: 'aguardando' })) };
 }
 if (cmd === 'task') {
   const t = s.tasks[Number(a[0]) - 1];
