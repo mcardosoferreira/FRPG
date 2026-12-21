@@ -34,8 +34,8 @@ namespace Game.UI
             escolherTraco = root.Q<Button>("escolher-traco");
             UiKit.OnClick(escolherTraco, () =>
             {
-                if (jogadorAtual != null)
-                    app.Show(ScreenId.EscolhaTraco, new TraitChoiceTarget { PlayerId = jogadorAtual, OfferIndex = 0 });
+                var alvo = TraitChoiceViewModel.FirstPending(app.Session, jogadorAtual);
+                if (alvo != null) app.Show(ScreenId.EscolhaTraco, alvo);
             });
             root.Q("moral").Add(moral);
             root.Q("fadiga").Add(fadiga);
@@ -50,7 +50,7 @@ namespace Game.UI
 
             var vm = PlayerSheetViewModel.From(app.Session, arg as string);
             jogadorAtual = vm?.Id;
-            UiKit.SetShown(escolherTraco, vm != null && vm.PendingTraitOffers > 0);
+            UiKit.SetShown(escolherTraco, vm != null && vm.HasPendingOffers);
             escolherTraco.text = ScreenTexts.ChooseTraitButton;
             if (vm == null)
             {

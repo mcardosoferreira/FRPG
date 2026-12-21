@@ -59,8 +59,11 @@ namespace Game.App.Tests
         [Test] public void Hub_SomaOfertasDeTracoDoElenco()
         {
             var g = Nova(7);
-            g.UserTeam.Squad[0].PendingTraitOffers.Add(new System.Collections.Generic.List<string> { "x" });
-            g.UserTeam.Squad[3].PendingTraitOffers.Add(new System.Collections.Generic.List<string> { "y" });
+            foreach (var i in new[] { 0, 3 })
+            {
+                var p = g.UserTeam.Squad[i];
+                p.PendingTraitOffers.Add(TraitOffers.Eligible(p, g.Data).Take(3).ToList());
+            }
             Assert.AreEqual(2, WeekHubViewModel.From(g).PendingTraitOffers);
         }
 
@@ -116,7 +119,7 @@ namespace Game.App.Tests
             p.Attributes[Attr.Finalizacao] = 14; p.Attributes[Attr.Drible] = 12; p.Attributes[Attr.Fisico] = 11;
             p.Attributes[Attr.Passe] = 5; p.Attributes[Attr.Defesa] = 5; p.Attributes[Attr.Mentalidade] = 5;
             p.TraitIds.Clear();
-            p.PendingTraitOffers.Add(new System.Collections.Generic.List<string>());
+            p.PendingTraitOffers.Add(TraitOffers.Eligible(p, g.Data).Take(3).ToList());
             var row = SquadViewModel.From(g).Rows.Single(r => r.Id == p.Id);
             Assert.AreEqual("Fin 14 · Dri 12 · Fís 11", row.KeyAttrs);
             Assert.IsTrue(row.HasPendingOffer);

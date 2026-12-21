@@ -25,6 +25,7 @@ namespace Game.Presentation
         public TableViewModel Table;
         // Escolhas de traço que o elenco ainda não fez (a tela mostra o aviso e um atalho).
         public int PendingTraitOffers;
+        public bool HasPendingOffers => PendingTraitOffers > 0;
         // Do jogador que mais subiu para o que menos subiu (empate: ordem do elenco).
         public List<PlayerRow> Players = new List<PlayerRow>();
 
@@ -38,7 +39,7 @@ namespace Game.Presentation
                 UserFinalPosition = resumo.FinalTable.FindIndex(r => r.TeamId == g.State.UserTeamId) + 1,
                 ObjectiveMet = resumo.ObjectiveMet,
                 Table = TableViewModel.From(g),
-                PendingTraitOffers = g.UserTeam.Squad.Sum(p => p.PendingTraitOffers.Count),
+                PendingTraitOffers = TraitChoiceViewModel.LiveOfferCount(g),
             };
             vm.BoardText = ScreenTexts.BoardObjective(g.State.ObjectiveTopN, vm.ObjectiveMet);
 

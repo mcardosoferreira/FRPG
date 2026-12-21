@@ -120,10 +120,23 @@ namespace Game.UI
         // Esc volta à tela anterior; com a confirmação aberta, Esc é "Cancelar".
         void Update()
         {
-            if (!Input.GetKeyDown(KeyCode.Escape)) return;
-            if (confirmation != null) CloseConfirmation();
-            else Back();
+            if (Input.GetKeyDown(KeyCode.Escape)) Escape();
         }
+
+        // O Esc: a decisão é do AppFlow (confirmação, depois subpainel, depois voltar).
+        public void Escape()
+        {
+            var sub = CurrentScreen as IHasSubPanel;
+            switch (AppFlow.OnEscape(Current, confirmation != null, sub != null && sub.SubPanelOpen))
+            {
+                case EscapeAction.CloseConfirmation: CloseConfirmation(); break;
+                case EscapeAction.CloseSubPanel: sub.CloseSubPanel(); break;
+                case EscapeAction.Back: Back(); break;
+            }
+        }
+
+        IScreen CurrentScreen
+            => stack.Count > 0 && built.TryGetValue(stack[stack.Count - 1].Id, out var pair) ? pair.screen : null;
 
         // ---- Navegação ----
 
@@ -328,16 +341,27 @@ namespace Game.UI
         // Depois salva (fora da partida) e atualiza a tela atual.
         public void Act(Action change)
         {
+            bool deu = true;
             try
             {
                 change();
             }
             catch (Exception e)
             {
-                Debug.LogWarning("Ação recusada: " + e);
-                Toast(e.Message, true);
+                deu = false;
+                if (e is InvalidOperationException || e is ArgumentException)
+                {
+                    // Recusa do Core: a mensagem já é para o jogador.
+                    Debug.LogWarning("Ação recusada: " + e);
+                    Toast(e.Message, true);
+                }
+                else
+                {
+                    Debug.LogException(e);
+                    Toast(ScreenTexts.ActionFailed, true);
+                }
             }
-            SaveNow();
+            if (deu) SaveNow(); // mudança que lançou pode ter ficado pela metade: não grava
             RefreshCurrent();
         }
 
@@ -394,10 +418,10 @@ namespace Game.UI
 
             var buttons = new VisualElement();
             buttons.AddToClassList("linha-botoes");
-            var confirm = new Button { name = "confirmar", text = "Confirmar" };
+            var confirm = new Button { name = "confirmar", text = ScreenTexts.Confirm };
             confirm.AddToClassList("botao");
             confirm.AddToClassList("botao--primario");
-            var cancel = new Button { name = "cancelar", text = "Cancelar" };
+            var cancel = new Button { name = "cancelar", text = ScreenTexts.Cancel };
             cancel.AddToClassList("botao");
             Game.UI.UiKit.OnClick(confirm, () =>
             {

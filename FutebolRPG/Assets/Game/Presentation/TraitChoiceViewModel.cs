@@ -55,13 +55,39 @@ namespace Game.Presentation
             return vm;
         }
 
-        // A primeira oferta pendente do elenco (ordem do elenco), ou null se não há nenhuma.
+        // Posições das ofertas do jogador em que ainda dá para escolher algo. Uma oferta sem nenhuma
+        // opção válida continua pendente no Core, mas não leva a lugar nenhum: fica fora das rotas e contagens.
+        public static List<int> LiveOffers(GameSession g, Player p)
+        {
+            var vivas = new List<int>();
+            if (p.PendingTraitOffers.Count == 0) return vivas;
+            var elegiveis = TraitOffers.Eligible(p, g.Data);
+            for (int i = 0; i < p.PendingTraitOffers.Count; i++)
+                if (p.PendingTraitOffers[i].Any(elegiveis.Contains)) vivas.Add(i);
+            return vivas;
+        }
+
+        // Quantas ofertas vivas o elenco do usuário tem.
+        public static int LiveOfferCount(GameSession g) => g.UserTeam.Squad.Sum(p => LiveOffers(g, p).Count);
+
+        // A primeira oferta viva do elenco (ordem do elenco), ou null se não há nenhuma.
         public static TraitChoiceTarget FirstPending(GameSession g)
         {
             foreach (var p in g.UserTeam.Squad)
-                if (p.PendingTraitOffers.Count > 0)
-                    return new TraitChoiceTarget { PlayerId = p.Id, OfferIndex = 0 };
+            {
+                var vivas = LiveOffers(g, p);
+                if (vivas.Count > 0) return new TraitChoiceTarget { PlayerId = p.Id, OfferIndex = vivas[0] };
+            }
             return null;
+        }
+
+        // A primeira oferta viva deste jogador, ou null (jogador inexistente ou sem oferta viva).
+        public static TraitChoiceTarget FirstPending(GameSession g, string playerId)
+        {
+            var p = playerId == null ? null : g.UserTeam.Find(playerId);
+            if (p == null) return null;
+            var vivas = LiveOffers(g, p);
+            return vivas.Count == 0 ? null : new TraitChoiceTarget { PlayerId = p.Id, OfferIndex = vivas[0] };
         }
     }
 }

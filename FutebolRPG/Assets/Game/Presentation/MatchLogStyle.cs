@@ -25,6 +25,7 @@ namespace Game.Presentation
                 case LogKind.Expulsao:
                     return Tensao;
                 case LogKind.Ordem:
+                case LogKind.Substituicao:
                     return Estrategia;
                 default:
                     return "";

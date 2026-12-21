@@ -16,7 +16,7 @@ namespace Game.UI
     //
     // Esc não sai daqui (AppFlow.CanGoBack). Durante a partida nada é salvo: se o jogo fechar,
     // o save continua o de antes dela.
-    public class PartidaScreen : IScreen
+    public class PartidaScreen : IScreen, IHasSubPanel
     {
         GameApp app;
         MatchPlayer mp;
@@ -323,6 +323,11 @@ namespace Game.UI
             DesenharTroca();
         }
 
+        public bool SubPanelOpen => ordemTroca != null;
+
+        // Esc com a troca aberta: cancela a troca (nada é gasto).
+        public void CloseSubPanel() => FecharTroca();
+
         void FecharTroca()
         {
             ordemTroca = null;
@@ -383,7 +388,7 @@ namespace Game.UI
 
             Esquecer();
             UiKit.SetShown(verPosJogo, false);
-            app.Show(ScreenId.PosJogo, new PostMatchArg { Report = relatorio, UserPositionBefore = posicaoAntes });
+            app.Show(ScreenId.PosJogo, PostMatchArg.Create(app.Session, relatorio, posicaoAntes));
             // Se o pós-jogo não abriu (o GameApp avisa e fica aqui), a rodada já foi fechada:
             // segue para a tela certa da temporada (hub ou fim da temporada), nunca presa na partida.
             if (app.Current == ScreenId.Partida) app.Continue();

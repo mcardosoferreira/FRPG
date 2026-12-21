@@ -31,7 +31,8 @@ namespace Game.App.Tests
             Assert.AreEqual("relato--tensao", MatchLogStyle.ClassFor(Linha(LogKind.Cartao, nos), nos));
             Assert.AreEqual("relato--tensao", MatchLogStyle.ClassFor(Linha(LogKind.Expulsao, eles), nos));
             Assert.AreEqual("relato--estrategia", MatchLogStyle.ClassFor(Linha(LogKind.Ordem, nos), nos));
-            foreach (var k in new[] { LogKind.Lance, LogKind.Defesa, LogKind.Substituicao, LogKind.Intervalo, LogKind.Fim })
+            Assert.AreEqual("relato--estrategia", MatchLogStyle.ClassFor(Linha(LogKind.Substituicao, nos), nos), "troca custa PA, como toda ordem");
+            foreach (var k in new[] { LogKind.Lance, LogKind.Defesa, LogKind.Intervalo, LogKind.Fim })
                 Assert.AreEqual("", MatchLogStyle.ClassFor(Linha(k, nos), nos), k.ToString());
             // Do ponto de vista do mandante, o mesmo gol muda de cor.
             Assert.AreEqual("relato--gol", MatchLogStyle.ClassFor(Linha(LogKind.Gol, eles), eles));

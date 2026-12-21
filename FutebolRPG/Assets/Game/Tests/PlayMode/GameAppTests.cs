@@ -127,6 +127,37 @@ namespace Game.PlayMode.Tests
             CollectionAssert.IsEmpty(excecoes);
         }
 
+        [UnityTest] public IEnumerator Act_Recusa_NaoSalva()
+        {
+            yield return AbrirNoHub();
+            var app = App;
+            File.Delete(SavePath);
+
+            app.Act(() => throw new InvalidOperationException("Ação de teste recusada."));
+            app.Act(() => throw new ArgumentException("Argumento de teste recusado."));
+
+            Assert.IsFalse(File.Exists(SavePath), "mudança que lançou não salva");
+            CollectionAssert.Contains(Avisos(app), "Argumento de teste recusado.");
+            CollectionAssert.IsEmpty(excecoes);
+        }
+
+        [UnityTest] public IEnumerator Act_ErroInesperado_AvisoGenerico_SemMensagemCrua_NaoSalva()
+        {
+            yield return AbrirNoHub();
+            var app = App;
+            File.Delete(SavePath);
+            LogAssert.Expect(LogType.Exception, new System.Text.RegularExpressions.Regex("segredo interno"));
+
+            app.Act(() => throw new NullReferenceException("segredo interno em inglês"));
+
+            var avisos = Avisos(app);
+            CollectionAssert.Contains(avisos, ScreenTexts.ActionFailed);
+            Assert.IsFalse(avisos.Any(t => t.Contains("segredo interno")), "a mensagem crua não vai para a tela");
+            Assert.IsFalse(File.Exists(SavePath), "mudança que lançou não salva");
+            Assert.AreEqual(ScreenId.Semana, app.Current);
+            excecoes.Clear(); // o Debug.LogException esperado acima
+        }
+
         [UnityTest] public IEnumerator Act_AtualizaATelaAtual()
         {
             yield return AbrirNoHub();

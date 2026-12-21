@@ -189,6 +189,15 @@ namespace Game.PlayMode.Tests
                     Clicar(app.Root.Q<Button>("ordem-substituicao"));
                     Assert.IsTrue(Visivel(app.Root.Q("painel-troca")));
                     Assert.IsFalse(app.Root.Q<Button>("confirmar-troca").enabledSelf, "falta escolher os dois");
+
+                    // Esc fecha só o subpainel (cancela a troca): continua na partida, com as ordens de volta.
+                    app.Escape();
+                    Assert.IsFalse(Visivel(app.Root.Q("painel-troca")));
+                    Assert.IsTrue(Visivel(app.Root.Q("ordens")));
+                    Assert.AreEqual(ScreenId.Partida, app.Current);
+                    Assert.AreEqual(0, g.CurrentMatch.SubstitutionsUsed(g.UserSide), "cancelar não gasta a troca");
+                    Clicar(app.Root.Q<Button>("ordem-substituicao"));
+                    Assert.IsTrue(Visivel(app.Root.Q("painel-troca")));
                     Clicar(app.Root.Q<ScrollView>("lista-sai").Query<Button>().ToList().Last());
                     Clicar(app.Root.Q<ScrollView>("lista-entra").Query<Button>().ToList().First());
                     Clicar(app.Root.Q<Button>("confirmar-troca"));

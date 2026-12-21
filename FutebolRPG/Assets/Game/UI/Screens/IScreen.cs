@@ -5,6 +5,13 @@ namespace Game.UI
 {
     // Uma tela do jogo. O GameApp monta cada tela uma vez (Build) e chama Refresh sempre que
     // ela aparece ou o estado muda. Refresh reconstrói tudo a partir do view model da tela.
+    // Tela com um subpainel que o Esc fecha antes de sair da tela (ex.: a troca na partida).
+    public interface IHasSubPanel
+    {
+        bool SubPanelOpen { get; }
+        void CloseSubPanel();
+    }
+
     public interface IScreen
     {
         ScreenId Id { get; }

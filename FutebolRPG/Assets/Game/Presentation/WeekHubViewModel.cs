@@ -20,8 +20,9 @@ namespace Game.Presentation
         public int UserPosition;
         public string ObjectiveText = "";
         public int PendingEvents;
-        // Ofertas de traço ainda não escolhidas, somadas no elenco todo.
+        // Ofertas de traço ainda não escolhidas e com opção válida, somadas no elenco todo.
         public int PendingTraitOffers;
+        public bool HasPendingOffers => PendingTraitOffers > 0;
         public int SkillPoints;
         public bool TrainingDone;
         public bool CanPlay;
@@ -40,7 +41,7 @@ namespace Game.Presentation
                 UserPosition = table.FindIndex(r => r.TeamId == s.UserTeamId) + 1,
                 ObjectiveText = "Diretoria: terminar entre os " + s.ObjectiveTopN + " primeiros",
                 PendingEvents = s.PendingEvents.Count,
-                PendingTraitOffers = g.UserTeam.Squad.Sum(p => p.PendingTraitOffers.Count),
+                PendingTraitOffers = TraitChoiceViewModel.LiveOfferCount(g),
                 SkillPoints = s.Coach.SkillPoints,
                 TrainingDone = s.TrainingDoneThisWeek,
             };

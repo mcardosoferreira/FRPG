@@ -70,7 +70,7 @@ namespace Game.UI
                 caixa.Add(UiKit.NewLabel(no.BlockedReason, "motivo", "acento-estrategia"));
                 return caixa;
             }
-            var comprar = new Button { name = "habilidade-" + no.Id, text = "Comprar" };
+            var comprar = new Button { name = "habilidade-" + no.Id, text = ScreenTexts.Buy };
             comprar.AddToClassList("botao");
             comprar.AddToClassList("botao--pequeno");
             comprar.SetEnabled(no.CanUnlock);

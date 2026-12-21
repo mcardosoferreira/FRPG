@@ -56,7 +56,7 @@ namespace Game.UI
             objetivo.text = vm.ObjectiveText;
             ofertasTraco.text = ScreenTexts.TraitOffers(vm);
             escolherTraco.text = ScreenTexts.ChooseTraitButton;
-            UiKit.SetShown(escolherTraco, vm.PendingTraitOffers > 0);
+            UiKit.SetShown(escolherTraco, vm.HasPendingOffers);
             eventos.text = ScreenTexts.Events(vm);
             treino.text = ScreenTexts.Training(vm);
             tecnico.text = ScreenTexts.Coach(vm);

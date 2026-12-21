@@ -200,7 +200,9 @@ namespace Game.PlayMode.Tests
             app.Show(ScreenId.Semana);
             yield return null;
 
-            Clicar(app.Root.Q<Button>("escolher-traco"));
+            // Oferta morta: o atalho do hub some. A tela ainda abre por um cartão antigo do pós-jogo.
+            Assert.IsFalse(Game.PlayMode.Tests.TelasDeTeste.Visivel(app.Root.Q<Button>("escolher-traco")));
+            app.Show(ScreenId.EscolhaTraco, new TraitChoiceTarget { PlayerId = p.Id, OfferIndex = 0 });
             yield return null;
             Assert.AreEqual(ScreenId.EscolhaTraco, app.Current);
             Assert.AreEqual("Nenhum traço disponível para ele agora", app.Root.Q<Label>("motivo-vazio").text);

@@ -282,6 +282,13 @@ namespace Game.Presentation
         public const string ScreenNotReady = "Esta tela chega numa próxima versão.";
         public static string ScreenFailed(string detail) => "Não foi possível abrir a tela: " + detail;
         public static string SaveFailed(string detail) => "Não foi possível salvar: " + detail;
+        public const string ActionFailed = "Algo deu errado e a ação não foi feita.";
+        public const string Confirm = "Confirmar";
+        public const string Cancel = "Cancelar";
+        public const string Buy = "Comprar";
+        public const string RemoveFromSlot = "Tirar";
+        public const string CloseList = "Fechar";
+        public static string ChooseSlot(string positionShort) => "ESCOLHA O " + positionShort;
         public static string SaveOpenFailed(string detail) => "Não foi possível abrir o save: " + detail;
         public static string SetAsideFailed(string detail) => "Não foi possível guardar o save ruim à parte: " + detail;
         public static string NewSeasonFailed(string detail) => "Não foi possível começar a temporada: " + detail;

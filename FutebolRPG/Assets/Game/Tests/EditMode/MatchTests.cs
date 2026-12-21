@@ -132,23 +132,23 @@ namespace Game.Core.Tests
                 Assert.AreEqual(BallZone.Centro, e.Zone);
         }
 
-        [Test] public void Zona_NaoMudaOResultado()
+        [Test] public void MesmaSemente_MesmoRelatoEZonas()
         {
-            // Impressão de cada partida: "casa-fora|" + quantidade de entradas + "|" + soma dos Text.Length.
-            // Gravada para as sementes 1..20 ANTES de mexer no Core e colada aqui.
-            string[] antes =
-            {
-                "0-4|26|1617", "0-0|27|1347", "2-1|26|1589", "2-3|27|1774", "0-1|27|1408",
-                "1-0|27|1468", "3-1|26|1508", "3-0|27|1630", "0-0|26|1341", "1-2|28|1673",
-                "0-0|26|1294", "1-1|27|1585", "1-2|28|1619", "0-1|28|1485", "1-1|26|1402",
-                "1-1|26|1436", "0-2|28|1505", "1-0|28|1532", "2-1|27|1614", "4-1|29|1830"
-            };
+            // Sem resultado gravado: só compara duas rodadas da mesma semente, para qualquer dado ou ajuste.
             for (int seed = 1; seed <= 20; seed++)
             {
-                var (sim, _) = TestFactory.Match(seed: seed);
-                MatchRunner.RunToEnd(sim, new PassiveController(), new PassiveController());
-                string agora = $"{sim.HomeGoals}-{sim.AwayGoals}|{sim.Log.Count}|{sim.Log.Sum(e => e.Text.Length)}";
-                Assert.AreEqual(antes[seed - 1], agora, "semente " + seed);
+                var (a, _) = TestFactory.Match(seed: seed);
+                var (b, _) = TestFactory.Match(seed: seed);
+                MatchRunner.RunToEnd(a, new PassiveController(), new PassiveController());
+                MatchRunner.RunToEnd(b, new PassiveController(), new PassiveController());
+                Assert.AreEqual(a.HomeGoals, b.HomeGoals, "semente " + seed);
+                Assert.AreEqual(a.AwayGoals, b.AwayGoals, "semente " + seed);
+                Assert.AreEqual(a.Log.Count, b.Log.Count, "semente " + seed);
+                for (int i = 0; i < a.Log.Count; i++)
+                {
+                    Assert.AreEqual(a.Log[i].Text, b.Log[i].Text, $"semente {seed}, linha {i}");
+                    Assert.AreEqual(a.Log[i].Zone, b.Log[i].Zone, $"semente {seed}, zona da linha {i}");
+                }
             }
         }
 

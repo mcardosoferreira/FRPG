@@ -39,7 +39,7 @@ namespace Game.UI
             if (!(arg is PostMatchArg dados))
                 throw new System.InvalidOperationException(ScreenTexts.NoPostMatch);
 
-            var vm = PostMatchViewModel.From(app.Session, dados.Report, dados.UserPositionBefore);
+            var vm = PostMatchViewModel.From(app.Session, dados);
             placar.text = vm.ScoreLine;
             resultado.text = vm.Result;
             resultado.EnableInClassList("acento-tensao", vm.IsDefeat);

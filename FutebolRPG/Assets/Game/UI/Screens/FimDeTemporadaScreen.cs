@@ -49,9 +49,9 @@ namespace Game.UI
             objetivo.EnableInClassList("acento-traco", vm.ObjectiveMet);
 
             pendentes.text = ScreenTexts.SeasonPendingOffers(vm.PendingTraitOffers);
-            UiKit.SetShown(pendentes, vm.PendingTraitOffers > 0);
+            UiKit.SetShown(pendentes, vm.HasPendingOffers);
             escolherTraco.text = ScreenTexts.ChooseTraitButton;
-            UiKit.SetShown(escolherTraco, vm.PendingTraitOffers > 0);
+            UiKit.SetShown(escolherTraco, vm.HasPendingOffers);
 
             UiKit.FillShortTable(tabela, vm.Table);
 

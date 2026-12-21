@@ -39,7 +39,7 @@ namespace Game.Presentation
                     IsStarter = team.LineupIds.Contains(p.Id),
                     KeyAttrs = KeyAttrsText(p),
                     TraitNames = p.TraitIds.Select(id => g.Data.Traits.TryGetValue(id, out var t) ? t.Name : id).ToList(),
-                    HasPendingOffer = p.PendingTraitOffers.Count > 0,
+                    HasPendingOffer = TraitChoiceViewModel.LiveOffers(g, p).Count > 0,
                 });
             }
             return vm;

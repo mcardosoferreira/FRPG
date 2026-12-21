@@ -11,6 +11,20 @@ namespace Game.Presentation
     {
         public PostMatchReport Report;
         public int UserPositionBefore;
+        // O XP que cada jogador recebeu nesta partida, guardado ao fechar a rodada: voltar ao pós-jogo
+        // depois de escolher um traço (ex.: "Aprendiz rápido") não muda o que foi mostrado.
+        public Dictionary<string, int> AwardedXp = new Dictionary<string, int>();
+
+        // Chamar logo depois de GameSession.FinishRound, com os traços de antes de qualquer escolha.
+        public static PostMatchArg Create(GameSession g, PostMatchReport report, int userPositionBefore)
+        {
+            var arg = new PostMatchArg { Report = report, UserPositionBefore = userPositionBefore };
+            var prog = new ProgressionService(g.Data);
+            foreach (var p in g.UserTeam.Squad)
+                if (report.UserMatch.Stats.TryGetValue(p.Id, out var st))
+                    arg.AwardedXp[p.Id] = prog.AwardedMatchXp(p, st);
+            return arg;
+        }
     }
 
     // Pós-jogo: resultado, notas, XP, subidas de nível, a rodada inteira e a tabela. Só lê o estado.
@@ -56,9 +70,14 @@ namespace Game.Presentation
         public static int UserPosition(GameSession g)
             => g.State.Table.Standings().FindIndex(r => r.TeamId == g.State.UserTeamId) + 1;
 
+        // Sem um arg guardado (testes e leituras avulsas): o XP sai dos traços de agora.
         public static PostMatchViewModel From(GameSession g, PostMatchReport r, int userPositionBefore)
+            => From(g, PostMatchArg.Create(g, r, userPositionBefore));
+
+        public static PostMatchViewModel From(GameSession g, PostMatchArg arg)
         {
-            var prog = new ProgressionService(g.Data);
+            var r = arg.Report;
+            int userPositionBefore = arg.UserPositionBefore;
             var m = r.UserMatch;
             string NameOf(string teamId) => g.State.Teams.First(t => t.Id == teamId).Name;
             string Line(MatchResult x) => ScreenTexts.Scoreboard(NameOf(x.HomeId), x.HomeGoals, x.AwayGoals, NameOf(x.AwayId));
@@ -86,7 +105,7 @@ namespace Game.Presentation
                 {
                     PlayerId = p.Id, Name = p.Name, Minutes = st.Minutes, Goals = st.Goals,
                     Rating = (float)Math.Round(st.Rating, 1),
-                    XpGained = prog.AwardedMatchXp(p, st),
+                    XpGained = arg.AwardedXp.TryGetValue(p.Id, out var xp) ? xp : 0,
                 });
             }
             vm.Ratings = vm.Ratings.OrderByDescending(x => x.Rating).ToList();

@@ -19,5 +19,15 @@ namespace Game.App.Tests
             Assert.AreEqual(ScreenId.FimDeTemporada, AppFlow.OnOpen(g));
             Assert.AreEqual(ScreenId.FimDeTemporada, AppFlow.AfterPostMatch(g));
         }
+
+        [Test] public void Esc_ConfirmacaoPrimeiro_DepoisSubpainel_DepoisVoltar()
+        {
+            Assert.AreEqual(EscapeAction.CloseConfirmation, AppFlow.OnEscape(ScreenId.Partida, true, true));
+            Assert.AreEqual(EscapeAction.CloseSubPanel, AppFlow.OnEscape(ScreenId.Partida, false, true));
+            Assert.AreEqual(EscapeAction.Back, AppFlow.OnEscape(ScreenId.Tabela, false, false));
+            // Nas telas de onde não se volta, Esc sem janela aberta não faz nada.
+            Assert.AreEqual(EscapeAction.None, AppFlow.OnEscape(ScreenId.Partida, false, false));
+            Assert.AreEqual(EscapeAction.None, AppFlow.OnEscape(ScreenId.PosJogo, false, false));
+        }
     }
 }

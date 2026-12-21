@@ -12,6 +12,10 @@ namespace Game.Presentation
     // Mostrar a tela de novo com o mesmo pedido (ex.: voltando do pós-jogo) não começa outra.
     public sealed class NewMatchRequest { }
 
+    // O que o Esc faz: fecha a janela de confirmação, depois o subpainel da tela (ex.: a troca na partida),
+    // e só então volta uma tela (quando a tela permite).
+    public enum EscapeAction { None, CloseConfirmation, CloseSubPanel, Back }
+
     // Para qual tela ir nos três momentos em que o destino depende do estado da temporada.
     public static class AppFlow
     {
@@ -33,5 +37,12 @@ namespace Game.Presentation
         // Se Esc/Voltar pode sair desta tela. Na partida não: ela só termina pelo "Ver pós-jogo".
         // No pós-jogo também não: voltar cairia na partida, que já acabou. Ele sai pelo "Continuar".
         public static bool CanGoBack(ScreenId id) => id != ScreenId.Partida && id != ScreenId.PosJogo;
+
+        public static EscapeAction OnEscape(ScreenId current, bool confirmationOpen, bool subPanelOpen)
+        {
+            if (confirmationOpen) return EscapeAction.CloseConfirmation;
+            if (subPanelOpen) return EscapeAction.CloseSubPanel;
+            return CanGoBack(current) ? EscapeAction.Back : EscapeAction.None;
+        }
     }
 }

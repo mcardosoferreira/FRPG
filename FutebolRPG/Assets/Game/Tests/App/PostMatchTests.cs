@@ -187,13 +187,123 @@ namespace Game.App.Tests
             foreach (var p in g.UserTeam.Squad) p.PendingTraitOffers.Clear();
             Assert.AreEqual(0, SeasonEndViewModel.From(g).PendingTraitOffers);
             Assert.AreEqual("", ScreenTexts.SeasonPendingOffers(0));
-            g.UserTeam.Squad[0].PendingTraitOffers.Add(new List<string> { "a" });
-            g.UserTeam.Squad[2].PendingTraitOffers.Add(new List<string> { "b" });
+            var linha = JogadoresDeLinha(g);
+            ComOfertaViva(g, linha[0]);
+            ComOfertaViva(g, linha[2]);
             var vm = SeasonEndViewModel.From(g);
             Assert.AreEqual(2, vm.PendingTraitOffers);
             Assert.AreEqual("2 escolhas de traço ainda pendentes", ScreenTexts.SeasonPendingOffers(2));
             Assert.AreEqual("1 escolha de traço ainda pendente", ScreenTexts.SeasonPendingOffers(1));
             Assert.IsNotNull(TraitChoiceViewModel.FirstPending(g));
+        }
+
+        // ---- Ofertas sem opção válida (mortas) ----
+
+        // Jogador de linha (com pelo menos 3 traços possíveis) cuja oferta 0 morre: ele já tem todas as cartas dela.
+        static Player ComOfertaMorta(GameSession g, Player p)
+        {
+            var oferta = TraitOffers.Eligible(p, g.Data).Take(3).ToList();
+            Assert.GreaterOrEqual(oferta.Count, 1);
+            p.PendingTraitOffers.Add(oferta);
+            p.TraitIds.AddRange(oferta);
+            Assert.IsFalse(oferta.Any(TraitOffers.Eligible(p, g.Data).Contains), "a oferta precisa estar morta");
+            return p;
+        }
+
+        static void ComOfertaViva(GameSession g, Player p)
+        {
+            var elegiveis = TraitOffers.Eligible(p, g.Data);
+            Assert.GreaterOrEqual(elegiveis.Count, 1);
+            p.PendingTraitOffers.Add(elegiveis.Take(3).ToList());
+        }
+
+        static List<Player> JogadoresDeLinha(GameSession g)
+            => g.UserTeam.Squad.Where(x => x.Position != Position.GOL).ToList();
+
+        [Test] public void OfertaMorta_NaoBloqueiaAOfertaViva_DeOutroJogador()
+        {
+            var g = Nova(7);
+            var linha = JogadoresDeLinha(g);
+            var a = ComOfertaMorta(g, linha[0]);
+            var b = linha[1];
+            ComOfertaViva(g, b);
+
+            var alvo = TraitChoiceViewModel.FirstPending(g);
+            Assert.AreEqual(b.Id, alvo.PlayerId);
+            Assert.AreEqual(0, alvo.OfferIndex);
+            Assert.IsNull(TraitChoiceViewModel.FirstPending(g, a.Id), "só tem a morta");
+            Assert.AreEqual(b.Id, TraitChoiceViewModel.FirstPending(g, b.Id).PlayerId);
+        }
+
+        [Test] public void OfertaMorta_NoIndice0_AViva_NoIndice1_EhAAberta()
+        {
+            var g = Nova(7);
+            var a = ComOfertaMorta(g, JogadoresDeLinha(g)[0]);
+            ComOfertaViva(g, a);
+            Assert.AreEqual(2, a.PendingTraitOffers.Count);
+
+            Assert.AreEqual(1, TraitChoiceViewModel.FirstPending(g, a.Id).OfferIndex);
+            var geral = TraitChoiceViewModel.FirstPending(g);
+            Assert.AreEqual(a.Id, geral.PlayerId);
+            Assert.AreEqual(1, geral.OfferIndex);
+            Assert.IsNull(TraitChoiceViewModel.FirstPending(g, "ninguem"));
+        }
+
+        [Test] public void OfertaMorta_NaoContaNemMostraAtalho()
+        {
+            var g = Nova(7);
+            var a = ComOfertaMorta(g, JogadoresDeLinha(g)[0]);
+            Assert.IsNull(TraitChoiceViewModel.FirstPending(g));
+            Assert.AreEqual(1, a.PendingTraitOffers.Count, "no Core ela continua pendente");
+
+            var hub = WeekHubViewModel.From(g);
+            Assert.AreEqual(0, hub.PendingTraitOffers);
+            Assert.IsFalse(hub.HasPendingOffers);
+            Assert.AreEqual("", ScreenTexts.TraitOffers(hub));
+            Assert.IsFalse(SquadViewModel.From(g).Rows.First(r => r.Id == a.Id).HasPendingOffer);
+            var ficha = PlayerSheetViewModel.From(g, a.Id);
+            Assert.AreEqual(0, ficha.PendingTraitOffers);
+            Assert.IsFalse(ficha.HasPendingOffers);
+
+            ComOfertaViva(g, a);
+            Assert.AreEqual(1, WeekHubViewModel.From(g).PendingTraitOffers);
+            Assert.IsTrue(WeekHubViewModel.From(g).HasPendingOffers);
+            Assert.IsTrue(SquadViewModel.From(g).Rows.First(r => r.Id == a.Id).HasPendingOffer);
+            Assert.IsTrue(PlayerSheetViewModel.From(g, a.Id).HasPendingOffers);
+        }
+
+        [Test] public void OfertaMorta_FimDeTemporada_NaoConta()
+        {
+            var g = TemporadaCompleta(4);
+            foreach (var p in g.UserTeam.Squad) p.PendingTraitOffers.Clear();
+            var linha = JogadoresDeLinha(g);
+            ComOfertaMorta(g, linha[0]);
+            Assert.AreEqual(0, SeasonEndViewModel.From(g).PendingTraitOffers);
+            Assert.IsFalse(SeasonEndViewModel.From(g).HasPendingOffers);
+            ComOfertaViva(g, linha[1]);
+            Assert.AreEqual(1, SeasonEndViewModel.From(g).PendingTraitOffers);
+            Assert.IsTrue(SeasonEndViewModel.From(g).HasPendingOffers);
+        }
+
+        // ---- XP do pós-jogo ----
+
+        [Test] public void PosJogo_XpMostrado_NaoMudaDepoisDeEscolherAprendizRapido()
+        {
+            var g = Nova(7);
+            while (g.State.PendingEvents.Count > 0) g.ResolveEvent(0, 0);
+            var def = g.Data.Traits.Values.First(t => t.Effect == TraitEffectType.FastLearner);
+            var (formacao, ids) = AiManager.ChooseLineup(g.UserTeam, g.Data);
+            g.SetLineup(formacao, ids);
+            var jogador = g.UserTeam.Find(ids[1]);
+            var sim = g.StartUserMatch();
+            var ia = g.CreateAiController();
+            MatchRunner.RunToEnd(sim, ia, ia);
+            var arg = PostMatchArg.Create(g, g.FinishRound(sim), 1);
+
+            int antes = PostMatchViewModel.From(g, arg).Ratings.First(r => r.PlayerId == jogador.Id).XpGained;
+            jogador.TraitIds.Add(def.Id); // escolheu o traço a partir do cartão desta partida
+            var depois = PostMatchViewModel.From(g, arg);
+            Assert.AreEqual(antes, depois.Ratings.First(r => r.PlayerId == jogador.Id).XpGained);
         }
 
         [Test] public void EscolhaDeTraco_TextosPadrao_VemDoScreenTexts()
@@ -249,7 +359,7 @@ namespace Game.App.Tests
 
             // A oferta continua pendente e a semana segue: o hub conta a oferta e a partida roda.
             Assert.AreEqual(1, p.PendingTraitOffers.Count);
-            Assert.AreEqual(1, WeekHubViewModel.From(g).PendingTraitOffers);
+            Assert.AreEqual(0, WeekHubViewModel.From(g).PendingTraitOffers, "morta: não conta no hub");
             while (g.State.PendingEvents.Count > 0) g.ResolveEvent(0, 0);
             Assert.IsTrue(WeekHubViewModel.From(g).CanPlay);
             var report = JogarRodada(g);
@@ -312,9 +422,9 @@ namespace Game.App.Tests
         {
             var g = Nova(7);
             Assert.IsNull(TraitChoiceViewModel.FirstPending(g));
-            var p = g.UserTeam.Squad[5];
-            p.PendingTraitOffers.Add(new List<string> { "a" });
-            p.PendingTraitOffers.Add(new List<string> { "b" });
+            var p = JogadoresDeLinha(g)[4];
+            ComOfertaViva(g, p);
+            ComOfertaViva(g, p);
             var alvo = TraitChoiceViewModel.FirstPending(g);
             Assert.AreEqual(p.Id, alvo.PlayerId);
             Assert.AreEqual(0, alvo.OfferIndex);

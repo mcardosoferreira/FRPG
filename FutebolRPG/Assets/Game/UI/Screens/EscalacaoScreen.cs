@@ -158,9 +158,9 @@ namespace Game.UI
             if (escolhendo < 0) return;
 
             var slot = vm.Slots[escolhendo];
-            tituloEscolha.text = "ESCOLHA O " + Game.Presentation.Texts.PositionShort(slot.Position);
+            tituloEscolha.text = ScreenTexts.ChooseSlot(Game.Presentation.Texts.PositionShort(slot.Position));
 
-            if (slot.PlayerId != null) listaEscolha.Add(Opcao("tirar", "Tirar", () => vm.Clear(escolhendo)));
+            if (slot.PlayerId != null) listaEscolha.Add(Opcao("tirar", ScreenTexts.RemoveFromSlot, () => vm.Clear(escolhendo)));
             foreach (var row in vm.Candidates(escolhendo))
             {
                 string id = row.Id;
@@ -168,7 +168,7 @@ namespace Game.UI
                 if (row.IsCurrent) botao.AddToClassList("linha-jogador--atual");
                 listaEscolha.Add(botao);
             }
-            listaEscolha.Add(Opcao("fechar-escolha", "Fechar", () => { }));
+            listaEscolha.Add(Opcao("fechar-escolha", ScreenTexts.CloseList, () => { }));
         }
 
         // Uma linha clicável da lista: faz a mudança, fecha a lista e redesenha.
