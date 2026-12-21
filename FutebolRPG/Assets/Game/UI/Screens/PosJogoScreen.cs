@@ -42,7 +42,7 @@ namespace Game.UI
             var vm = PostMatchViewModel.From(app.Session, dados.Report, dados.UserPositionBefore);
             placar.text = vm.ScoreLine;
             resultado.text = vm.Result;
-            resultado.EnableInClassList("acento-tensao", vm.Result == "Derrota");
+            resultado.EnableInClassList("acento-tensao", vm.IsDefeat);
             posicao.text = vm.PositionChangeText;
 
             DesenharNotas(vm);
@@ -101,17 +101,7 @@ namespace Game.UI
                 outros.Add(linha);
             }
 
-            tabela.Clear();
-            foreach (var r in vm.TableTop.Rows)
-            {
-                var linha = new VisualElement();
-                linha.AddToClassList("linha");
-                linha.EnableInClassList("linha--usuario", r.IsUser);
-                linha.Add(UiKit.NewLabel(r.Pos.ToString(), "col-num", "fonte-rotulo"));
-                linha.Add(UiKit.NewLabel(r.TeamName, "col-nome"));
-                linha.Add(UiKit.NewLabel(r.P.ToString(), "col-num", "fonte-rotulo"));
-                tabela.Add(linha);
-            }
+            UiKit.FillShortTable(tabela, vm.TableTop);
         }
 
         // Sai do pós-jogo para onde o estado da temporada manda (hub ou fim da temporada).

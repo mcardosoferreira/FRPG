@@ -43,6 +43,8 @@ namespace Game.Presentation
 
         // "Serrano 2 × 1 Litoral" e "Vitória" / "Empate" / "Derrota", do ponto de vista do usuário.
         public string ScoreLine, Result;
+        // Derrota do usuário (a tela usa para a cor de tensão, sem comparar texto).
+        public bool IsDefeat;
         public List<RatingRow> Ratings = new List<RatingRow>();
         public List<LevelUpRow> LevelUps = new List<LevelUpRow>();
         public List<ResultRow> OtherResults = new List<ResultRow>();
@@ -68,6 +70,7 @@ namespace Game.Presentation
             var vm = new PostMatchViewModel
             {
                 ScoreLine = Line(m),
+                IsDefeat = mine < theirs,
                 Result = mine > theirs ? "Vitória" : mine == theirs ? "Empate" : "Derrota",
                 TableTop = TableViewModel.From(g),
                 UserPositionBefore = userPositionBefore,
@@ -83,7 +86,7 @@ namespace Game.Presentation
                 {
                     PlayerId = p.Id, Name = p.Name, Minutes = st.Minutes, Goals = st.Goals,
                     Rating = (float)Math.Round(st.Rating, 1),
-                    XpGained = prog.MatchXp(st, p.IsYouth),
+                    XpGained = prog.AwardedMatchXp(p, st),
                 });
             }
             vm.Ratings = vm.Ratings.OrderByDescending(x => x.Rating).ToList();

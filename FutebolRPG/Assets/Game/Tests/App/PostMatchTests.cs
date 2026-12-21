@@ -96,7 +96,7 @@ namespace Game.App.Tests
                 Assert.AreEqual(st.Minutes, r.Minutes);
                 Assert.AreEqual(st.Goals, r.Goals);
                 Assert.AreEqual((float)Math.Round(st.Rating, 1), r.Rating, 0.0001f, "uma casa decimal");
-                Assert.AreEqual(prog.MatchXp(st, p.IsYouth), r.XpGained, "o XP vem do ProgressionService");
+                Assert.AreEqual(prog.AwardedMatchXp(p, st), r.XpGained, "o XP vem do ProgressionService");
             }
             for (int i = 1; i < vm.Ratings.Count; i++)
                 Assert.GreaterOrEqual(vm.Ratings[i - 1].Rating, vm.Ratings[i].Rating, "melhor nota primeiro");
@@ -149,6 +149,58 @@ namespace Game.App.Tests
             Assert.AreEqual("+45 XP", ScreenTexts.XpGained(45));
             Assert.AreEqual("Marina subiu para o nível 4 · +2 Finalização", ScreenTexts.LevelUpCard("Marina", 4, "+2 Finalização"));
             Assert.AreEqual("Subiu de nível!", ScreenTexts.LevelUpTitle);
+        }
+
+        // O XP mostrado é o que o jogador de fato recebeu, inclusive o bônus de "Aprendiz rápido".
+        [Test] public void PosJogo_XpMostrado_IncluiBonusDeAprendizRapido_ECasaComOGanhoReal()
+        {
+            var g = Nova(7);
+            while (g.State.PendingEvents.Count > 0) g.ResolveEvent(0, 0);
+            var def = g.Data.Traits.Values.First(t => t.Effect == TraitEffectType.FastLearner);
+            var (formacao, ids) = AiManager.ChooseLineup(g.UserTeam, g.Data);
+            g.SetLineup(formacao, ids);
+            var rapido = g.UserTeam.Find(ids[1]); // titular de linha (o 0 é o goleiro)
+            rapido.TraitIds.Add(def.Id);
+            var antes = g.UserTeam.Squad.ToDictionary(p => p.Id, p => p.Xp);
+
+            var report = JogarRodada(g);
+            var vm = PostMatchViewModel.From(g, report, 1);
+
+            var linha = vm.Ratings.First(r => r.PlayerId == rapido.Id);
+            var st = report.UserMatch.Stats[rapido.Id];
+            Assert.Greater(linha.XpGained, new ProgressionService(g.Data).MatchXp(st, rapido.IsYouth), "o bônus entra na conta");
+            foreach (var r in vm.Ratings)
+                Assert.AreEqual(g.UserTeam.Find(r.PlayerId).Xp - antes[r.PlayerId], r.XpGained, r.Name);
+        }
+
+        [Test] public void PosJogo_IsDefeat_SoNaDerrota()
+        {
+            var g = Nova(7);
+            while (g.State.PendingEvents.Count > 0) g.ResolveEvent(0, 0);
+            var vm = PostMatchViewModel.From(g, JogarRodada(g), 1);
+            Assert.AreEqual(vm.Result == "Derrota", vm.IsDefeat);
+        }
+
+        [Test] public void FimDeTemporada_OfertasPendentes_ContaETemAtalho()
+        {
+            var g = TemporadaCompleta(4);
+            foreach (var p in g.UserTeam.Squad) p.PendingTraitOffers.Clear();
+            Assert.AreEqual(0, SeasonEndViewModel.From(g).PendingTraitOffers);
+            Assert.AreEqual("", ScreenTexts.SeasonPendingOffers(0));
+            g.UserTeam.Squad[0].PendingTraitOffers.Add(new List<string> { "a" });
+            g.UserTeam.Squad[2].PendingTraitOffers.Add(new List<string> { "b" });
+            var vm = SeasonEndViewModel.From(g);
+            Assert.AreEqual(2, vm.PendingTraitOffers);
+            Assert.AreEqual("2 escolhas de traço ainda pendentes", ScreenTexts.SeasonPendingOffers(2));
+            Assert.AreEqual("1 escolha de traço ainda pendente", ScreenTexts.SeasonPendingOffers(1));
+            Assert.IsNotNull(TraitChoiceViewModel.FirstPending(g));
+        }
+
+        [Test] public void EscolhaDeTraco_TextosPadrao_VemDoScreenTexts()
+        {
+            var vm = TraitChoiceViewModel.From(Nova(7), "ninguem", 0);
+            Assert.AreEqual(ScreenTexts.NoTraitAvailable, vm.NoneAvailableText);
+            Assert.AreEqual(ScreenTexts.TraitOfferNotFound, vm.NotFoundText);
         }
 
         // ---- Escolha de traço ----

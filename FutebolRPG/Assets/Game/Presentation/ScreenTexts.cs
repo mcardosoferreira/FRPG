@@ -241,6 +241,8 @@ namespace Game.Presentation
 
         public static string TraitChoiceTitle(string playerName) => "Novo traço para " + playerName;
         public static string TraitCardPositions(string positions) => "Posições: " + positions;
+        public const string NoTraitAvailable = "Nenhum traço disponível para ele agora";
+        public const string TraitOfferNotFound = "Oferta de traço não encontrada.";
         public const string TraitCardPick = "Escolher";
         public const string TraitCardUnavailable = "Não vale mais para ele";
         // Sem opção válida o botão vira "Continuar" (a oferta fica pendente); com opção, "Escolher depois".
@@ -255,6 +257,10 @@ namespace Game.Presentation
         public static string BoardObjective(int topN, bool met)
             => met ? $"Objetivo cumprido: terminar entre os {topN} primeiros."
                    : $"Objetivo não cumprido: a diretoria queria o time entre os {topN} primeiros.";
+
+        // "" sem ofertas; senão quantas escolhas de traço ainda estão pendentes.
+        public static string SeasonPendingOffers(int n)
+            => n == 0 ? "" : n == 1 ? "1 escolha de traço ainda pendente" : $"{n} escolhas de traço ainda pendentes";
 
         public const string SeasonHistoryTitle = "A história do seu elenco";
 

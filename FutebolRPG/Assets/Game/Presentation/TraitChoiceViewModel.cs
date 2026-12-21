@@ -27,8 +27,8 @@ namespace Game.Presentation
         public List<Option> Options = new List<Option>();
         // Nenhuma opção vale agora (ou a oferta veio vazia). A oferta continua pendente.
         public bool NoneAvailable;
-        public string NoneAvailableText = "Nenhum traço disponível para ele agora";
-        public string NotFoundText = "Oferta de traço não encontrada.";
+        public string NoneAvailableText = ScreenTexts.NoTraitAvailable;
+        public string NotFoundText = ScreenTexts.TraitOfferNotFound;
 
         public static TraitChoiceViewModel From(GameSession g, string playerId, int offerIndex)
         {

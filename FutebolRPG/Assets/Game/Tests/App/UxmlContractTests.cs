@@ -119,9 +119,9 @@ namespace Game.App.Tests
         [Test] public void FimDeTemporada_TemCampeaoObjetivoHistoriaEBotoes()
         {
             var r = Abrir("FimDeTemporada");
-            Tem<Label>(r, "campeao", "posicao", "objetivo");
+            Tem<Label>(r, "campeao", "posicao", "objetivo", "pendentes");
             Tem<VisualElement>(r, "tabela", "historia");
-            Tem<Button>(r, "nova-temporada", "menu");
+            Tem<Button>(r, "nova-temporada", "menu", "escolher-traco");
         }
     }
 }

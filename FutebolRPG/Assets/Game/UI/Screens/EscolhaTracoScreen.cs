@@ -29,6 +29,7 @@ namespace Game.UI
             motivoVazio = root.Q<Label>("motivo-vazio");
             cartas = root.Q("cartas");
             depois = root.Q<Button>("depois");
+            acabouDeEscolher = false;
             UiKit.OnClick(depois, () => app.Back());
             return root;
         }
@@ -83,6 +84,8 @@ namespace Game.UI
                 escolheu = true;
                 acabouDeEscolher = true;
             });
+            // A marca só vale para o Refresh de dentro do Act: nunca fica armada para um Refresh futuro.
+            acabouDeEscolher = false;
             if (!escolheu) return; // o Core recusou: o aviso já apareceu e a tela continua aberta
             app.Toast(ScreenTexts.TraitNowHas + nome, false, true);
             app.Back();

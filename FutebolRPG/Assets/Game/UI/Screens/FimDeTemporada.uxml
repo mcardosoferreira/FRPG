@@ -6,6 +6,8 @@
                 <ui:Label name="campeao" class="titulo-placar" />
                 <ui:Label name="posicao" class="destaque" />
                 <ui:Label name="objetivo" class="texto" />
+                <ui:Label name="pendentes" class="texto acento-traco" />
+                <ui:Button name="escolher-traco" text="Escolher traço" class="botao botao--pequeno acento-traco" />
             </ui:VisualElement>
             <ui:Button name="menu" text="Menu" class="botao botao--pequeno" />
         </ui:VisualElement>

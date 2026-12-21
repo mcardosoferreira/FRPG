@@ -21,6 +21,22 @@ namespace Game.UI
             element.style.display = shown ? DisplayStyle.Flex : DisplayStyle.None;
         }
 
+        // Tabela curta (posição, time, pontos) usada no pós-jogo e no fim da temporada; destaca o time do usuário.
+        public static void FillShortTable(VisualElement host, Game.Presentation.TableViewModel table)
+        {
+            host.Clear();
+            foreach (var r in table.Rows)
+            {
+                var linha = new VisualElement();
+                linha.AddToClassList("linha");
+                linha.EnableInClassList("linha--usuario", r.IsUser);
+                linha.Add(NewLabel(r.Pos.ToString(), "col-num", "fonte-rotulo"));
+                linha.Add(NewLabel(r.TeamName, "col-nome"));
+                linha.Add(NewLabel(r.P.ToString(), "col-num", "fonte-rotulo"));
+                host.Add(linha);
+            }
+        }
+
         public static Label NewLabel(string text, params string[] classes)
         {
             var label = new Label(text);

@@ -9,7 +9,8 @@ namespace Game.UI
     public class FimDeTemporadaScreen : IScreen
     {
         GameApp app;
-        Label campeao, posicao, objetivo;
+        Label campeao, posicao, objetivo, pendentes;
+        Button escolherTraco;
         VisualElement tabela;
         ScrollView historia;
 
@@ -21,6 +22,13 @@ namespace Game.UI
             campeao = root.Q<Label>("campeao");
             posicao = root.Q<Label>("posicao");
             objetivo = root.Q<Label>("objetivo");
+            pendentes = root.Q<Label>("pendentes");
+            escolherTraco = root.Q<Button>("escolher-traco");
+            UiKit.OnClick(escolherTraco, () =>
+            {
+                var alvo = TraitChoiceViewModel.FirstPending(app.Session);
+                if (alvo != null) app.Show(ScreenId.EscolhaTraco, alvo);
+            });
             tabela = root.Q("tabela");
             historia = root.Q<ScrollView>("historia");
             UiKit.OnClick(root.Q<Button>("nova-temporada"), () => app.Confirm(ScreenTexts.NewSeasonConfirm, app.NewSeason));
@@ -40,17 +48,12 @@ namespace Game.UI
             campeao.EnableInClassList("acento-traco", vm.UserIsChampion);
             objetivo.EnableInClassList("acento-traco", vm.ObjectiveMet);
 
-            tabela.Clear();
-            foreach (var r in vm.Table.Rows)
-            {
-                var linha = new VisualElement();
-                linha.AddToClassList("linha");
-                linha.EnableInClassList("linha--usuario", r.IsUser);
-                linha.Add(UiKit.NewLabel(r.Pos.ToString(), "col-num", "fonte-rotulo"));
-                linha.Add(UiKit.NewLabel(r.TeamName, "col-nome"));
-                linha.Add(UiKit.NewLabel(r.P.ToString(), "col-num", "fonte-rotulo"));
-                tabela.Add(linha);
-            }
+            pendentes.text = ScreenTexts.SeasonPendingOffers(vm.PendingTraitOffers);
+            UiKit.SetShown(pendentes, vm.PendingTraitOffers > 0);
+            escolherTraco.text = ScreenTexts.ChooseTraitButton;
+            UiKit.SetShown(escolherTraco, vm.PendingTraitOffers > 0);
+
+            UiKit.FillShortTable(tabela, vm.Table);
 
             historia.Clear();
             foreach (var p in vm.Players)

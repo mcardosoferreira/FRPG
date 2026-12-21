@@ -23,6 +23,8 @@ namespace Game.Presentation
         // O texto da diretoria ("Objetivo cumprido: ...").
         public string BoardText = "";
         public TableViewModel Table;
+        // Escolhas de traço que o elenco ainda não fez (a tela mostra o aviso e um atalho).
+        public int PendingTraitOffers;
         // Do jogador que mais subiu para o que menos subiu (empate: ordem do elenco).
         public List<PlayerRow> Players = new List<PlayerRow>();
 
@@ -36,6 +38,7 @@ namespace Game.Presentation
                 UserFinalPosition = resumo.FinalTable.FindIndex(r => r.TeamId == g.State.UserTeamId) + 1,
                 ObjectiveMet = resumo.ObjectiveMet,
                 Table = TableViewModel.From(g),
+                PendingTraitOffers = g.UserTeam.Squad.Sum(p => p.PendingTraitOffers.Count),
             };
             vm.BoardText = ScreenTexts.BoardObjective(g.State.ObjectiveTopN, vm.ObjectiveMet);
 
