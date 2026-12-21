@@ -24,6 +24,7 @@
                 <ui:VisualElement name="fadiga" />
                 <ui:Label text="TRAÇOS" class="rotulo" />
                 <ui:VisualElement name="tracos" />
+                <ui:Button name="escolher-traco" text="Escolher traço" class="botao botao--pequeno acento-traco" />
             </ui:VisualElement>
         </ui:VisualElement>
     </ui:VisualElement>

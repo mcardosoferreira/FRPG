@@ -203,6 +203,74 @@ namespace Game.Presentation
         // Uma linha das listas da substituição: "Caio Lima (MEI)".
         public static string SubstitutionRow(Game.Core.Player p) => $"{p.Name} ({Texts.PositionShort(p.Position)})";
 
+        // ---- Pós-jogo ----
+
+        // O pós-jogo aberto sem o relatório da rodada (não deveria acontecer).
+        public const string NoPostMatch = "Não há pós-jogo para mostrar.";
+        public const string LevelUpTitle = "Subiu de nível!";
+        public const string PostMatchContinue = "Continuar";
+        public const string ChooseTraitButton = "Escolher traço";
+        public const string TraitAlreadyChosen = "Traço já escolhido";
+        public const string NoOfferToOpen = "Sem oferta de traço";
+
+        // "↑ Subiu de 5º para 3º na tabela", "↓ Caiu ...", "= Continua em 2º na tabela".
+        public static string PositionChange(int before, int now)
+        {
+            if (now < before) return $"↑ Subiu de {before}º para {now}º na tabela";
+            if (now > before) return $"↓ Caiu de {before}º para {now}º na tabela";
+            return $"= Continua em {now}º na tabela";
+        }
+
+        // Nota com uma casa decimal e vírgula: 7,3.
+        public static string RatingText(float rating)
+            => rating.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture).Replace('.', ',');
+
+        public static string XpGained(int xp) => $"+{xp} XP";
+
+        public static string LevelUpCard(string name, int newLevel, string attributeText)
+            => $"{name} subiu para o nível {newLevel} · {attributeText}";
+
+        // Linha da lista de notas: "7,3 · 90 min · 1 gol" (gols só quando houve).
+        public static string RatingRowDetail(int minutes, int goals)
+        {
+            string gols = goals == 0 ? "" : goals == 1 ? " · 1 gol" : $" · {goals} gols";
+            return $"{minutes} min{gols}";
+        }
+
+        // ---- Escolha de traço ----
+
+        public static string TraitChoiceTitle(string playerName) => "Novo traço para " + playerName;
+        public static string TraitCardPositions(string positions) => "Posições: " + positions;
+        public const string TraitCardPick = "Escolher";
+        public const string TraitCardUnavailable = "Não vale mais para ele";
+        // Sem opção válida o botão vira "Continuar" (a oferta fica pendente); com opção, "Escolher depois".
+        public static string TraitLaterButton(bool noneAvailable) => noneAvailable ? "Continuar" : "Escolher depois";
+        public const string TraitNowHas = "Traço escolhido: ";
+
+        // ---- Fim de temporada ----
+
+        public static string Champion(string teamName) => "Campeão: " + teamName;
+        public static string FinalPosition(int position) => $"Você terminou em {position}º";
+
+        public static string BoardObjective(int topN, bool met)
+            => met ? $"Objetivo cumprido: terminar entre os {topN} primeiros."
+                   : $"Objetivo não cumprido: a diretoria queria o time entre os {topN} primeiros.";
+
+        public const string SeasonHistoryTitle = "A história do seu elenco";
+
+        // "Caio · +2 níveis · Faro de Gol, Líder".
+        public static string SeasonPlayer(string name, int levels, IList<string> traitNames)
+        {
+            var partes = new List<string> { name };
+            if (levels == 1) partes.Add("+1 nível");
+            else if (levels > 1) partes.Add($"+{levels} níveis");
+            if (traitNames.Count > 0) partes.Add(string.Join(", ", traitNames));
+            if (partes.Count == 1) partes.Add("sem novidades");
+            return string.Join(" · ", partes);
+        }
+
+        public const string NewSeasonConfirm = "Começar uma nova temporada substitui o save atual. O elenco desta temporada não continua.";
+
         // ---- Avisos do GameApp ----
 
         public const string ScreenNotReady = "Esta tela chega numa próxima versão.";

@@ -10,6 +10,7 @@ namespace Game.UI
     {
         GameApp app;
         ListView lista;
+        Button escolherTraco;
         List<SquadViewModel.Row> linhas = new List<SquadViewModel.Row>();
 
         public ScreenId Id => ScreenId.Elenco;
@@ -18,6 +19,12 @@ namespace Game.UI
         {
             var root = uxml.Instantiate();
             UiKit.OnClick(root.Q<Button>("voltar"), () => app.Back());
+            escolherTraco = root.Q<Button>("escolher-traco");
+            UiKit.OnClick(escolherTraco, () =>
+            {
+                var alvo = TraitChoiceViewModel.FirstPending(app.Session);
+                if (alvo != null) app.Show(ScreenId.EscolhaTraco, alvo);
+            });
             lista = root.Q<ListView>("lista-elenco");
             lista.makeItem = CriarLinha;
             lista.bindItem = (e, i) => PreencherLinha(e, linhas[i]);
@@ -28,6 +35,8 @@ namespace Game.UI
         {
             this.app = app;
             linhas = SquadViewModel.From(app.Session).Rows;
+            escolherTraco.text = ScreenTexts.ChooseTraitButton;
+            UiKit.SetShown(escolherTraco, linhas.Exists(l => l.HasPendingOffer));
             lista.itemsSource = linhas;
             lista.Rebuild();
         }

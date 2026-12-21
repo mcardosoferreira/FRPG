@@ -8,7 +8,7 @@ namespace Game.UI
     {
         GameApp app;
         Label rodada, adversario, escalacaoAdversario, posicao, objetivo, ofertasTraco, motivoBloqueio;
-        Button eventos, treino, tecnico, jogar;
+        Button eventos, treino, tecnico, jogar, escolherTraco;
 
         public ScreenId Id => ScreenId.Semana;
 
@@ -26,6 +26,7 @@ namespace Game.UI
             treino = root.Q<Button>("treino");
             tecnico = root.Q<Button>("tecnico");
             jogar = root.Q<Button>("jogar");
+            escolherTraco = root.Q<Button>("escolher-traco");
 
             UiKit.OnClick(eventos, () => app.Show(ScreenId.Evento));
             UiKit.OnClick(treino, () => app.Show(ScreenId.Treino));
@@ -34,6 +35,11 @@ namespace Game.UI
             UiKit.OnClick(tecnico, () => app.Show(ScreenId.Tecnico));
             UiKit.OnClick(root.Q<Button>("tabela"), () => app.Show(ScreenId.Tabela));
             UiKit.OnClick(root.Q<Button>("menu"), () => app.Show(ScreenId.Inicio));
+            UiKit.OnClick(escolherTraco, () =>
+            {
+                var alvo = TraitChoiceViewModel.FirstPending(app.Session);
+                if (alvo != null) app.Show(ScreenId.EscolhaTraco, alvo);
+            });
             // Um pedido novo a cada clique: a tela da partida só começa uma partida por pedido.
             UiKit.OnClick(jogar, () => app.Show(ScreenId.Partida, new NewMatchRequest()));
             return root;
@@ -49,6 +55,8 @@ namespace Game.UI
             posicao.text = ScreenTexts.UserPosition(vm);
             objetivo.text = vm.ObjectiveText;
             ofertasTraco.text = ScreenTexts.TraitOffers(vm);
+            escolherTraco.text = ScreenTexts.ChooseTraitButton;
+            UiKit.SetShown(escolherTraco, vm.PendingTraitOffers > 0);
             eventos.text = ScreenTexts.Events(vm);
             treino.text = ScreenTexts.Training(vm);
             tecnico.text = ScreenTexts.Coach(vm);

@@ -10,7 +10,8 @@ namespace Game.Core
         // Traço elegível = posição compatível, jogador ainda não tem, e nenhum dos dois lados se exclui
         // (nem o que o jogador já tem exclui o candidato, nem o candidato exclui o que ele tem).
         // Ordenado por id para o sorteio não depender da ordem do Dictionary.
-        internal static List<string> Eligible(Player p, GameData data)
+        // Público só para leitura: a interface usa para marcar quais opções de uma oferta ainda valem.
+        public static List<string> Eligible(Player p, GameData data)
         {
             var owned = p.TraitIds.Where(id => data.Traits.ContainsKey(id)).Select(id => data.Traits[id]).ToList();
             return data.Traits.Values

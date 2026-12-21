@@ -371,6 +371,8 @@ namespace Game.UI
         {
             if (mp == null) return; // a rodada já foi fechada
             PostMatchReport relatorio = null;
+            // A posição de antes da rodada: depois do Finish a tabela já mudou.
+            int posicaoAntes = PostMatchViewModel.UserPosition(app.Session);
             app.Act(() => relatorio = mp.Finish());
             if (relatorio == null)
             {
@@ -381,9 +383,9 @@ namespace Game.UI
 
             Esquecer();
             UiKit.SetShown(verPosJogo, false);
-            app.Show(ScreenId.PosJogo, relatorio);
-            // Enquanto a tela de pós-jogo não existe (Task 9), o GameApp avisa e fica aqui:
-            // então volta para a tela certa da temporada (o hub).
+            app.Show(ScreenId.PosJogo, new PostMatchArg { Report = relatorio, UserPositionBefore = posicaoAntes });
+            // Se o pós-jogo não abriu (o GameApp avisa e fica aqui), a rodada já foi fechada:
+            // segue para a tela certa da temporada (hub ou fim da temporada), nunca presa na partida.
             if (app.Current == ScreenId.Partida) app.Continue();
         }
     }

@@ -34,14 +34,14 @@ namespace Game.App.Tests
         {
             var r = Abrir("Semana");
             Tem<Label>(r, "rodada", "adversario", "posicao", "objetivo", "escalacao-adversario", "ofertas-traco", "motivo-bloqueio");
-            Tem<Button>(r, "eventos", "treino", "escalacao", "elenco", "tecnico", "tabela", "menu", "jogar");
+            Tem<Button>(r, "eventos", "treino", "escalacao", "elenco", "tecnico", "tabela", "menu", "jogar", "escolher-traco");
         }
 
         [Test] public void Elenco_TemListaEVoltar()
         {
             var r = Abrir("Elenco");
             Tem<ListView>(r, "lista-elenco");
-            Tem<Button>(r, "voltar");
+            Tem<Button>(r, "voltar", "escolher-traco");
         }
 
         [Test] public void Jogador_TemFichaCompleta()
@@ -49,7 +49,7 @@ namespace Game.App.Tests
             var r = Abrir("Jogador");
             Tem<Label>(r, "nome", "cabecalho", "nivel-xp", "temporada");
             Tem<VisualElement>(r, "barra-xp", "moral", "fadiga", "atributos", "tracos");
-            Tem<Button>(r, "voltar");
+            Tem<Button>(r, "voltar", "escolher-traco");
         }
 
         [Test] public void Tabela_TemListaEVoltar()
@@ -98,6 +98,30 @@ namespace Game.App.Tests
             Tem<ScrollView>(r, "relato", "lista-sai", "lista-entra");
             Tem<VisualElement>(r, "campo", "painel-decisao", "ordens", "painel-troca");
             Tem<Button>(r, "continuar-decisao", "pular", "rapido", "ver-pos-jogo", "confirmar-troca", "cancelar-troca");
+        }
+
+        [Test] public void PosJogo_TemResultadoNotasSubidasETabela()
+        {
+            var r = Abrir("PosJogo");
+            Tem<Label>(r, "placar", "resultado", "posicao");
+            Tem<VisualElement>(r, "notas", "subidas", "outros-resultados", "tabela");
+            Tem<Button>(r, "continuar");
+        }
+
+        [Test] public void EscolhaTraco_TemCartasEBotaoDeSeguir()
+        {
+            var r = Abrir("EscolhaTraco");
+            Tem<Label>(r, "titulo", "jogador", "motivo-vazio");
+            Tem<VisualElement>(r, "cartas");
+            Tem<Button>(r, "depois");
+        }
+
+        [Test] public void FimDeTemporada_TemCampeaoObjetivoHistoriaEBotoes()
+        {
+            var r = Abrir("FimDeTemporada");
+            Tem<Label>(r, "campeao", "posicao", "objetivo");
+            Tem<VisualElement>(r, "tabela", "historia");
+            Tem<Button>(r, "nova-temporada", "menu");
         }
     }
 }

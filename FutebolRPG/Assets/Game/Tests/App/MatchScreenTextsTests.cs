@@ -96,10 +96,13 @@ namespace Game.App.Tests
             Assert.AreEqual((1, 1, 41), (placar.Home, placar.Away, placar.Minute));
         }
 
-        [Test] public void Esc_NaoSaiDaPartida()
+        // Da partida e do pós-jogo o Esc não sai: voltar do pós-jogo cairia numa partida que já acabou.
+        [Test] public void Esc_NaoSaiDaPartidaNemDoPosJogo()
         {
             Assert.IsFalse(AppFlow.CanGoBack(ScreenId.Partida));
-            foreach (var id in System.Enum.GetValues(typeof(ScreenId)).Cast<ScreenId>().Where(i => i != ScreenId.Partida))
+            Assert.IsFalse(AppFlow.CanGoBack(ScreenId.PosJogo));
+            foreach (var id in System.Enum.GetValues(typeof(ScreenId)).Cast<ScreenId>()
+                         .Where(i => i != ScreenId.Partida && i != ScreenId.PosJogo))
                 Assert.IsTrue(AppFlow.CanGoBack(id), id.ToString());
         }
     }

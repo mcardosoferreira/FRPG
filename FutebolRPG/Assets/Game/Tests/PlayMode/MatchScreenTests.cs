@@ -250,21 +250,23 @@ namespace Game.PlayMode.Tests
             Assert.AreEqual(0, g.State.CurrentRound, "a rodada só fecha no \"Ver pós-jogo\"");
             Assert.AreEqual(saveAntes, File.ReadAllText(SavePath), "durante a partida nada é salvo");
 
-            // "Ver pós-jogo": fecha a rodada e salva. Até a Task 9 criar o PosJogo, volta ao hub.
+            // "Ver pós-jogo": fecha a rodada, salva e abre o pós-jogo.
             Clicar(verPosJogo);
             yield return null;
             Assert.AreEqual(1, g.State.CurrentRound);
             Assert.AreEqual(WeekPhase.Semana, g.State.Phase);
             Assert.AreEqual(g.Save(), File.ReadAllText(SavePath), "fechar a rodada salva");
             Assert.IsTrue(conferiuRitmo, "o teste precisa conferir o ritmo do relato");
-            Assert.That(app.Current, Is.EqualTo(ScreenId.Semana).Or.EqualTo(ScreenId.PosJogo));
-            if (app.Current == ScreenId.Semana)
-                Assert.AreEqual("Rodada 2 de 14", app.Root.Q<Label>("rodada").text);
+            Assert.AreEqual(ScreenId.PosJogo, app.Current);
 
-            // Depois da partida, Voltar não leva de volta a ela.
+            // Depois da partida, Voltar não leva de volta a ela (nem sai do pós-jogo).
             app.Back();
             yield return null;
-            Assert.AreNotEqual(ScreenId.Partida, app.Current);
+            Assert.AreEqual(ScreenId.PosJogo, app.Current);
+            Clicar(app.Root.Q<Button>("continuar"));
+            yield return null;
+            Assert.AreEqual(ScreenId.Semana, app.Current);
+            Assert.AreEqual("Rodada 2 de 14", app.Root.Q<Label>("rodada").text);
             CollectionAssert.IsEmpty(excecoes, "não pode haver exceção na partida");
         }
     }

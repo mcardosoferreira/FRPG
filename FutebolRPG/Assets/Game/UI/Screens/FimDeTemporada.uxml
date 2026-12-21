@@ -1,0 +1,26 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <!-- Fim da temporada. Os nomes (name) são o contrato com FimDeTemporadaScreen.cs. -->
+    <ui:VisualElement class="tela">
+        <ui:VisualElement class="cabecalho">
+            <ui:VisualElement>
+                <ui:Label name="campeao" class="titulo-placar" />
+                <ui:Label name="posicao" class="destaque" />
+                <ui:Label name="objetivo" class="texto" />
+            </ui:VisualElement>
+            <ui:Button name="menu" text="Menu" class="botao botao--pequeno" />
+        </ui:VisualElement>
+        <ui:VisualElement class="linha-paineis">
+            <ui:VisualElement class="painel painel--largo">
+                <ui:Label text="TABELA FINAL" class="rotulo" />
+                <ui:VisualElement name="tabela" />
+            </ui:VisualElement>
+            <ui:VisualElement class="painel painel--largo">
+                <ui:Label text="A HISTÓRIA DO SEU ELENCO" class="rotulo" />
+                <ui:ScrollView name="historia" class="lista" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:VisualElement class="rodape">
+            <ui:Button name="nova-temporada" text="Nova temporada" class="botao botao--primario" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

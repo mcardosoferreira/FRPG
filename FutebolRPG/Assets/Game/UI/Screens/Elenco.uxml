@@ -3,6 +3,7 @@
     <ui:VisualElement class="tela">
         <ui:VisualElement class="cabecalho">
             <ui:Label text="Elenco" class="titulo-placar" />
+            <ui:Button name="escolher-traco" text="Escolher traço" class="botao botao--pequeno acento-traco" />
             <ui:Button name="voltar" text="Voltar" class="botao botao--pequeno" />
         </ui:VisualElement>
         <ui:VisualElement class="linha linha--titulos">

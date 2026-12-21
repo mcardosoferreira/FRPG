@@ -3,7 +3,9 @@ using Game.Core;
 namespace Game.Presentation
 {
     // As telas do jogo (seção 8 do spec).
-    public enum ScreenId { Inicio, Semana, Elenco, Jogador, Treino, Evento, Escalacao, Partida, PosJogo, Tabela, Tecnico, FimDeTemporada }
+    public enum ScreenId { Inicio, Semana, Elenco, Jogador, Treino, Evento, Escalacao, Partida, PosJogo, Tabela, Tecnico, FimDeTemporada,
+                          // No fim para não mudar o número das telas que já estão ligadas na cena.
+                          EscolhaTraco }
 
     // Pedido de partida nova: o hub manda um objeto novo a cada clique em "Jogar partida".
     // A tela da partida só começa uma partida quando recebe um pedido que ainda não atendeu.
@@ -29,6 +31,7 @@ namespace Game.Presentation
             => id == ScreenId.Inicio || id == ScreenId.Semana || id == ScreenId.FimDeTemporada;
 
         // Se Esc/Voltar pode sair desta tela. Na partida não: ela só termina pelo "Ver pós-jogo".
-        public static bool CanGoBack(ScreenId id) => id != ScreenId.Partida;
+        // No pós-jogo também não: voltar cairia na partida, que já acabou. Ele sai pelo "Continuar".
+        public static bool CanGoBack(ScreenId id) => id != ScreenId.Partida && id != ScreenId.PosJogo;
     }
 }

@@ -224,7 +224,7 @@ namespace Game.UI
         // Devolver null usa o script normal. O teste volta para null no fim.
         internal static Func<ScreenId, IScreen> ScreenFactoryOverride;
 
-        // As telas que já existem. As outras entram nas próximas tasks.
+        // As telas do jogo.
         static IScreen CreateScreen(ScreenId id)
         {
             var custom = ScreenFactoryOverride?.Invoke(id);
@@ -241,6 +241,9 @@ namespace Game.UI
                 case ScreenId.Tecnico: return new TecnicoScreen();
                 case ScreenId.Escalacao: return new EscalacaoScreen();
                 case ScreenId.Partida: return new PartidaScreen();
+                case ScreenId.PosJogo: return new PosJogoScreen();
+                case ScreenId.EscolhaTraco: return new EscolhaTracoScreen();
+                case ScreenId.FimDeTemporada: return new FimDeTemporadaScreen();
                 default: return null;
             }
         }
@@ -316,10 +319,7 @@ namespace Game.UI
                 Show(ScreenId.Inicio);
                 return;
             }
-            var target = AppFlow.OnOpen(Session);
-            // O fim de temporada ainda não tem tela (Task 9): até lá, o hub mostra que acabou.
-            if (!HasScreen(target)) target = ScreenId.Semana;
-            Show(target);
+            Show(AppFlow.OnOpen(Session));
         }
 
         // Roda uma mudança na sessão. Se der erro, mostra o aviso e o jogo continua.

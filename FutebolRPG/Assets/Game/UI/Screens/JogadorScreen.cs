@@ -11,6 +11,8 @@ namespace Game.UI
         GameApp app;
         Label nome, cabecalho, nivelXp, temporada;
         VisualElement atributos, tracos;
+        Button escolherTraco;
+        string jogadorAtual;
         readonly MeterBar barraXp = new MeterBar();
         readonly MeterBar moral = new MeterBar();
         readonly MeterBar fadiga = new MeterBar();
@@ -29,6 +31,12 @@ namespace Game.UI
             tracos = root.Q("tracos");
             root.Q("barra-xp").Add(barraXp);
             barraXp.AddToClassList("medidor--traco");
+            escolherTraco = root.Q<Button>("escolher-traco");
+            UiKit.OnClick(escolherTraco, () =>
+            {
+                if (jogadorAtual != null)
+                    app.Show(ScreenId.EscolhaTraco, new TraitChoiceTarget { PlayerId = jogadorAtual, OfferIndex = 0 });
+            });
             root.Q("moral").Add(moral);
             root.Q("fadiga").Add(fadiga);
             return root;
@@ -41,6 +49,9 @@ namespace Game.UI
             tracos.Clear();
 
             var vm = PlayerSheetViewModel.From(app.Session, arg as string);
+            jogadorAtual = vm?.Id;
+            UiKit.SetShown(escolherTraco, vm != null && vm.PendingTraitOffers > 0);
+            escolherTraco.text = ScreenTexts.ChooseTraitButton;
             if (vm == null)
             {
                 nome.text = ScreenTexts.PlayerNotFound;

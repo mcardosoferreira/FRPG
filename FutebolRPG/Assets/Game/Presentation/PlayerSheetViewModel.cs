@@ -22,6 +22,8 @@ namespace Game.Presentation
         // O "histórico" da v1: o que o jogador ganhou nesta temporada (não há log de XP por rodada).
         public int LevelsThisSeason;
         public List<string> TraitsThisSeason = new List<string>();
+        // Ofertas de traço que o jogador ainda não escolheu.
+        public int PendingTraitOffers;
 
         // Os 6 atributos que importam para a posição: goleiro usa Reflexo e Posicionamento
         // no lugar de Finalização e Drible. Ordem do enum.
@@ -57,6 +59,7 @@ namespace Game.Presentation
                 XpForNext = p.Level >= p.PotentialLevel ? 0 : new ProgressionService(g.Data).XpForLevel(p.Level + 1),
                 PotentialLevel = p.PotentialLevel,
                 Traits = traitDefs.Where(t => t != null).Select(t => new TraitLine { Name = t.Name, Description = t.Description }).ToList(),
+                PendingTraitOffers = p.PendingTraitOffers.Count,
                 LevelsThisSeason = p.Level - startLevel,
                 TraitsThisSeason = p.TraitIds.Where(id => !startTraits.Contains(id))
                     .Select(id => g.Data.Traits.TryGetValue(id, out var t) ? t.Name : id).ToList(),

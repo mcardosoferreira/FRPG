@@ -591,3 +591,75 @@
 .lista-troca {
     max-height: 260px;
 }
+
+/* ---------- Pós-jogo, escolha de traço e fim de temporada (Task 9) ---------- */
+
+.botao.acento-traco {
+    color: var(--traco);
+}
+
+/* Cartão de subida de nível: âmbar, porque é conquista. */
+.cartao-nivel {
+    border-width: 2px;
+    border-color: var(--traco);
+    border-radius: 6px;
+    padding: 10px 16px;
+    margin-top: 8px;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.cartao-nivel .texto {
+    color: var(--traco);
+    flex-shrink: 1;
+}
+
+.linha-nota {
+    flex-direction: row;
+    align-items: center;
+    height: 44px;
+    border-bottom-width: 1px;
+    border-color: var(--cal);
+}
+
+/* As três cartas de traço lado a lado. */
+.cartas {
+    flex-direction: row;
+    flex-grow: 1;
+    align-items: stretch;
+    margin-top: 16px;
+}
+
+.carta {
+    flex-grow: 1;
+    flex-basis: 0;
+    margin-right: 24px;
+    padding: 24px;
+    border-width: 2px;
+    border-color: var(--traco);
+    border-radius: 8px;
+    background-color: rgba(44, 74, 63, 0.35);
+    justify-content: space-between;
+}
+
+.carta--indisponivel {
+    border-color: var(--cal);
+    opacity: 0.6;
+}
+
+.carta__nome {
+    -unity-font-definition: url("../Fonts/BigShoulders-Bold.ttf");
+    font-size: 48px;
+    color: var(--traco);
+}
+
+.carta--indisponivel .carta__nome {
+    color: var(--giz);
+}
+
+.historia-linha {
+    font-size: 26px;
+    white-space: normal;
+    margin-bottom: 10px;
+}

@@ -14,6 +14,7 @@
                 <ui:Label name="posicao" class="texto" />
                 <ui:Label name="objetivo" class="anotacao" />
                 <ui:Label name="ofertas-traco" class="texto acento-traco" />
+                <ui:Button name="escolher-traco" text="Escolher traço" class="botao botao--pequeno acento-traco" />
             </ui:VisualElement>
             <ui:VisualElement class="painel">
                 <ui:Label text="SEMANA" class="rotulo" />
