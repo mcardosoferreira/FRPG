@@ -42,3 +42,277 @@
     white-space: normal;
     max-width: 80%;
 }
+
+/* ---------- Telas (Task 4) ---------- */
+
+/* Área onde a tela atual aparece: ocupa a janela toda. */
+.tela-host {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+}
+
+.tela {
+    flex-grow: 1;
+    padding: 48px 72px;
+}
+
+.tela--centro {
+    align-items: center;
+    justify-content: center;
+}
+
+.cabecalho {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 24px;
+}
+
+.rodape {
+    flex-direction: row;
+    align-items: center;
+    margin-top: 24px;
+}
+
+.linha-paineis {
+    flex-direction: row;
+    flex-grow: 1;
+}
+
+/* Tipografia */
+.titulo-placar {
+    -unity-font-definition: url("../Fonts/BigShoulders-Bold.ttf");
+    font-size: 64px;
+    color: var(--giz);
+}
+
+.rotulo {
+    -unity-font-definition: url("../Fonts/JetBrainsMono-Regular.ttf");
+    font-size: 16px;
+    color: var(--giz);
+    opacity: 0.7;
+    margin-top: 12px;
+}
+
+.anotacao {
+    -unity-font-definition: url("../Fonts/InstrumentSerif-Italic.ttf");
+    font-size: 24px;
+    color: var(--giz);
+    white-space: normal;
+}
+
+.texto {
+    font-size: 24px;
+    white-space: normal;
+}
+
+.destaque {
+    -unity-font-definition: url("../Fonts/InstrumentSans-Bold.ttf");
+    font-size: 36px;
+}
+
+/* Motivo de um botão desligado: sempre visível ao lado do botão. */
+.motivo {
+    -unity-font-definition: url("../Fonts/InstrumentSerif-Italic.ttf");
+    font-size: 22px;
+    margin-left: 16px;
+    margin-bottom: 8px;
+    white-space: normal;
+}
+
+/* Acentos: cada cor só com o seu sentido. */
+.acento-traco { color: var(--traco); }
+.acento-tensao { color: var(--tensao); }
+.acento-estrategia { color: var(--estrategia); }
+
+/* Painéis e botões */
+.painel {
+    background-color: rgba(44, 74, 63, 0.35);
+    border-width: 2px;
+    border-color: var(--cal);
+    border-radius: 6px;
+    padding: 20px 24px;
+    margin-right: 24px;
+    min-width: 360px;
+}
+
+.painel--largo {
+    flex-grow: 1;
+}
+
+.coluna-botoes {
+    margin-top: 32px;
+    align-items: stretch;
+    min-width: 420px;
+}
+
+.linha-botoes {
+    flex-direction: row;
+    justify-content: flex-end;
+    margin-top: 24px;
+}
+
+.botao {
+    -unity-font-definition: url("../Fonts/InstrumentSans-Bold.ttf");
+    font-size: 24px;
+    color: var(--giz);
+    background-color: var(--lousa);
+    border-width: 2px;
+    border-color: var(--cal);
+    border-radius: 6px;
+    padding: 10px 24px;
+    margin: 6px 0;
+}
+
+.botao:hover {
+    background-color: var(--cal);
+}
+
+.botao--primario {
+    border-color: var(--giz);
+    font-size: 28px;
+}
+
+.botao--pequeno {
+    font-size: 20px;
+    padding: 6px 16px;
+}
+
+.botao.acento-estrategia {
+    color: var(--estrategia);
+}
+
+.botao:disabled {
+    opacity: 0.4;
+}
+
+.linha-botoes .botao {
+    margin-left: 12px;
+}
+
+/* Listas (elenco e tabela) */
+.lista {
+    flex-grow: 1;
+}
+
+.linha {
+    flex-direction: row;
+    align-items: center;
+    height: 52px;
+    padding: 0 12px;
+    border-bottom-width: 1px;
+    border-color: var(--cal);
+    font-size: 22px;
+}
+
+.linha--titulos {
+    height: 36px;
+}
+
+.linha--titulos .rotulo {
+    margin-top: 0;
+}
+
+.linha--clicavel:hover {
+    background-color: rgba(44, 74, 63, 0.6);
+}
+
+/* Linha do time do usuário na tabela. */
+.linha--usuario {
+    background-color: var(--cal);
+    -unity-font-definition: url("../Fonts/InstrumentSans-Bold.ttf");
+}
+
+.linha-nome {
+    flex-direction: row;
+    align-items: center;
+}
+
+.linha-nome .rotulo {
+    margin-top: 0;
+    margin-left: 12px;
+}
+
+.linha-attr {
+    flex-direction: row;
+    align-items: center;
+    height: 40px;
+}
+
+.col-pos { width: 80px; }
+.col-nome { width: 380px; }
+.col-num { width: 80px; -unity-text-align: middle-right; padding-right: 12px; }
+.col-attrs { width: 360px; }
+.col-barra { width: 180px; margin-right: 24px; }
+.col-barra-larga { flex-grow: 1; margin: 0 16px; }
+
+/* Marca âmbar: oferta de traço pendente. */
+.marca-traco {
+    width: 12px;
+    height: 12px;
+    border-radius: 6px;
+    background-color: var(--traco);
+    margin-right: 8px;
+}
+
+/* Barra de moral/fadiga/XP/atributo (MeterBar). */
+.medidor {
+    height: 12px;
+    background-color: var(--cal);
+    border-radius: 6px;
+    overflow: hidden;
+    margin: 6px 0;
+}
+
+.medidor__preenchimento {
+    height: 100%;
+    background-color: var(--giz);
+    border-radius: 6px;
+}
+
+.medidor--traco .medidor__preenchimento {
+    background-color: var(--traco);
+}
+
+/* Avisos (toast) no canto inferior direito. */
+.avisos {
+    position: absolute;
+    right: 32px;
+    bottom: 32px;
+    align-items: flex-end;
+}
+
+.aviso {
+    background-color: var(--cal);
+    color: var(--giz);
+    font-size: 22px;
+    padding: 12px 20px;
+    border-radius: 6px;
+    margin-top: 8px;
+    max-width: 720px;
+    white-space: normal;
+}
+
+.aviso--erro {
+    background-color: var(--tensao);
+}
+
+/* Janela de confirmação. */
+.modal-fundo {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    background-color: rgba(14, 27, 23, 0.85);
+    align-items: center;
+    justify-content: center;
+}
+
+.modal {
+    max-width: 800px;
+    background-color: var(--lousa);
+}

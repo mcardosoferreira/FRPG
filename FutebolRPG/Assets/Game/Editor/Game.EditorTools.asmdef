@@ -1,7 +1,7 @@
 {
     "name": "Game.EditorTools",
     "rootNamespace": "FutebolRPG.EditorTools",
-    "references": ["Game.Core", "Game.Unity", "Game.UI"],
+    "references": ["Game.Core", "Game.Presentation", "Game.Unity", "Game.UI"],
     "includePlatforms": ["Editor"],
     "excludePlatforms": [],
     "allowUnsafeCode": false,

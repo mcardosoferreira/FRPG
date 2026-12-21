@@ -1,47 +1,320 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using Game.Core;
+using Game.Presentation;
 using Game.Unity;
 using UnityEngine;
 using UnityEngine.UIElements;
 
 namespace Game.UI
 {
-    // Ponto de entrada do jogo na cena Main. Por enquanto só carrega os dados e mostra o título;
-    // as próximas tasks colocam aqui a troca de telas, o save e os avisos.
+    // Ponto de entrada do jogo na cena Main. Carrega os dados, guarda a sessão, troca de tela
+    // (com uma pilha para o Esc/Voltar), salva depois de cada mudança e mostra avisos.
+    // Nunca fecha o jogo por causa de um erro: o erro vira um aviso na tela.
     [RequireComponent(typeof(UIDocument))]
     public class GameApp : MonoBehaviour
     {
-        // Dados e ritmo carregados na abertura; ficam nulos se o carregamento falhar.
+        // Liga cada tela ao seu UXML. Preenchido pelo ProjectSetupCli (não editar à mão):
+        // ele procura Assets/Game/UI/Screens/<ScreenId>.uxml.
+        [Serializable]
+        public class ScreenUxml
+        {
+            public ScreenId Id;
+            public VisualTreeAsset Uxml;
+        }
+
+        [SerializeField] List<ScreenUxml> screens = new List<ScreenUxml>();
+
+        // Só para testes: troca a pasta do save (no jogo é Application.persistentDataPath).
+        // É estático para o teste poder definir antes de carregar a cena; o teste volta para null no fim.
+        internal static string SaveDirectoryOverride;
+
+        public GameSession Session { get; private set; }
         public GameData Data { get; private set; }
-        public UiSettings Settings { get; private set; }
+        public UiSettings Ui { get; private set; }
+
+        // Mensagem do save que não abriu (null se abriu ou se não há save). A tela inicial mostra.
+        public string LoadError { get; private set; }
+
+        // Tela que está na frente e o elemento raiz da interface (os testes consultam os dois).
+        public ScreenId Current => stack.Count > 0 ? stack[stack.Count - 1].Id : ScreenId.Inicio;
+        public VisualElement Root { get; private set; }
+
+        struct Entry
+        {
+            public ScreenId Id;
+            public object Arg;
+        }
+
+        // Caminho de volta: a última entrada é a tela atual.
+        readonly List<Entry> stack = new List<Entry>();
+        // Telas já montadas (cada uma é montada uma vez e reaproveitada).
+        readonly Dictionary<ScreenId, (IScreen screen, VisualElement element)> built =
+            new Dictionary<ScreenId, (IScreen, VisualElement)>();
+
+        SaveStore store;
+        VisualElement screenHost, toastHost, confirmation;
 
         // O UIDocument monta o rootVisualElement no OnEnable dele, que roda antes deste.
         void OnEnable()
         {
-            var root = GetComponent<UIDocument>().rootVisualElement;
-            root.Clear();
+            Root = GetComponent<UIDocument>().rootVisualElement;
+            Root.Clear();
+            stack.Clear();
+            built.Clear();
 
             var app = new VisualElement();
             app.AddToClassList("app");
-            root.Add(app);
+            Root.Add(app);
 
             try
             {
                 Data = GameDataProvider.Load();
-                Settings = UiSettings.Load();
-                var titulo = new Label("Futebol RPG");
-                titulo.AddToClassList("titulo");
-                titulo.AddToClassList("fonte-placar");
-                app.Add(titulo);
+                Ui = UiSettings.Load();
             }
             catch (Exception e)
             {
-                // Nunca fechar o jogo: a mensagem (em pt-BR, citando o arquivo) vai para a tela.
+                // Sem dados não há jogo: a mensagem (em pt-BR, citando o arquivo) vai para a tela.
                 Debug.LogError("Falha ao carregar os dados do jogo: " + e);
                 var erro = new Label(e.Message);
                 erro.AddToClassList("erro");
                 app.Add(erro);
+                return;
             }
+
+            screenHost = new VisualElement();
+            screenHost.AddToClassList("tela-host");
+            app.Add(screenHost);
+            toastHost = new VisualElement();
+            toastHost.AddToClassList("avisos");
+            app.Add(toastHost);
+
+            store = new SaveStore(SaveDirectoryOverride ?? Application.persistentDataPath);
+            LoadSave();
+            Show(ScreenId.Inicio);
+        }
+
+        // Abre o save, se houver. Save ruim não é erro fatal: vira LoadError para a tela inicial.
+        void LoadSave()
+        {
+            Session = null;
+            LoadError = null;
+            if (!store.HasSave) return;
+            var result = store.TryLoad(Data);
+            Session = result.Session;
+            LoadError = result.Error;
+        }
+
+        // Esc volta à tela anterior; com a confirmação aberta, Esc é "Cancelar".
+        void Update()
+        {
+            if (!Input.GetKeyDown(KeyCode.Escape)) return;
+            if (confirmation != null) CloseConfirmation();
+            else Back();
+        }
+
+        // ---- Navegação ----
+
+        // Abre uma tela. Telas raiz (início, semana, fim) zeram o caminho de volta.
+        public void Show(ScreenId id, object arg = null)
+        {
+            if (!TryGetScreen(id, out var screen, out var element))
+            {
+                Toast("Esta tela chega numa próxima versão.");
+                return;
+            }
+            if (AppFlow.IsRoot(id)) stack.Clear();
+            stack.Add(new Entry { Id = id, Arg = arg });
+            Display(screen, element, arg);
+        }
+
+        // Volta uma tela. Numa tela raiz (como o hub) não faz nada.
+        public void Back()
+        {
+            if (stack.Count <= 1) return;
+            stack.RemoveAt(stack.Count - 1);
+            var top = stack[stack.Count - 1];
+            if (TryGetScreen(top.Id, out var screen, out var element)) Display(screen, element, top.Arg);
+        }
+
+        void Display(IScreen screen, VisualElement element, object arg)
+        {
+            screenHost.Clear();
+            screenHost.Add(element);
+            RefreshScreen(screen, arg);
+        }
+
+        // Refresh também pode lançar (ex.: um view model com um caso não previsto): vira aviso.
+        void RefreshScreen(IScreen screen, object arg)
+        {
+            try
+            {
+                screen.Refresh(this, arg);
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning("Falha ao atualizar a tela " + screen.Id + ": " + e);
+                Toast(e.Message, true);
+            }
+        }
+
+        bool TryGetScreen(ScreenId id, out IScreen screen, out VisualElement element)
+        {
+            if (built.TryGetValue(id, out var pair))
+            {
+                screen = pair.screen;
+                element = pair.element;
+                return true;
+            }
+            screen = CreateScreen(id);
+            element = null;
+            var uxml = screens.FirstOrDefault(s => s.Id == id)?.Uxml;
+            if (screen == null || uxml == null) return false;
+
+            element = screen.Build(uxml);
+            element.style.flexGrow = 1;
+            built[id] = (screen, element);
+            return true;
+        }
+
+        // As telas que já existem. As outras entram nas próximas tasks.
+        static IScreen CreateScreen(ScreenId id)
+        {
+            switch (id)
+            {
+                case ScreenId.Inicio: return new InicioScreen();
+                case ScreenId.Semana: return new SemanaScreen();
+                case ScreenId.Elenco: return new ElencoScreen();
+                case ScreenId.Jogador: return new JogadorScreen();
+                case ScreenId.Tabela: return new TabelaScreen();
+                default: return null;
+            }
+        }
+
+        // ---- Temporada ----
+
+        // Começa uma temporada nova, salva e abre o hub. Um save ruim é guardado à parte antes.
+        public void NewSeason()
+        {
+            try
+            {
+                if (LoadError != null) store.SetAsideBroken();
+                // A semente vem do relógio aqui, na camada Unity; o Core só recebe o número.
+                ulong seed = (ulong)DateTime.UtcNow.Ticks;
+                Session = GameSession.NewSeason(Data, seed);
+                LoadError = null;
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning("Falha ao criar a temporada: " + e);
+                Toast("Não foi possível começar a temporada: " + e.Message, true);
+                return;
+            }
+            SaveNow();
+            Show(ScreenId.Semana);
+        }
+
+        // Volta para a temporada salva, na tela certa para o momento dela.
+        public void Continue()
+        {
+            if (Session == null) return;
+            var target = AppFlow.OnOpen(Session);
+            // O fim de temporada ainda não tem tela (Task 9): até lá, o hub mostra que acabou.
+            if (!TryGetScreen(target, out _, out _)) target = ScreenId.Semana;
+            Show(target);
+        }
+
+        // Roda uma mudança na sessão. Se der erro, mostra o aviso e o jogo continua.
+        // Depois salva (fora da partida) e atualiza a tela atual.
+        public void Act(Action change)
+        {
+            try
+            {
+                change();
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning("Ação recusada: " + e);
+                Toast(e.Message, true);
+            }
+            SaveNow();
+            RefreshCurrent();
+        }
+
+        // Salva fora da partida (o Core recusa salvar durante a partida). Também salva no fim da
+        // temporada, para o "Continuar" abrir o fim de temporada. Falha ao gravar vira aviso.
+        void SaveNow()
+        {
+            if (Session == null || Session.State.Phase == WeekPhase.Partida) return;
+            try
+            {
+                store.Write(Session.Save());
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning("Falha ao salvar: " + e);
+                Toast("Não foi possível salvar: " + e.Message, true);
+            }
+        }
+
+        void RefreshCurrent()
+        {
+            if (stack.Count == 0) return;
+            var top = stack[stack.Count - 1];
+            if (built.TryGetValue(top.Id, out var pair)) RefreshScreen(pair.screen, top.Arg);
+        }
+
+        // ---- Avisos e confirmação ----
+
+        // Mostra um aviso no canto da tela por UiSettings.ToastSeconds. Erros em cor de tensão.
+        public void Toast(string message, bool isError = false)
+        {
+            if (toastHost == null) return;
+            var label = new Label(message);
+            label.AddToClassList("aviso");
+            if (isError) label.AddToClassList("aviso--erro");
+            toastHost.Add(label);
+            label.schedule.Execute(() => label.RemoveFromHierarchy()).ExecuteLater((long)(Ui.ToastSeconds * 1000));
+        }
+
+        // Janela simples com "Confirmar" e "Cancelar". Confirmar fecha a janela e roda onConfirm.
+        public void Confirm(string message, Action onConfirm)
+        {
+            CloseConfirmation();
+            confirmation = new VisualElement();
+            confirmation.AddToClassList("modal-fundo");
+
+            var box = new VisualElement();
+            box.AddToClassList("painel");
+            box.AddToClassList("modal");
+            box.Add(Game.UI.UiKit.NewLabel(message, "texto"));
+
+            var buttons = new VisualElement();
+            buttons.AddToClassList("linha-botoes");
+            var confirm = new Button { name = "confirmar", text = "Confirmar" };
+            confirm.AddToClassList("botao");
+            confirm.AddToClassList("botao--primario");
+            var cancel = new Button { name = "cancelar", text = "Cancelar" };
+            cancel.AddToClassList("botao");
+            Game.UI.UiKit.OnClick(confirm, () =>
+            {
+                CloseConfirmation();
+                onConfirm();
+            });
+            Game.UI.UiKit.OnClick(cancel, CloseConfirmation);
+            buttons.Add(confirm);
+            buttons.Add(cancel);
+            box.Add(buttons);
+
+            confirmation.Add(box);
+            Root.Q(className: "app").Add(confirmation);
+        }
+
+        void CloseConfirmation()
+        {
+            confirmation?.RemoveFromHierarchy();
+            confirmation = null;
         }
     }
 }

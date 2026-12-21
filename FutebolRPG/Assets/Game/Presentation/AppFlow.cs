@@ -18,5 +18,9 @@ namespace Game.Presentation
         // Depois do pós-jogo: se foi a última rodada, o fim da temporada; senão, a próxima semana.
         public static ScreenId AfterPostMatch(GameSession g)
             => g.IsSeasonOver ? ScreenId.FimDeTemporada : ScreenId.Semana;
+
+        // Telas "raiz": abrir uma delas zera o caminho de volta, e o Esc nelas não faz nada.
+        public static bool IsRoot(ScreenId id)
+            => id == ScreenId.Inicio || id == ScreenId.Semana || id == ScreenId.FimDeTemporada;
     }
 }

@@ -1,5 +1,8 @@
 using System;
+using System.Collections.Generic;
+using System.IO;
 using System.Linq;
+using Game.Presentation;
 using Game.UI;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -17,6 +20,7 @@ namespace FutebolRPG.EditorTools
     {
         const string ThemePath = "Assets/Game/UI/Theme/DefaultRuntimeTheme.tss";
         const string PanelSettingsPath = "Assets/Game/UI/Theme/PanelSettings.asset";
+        const string ScreensFolder = "Assets/Game/UI/Screens";
         const string ScenesFolder = "Assets/Scenes";
         const string ScenePath = ScenesFolder + "/Main.unity";
         const string AppObjectName = "App";
@@ -91,13 +95,43 @@ namespace FutebolRPG.EditorTools
             var document = app.GetComponent<UIDocument>();
             if (document == null) document = app.AddComponent<UIDocument>();
             document.panelSettings = panel;
-            if (app.GetComponent<GameApp>() == null) app.AddComponent<GameApp>();
+            var gameApp = app.GetComponent<GameApp>();
+            if (gameApp == null) gameApp = app.AddComponent<GameApp>();
+            AssignScreens(gameApp);
             EditorSceneManager.MarkSceneDirty(scene);
 
             if (!EditorSceneManager.SaveScene(scene, ScenePath))
                 throw new InvalidOperationException("Não foi possível salvar " + ScenePath);
             if (document.panelSettings == null)
                 throw new InvalidOperationException("A cena foi salva sem o PanelSettings no UIDocument.");
+        }
+
+        // Liga cada Screens/<ScreenId>.uxml à lista "screens" do GameApp (o nome do arquivo é o ScreenId).
+        // Uma tela nova só precisa do UXML nessa pasta e de rodar este comando de novo.
+        static void AssignScreens(GameApp gameApp)
+        {
+            var found = new List<(ScreenId id, VisualTreeAsset uxml)>();
+            foreach (var guid in AssetDatabase.FindAssets("t:VisualTreeAsset", new[] { ScreensFolder }))
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guid);
+                if (!Enum.TryParse(Path.GetFileNameWithoutExtension(path), out ScreenId id))
+                    throw new InvalidOperationException("UXML com nome que não é uma tela (ScreenId): " + path);
+                found.Add((id, AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(path)));
+            }
+            if (found.Count == 0) throw new InvalidOperationException("Nenhum UXML em " + ScreensFolder);
+            found.Sort((a, b) => a.id.CompareTo(b.id));
+
+            var so = new SerializedObject(gameApp);
+            var list = so.FindProperty("screens");
+            list.arraySize = found.Count;
+            for (int i = 0; i < found.Count; i++)
+            {
+                var item = list.GetArrayElementAtIndex(i);
+                item.FindPropertyRelative("Id").intValue = (int)found[i].id;
+                item.FindPropertyRelative("Uxml").objectReferenceValue = found[i].uxml;
+            }
+            so.ApplyModifiedPropertiesWithoutUndo();
+            Debug.Log("Telas ligadas ao GameApp: " + string.Join(", ", found.Select(f => f.id)));
         }
 
         static GameObject FindOrCreateRoot(Scene scene, string name)

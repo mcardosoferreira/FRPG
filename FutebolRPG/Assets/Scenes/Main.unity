@@ -149,6 +149,17 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 17628d9e5840b984d8911d58b455e437, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.UI::Game.UI.GameApp
+  screens:
+  - Id: 0
+    Uxml: {fileID: 9197481963319205126, guid: ea890ae08904ff944be2e2d581344fde, type: 3}
+  - Id: 1
+    Uxml: {fileID: 9197481963319205126, guid: f0e6d6cfcbfe2f24193f0f7e46d6d199, type: 3}
+  - Id: 2
+    Uxml: {fileID: 9197481963319205126, guid: 40bf1475e57b4cf46b319261589702c2, type: 3}
+  - Id: 3
+    Uxml: {fileID: 9197481963319205126, guid: 4bf52a1ce7e7e8745abddd69ab0996fc, type: 3}
+  - Id: 9
+    Uxml: {fileID: 9197481963319205126, guid: 308af768c2b47cb448ce3febb422cdc6, type: 3}
 --- !u!114 &844606339
 MonoBehaviour:
   m_ObjectHideFlags: 0
