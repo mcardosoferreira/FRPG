@@ -235,6 +235,9 @@ namespace Game.UI
                 case ScreenId.Elenco: return new ElencoScreen();
                 case ScreenId.Jogador: return new JogadorScreen();
                 case ScreenId.Tabela: return new TabelaScreen();
+                case ScreenId.Evento: return new EventoScreen();
+                case ScreenId.Treino: return new TreinoScreen();
+                case ScreenId.Tecnico: return new TecnicoScreen();
                 default: return null;
             }
         }
@@ -330,13 +333,15 @@ namespace Game.UI
 
         // ---- Avisos e confirmação ----
 
-        // Mostra um aviso no canto da tela por UiSettings.ToastSeconds. Erros em cor de tensão.
-        public void Toast(string message, bool isError = false)
+        // Mostra um aviso no canto da tela por UiSettings.ToastSeconds.
+        // Erros em cor de tensão; subida de nível (isLevelUp) em âmbar.
+        public void Toast(string message, bool isError = false, bool isLevelUp = false)
         {
             if (toastHost == null || Ui == null) return;
             var label = new Label(message);
             label.AddToClassList("aviso");
             if (isError) label.AddToClassList("aviso--erro");
+            if (isLevelUp) label.AddToClassList("aviso--traco");
             toastHost.Add(label);
             label.schedule.Execute(() => label.RemoveFromHierarchy()).ExecuteLater((long)(Ui.ToastSeconds * 1000));
         }

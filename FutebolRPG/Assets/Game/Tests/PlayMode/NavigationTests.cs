@@ -177,5 +177,87 @@ namespace Game.PlayMode.Tests
             Assert.IsTrue(avisos.Any(t => t.StartsWith("Não foi possível salvar")), "aviso de falha: " + string.Join(" | ", avisos));
             CollectionAssert.IsEmpty(excecoes);
         }
+
+        // Caminho da semana: resolve os eventos, treina, compra uma habilidade e confere o hub.
+        [UnityTest] public IEnumerator Semana_ResolveEventos_Treina_CompraHabilidade_HubLiberaPartida()
+        {
+            yield return AbrirJogo();
+            var app = App;
+            app.NewSeason();
+            yield return null;
+            var g = app.Session;
+
+            // Garante 2 eventos pendentes (o sorteio da semana depende da semente, que vem do relógio).
+            g.State.PendingEvents.Clear();
+            g.State.PendingEvents.Add(new Game.Core.ActiveEvent { EventId = "proposta_outro_clube" });
+            g.State.PendingEvents.Add(new Game.Core.ActiveEvent { EventId = "visita_patrocinador" });
+            app.Show(ScreenId.Semana);
+            yield return null;
+            Assert.AreEqual("Eventos (2)", app.Root.Q<Button>("eventos").text);
+            Assert.IsFalse(WeekHubViewModel.From(g).CanPlay);
+            Assert.AreEqual("Resolva os eventos da semana.", app.Root.Q<Label>("motivo-bloqueio").text);
+
+            // Primeiro evento: o texto aparece, as consequências não.
+            Clicar(app.Root.Q<Button>("eventos"));
+            yield return null;
+            Assert.AreEqual(ScreenId.Evento, app.Current);
+            Assert.AreEqual("Proposta de outro clube", app.Root.Q<Label>("titulo").text);
+            Assert.IsNotNull(app.Root.Q<Button>("escolha-2"));
+            Clicar(app.Root.Q<Button>("escolha-0"));
+            yield return null;
+            Assert.AreEqual(1, g.State.PendingEvents.Count);
+            var linhas = app.Root.Q("linhas-resultado").Query<Label>().ToList().Select(l => l.text).ToList();
+            CollectionAssert.AreEqual(new[] { "Moral do elenco +4" }, linhas);
+
+            // Continuar vai para o segundo; depois do segundo, volta ao hub.
+            Clicar(app.Root.Q<Button>("continuar"));
+            yield return null;
+            Assert.AreEqual("Visita do patrocinador", app.Root.Q<Label>("titulo").text);
+            Clicar(app.Root.Q<Button>("escolha-1"));
+            yield return null;
+            Clicar(app.Root.Q<Button>("continuar"));
+            yield return null;
+            Assert.AreEqual(ScreenId.Semana, app.Current);
+            Assert.AreEqual(0, g.State.PendingEvents.Count);
+            Assert.AreEqual(g.Save(), File.ReadAllText(SavePath), "resolver evento salva");
+
+            // Treino: automático enche as vagas; confirmar aplica e salva.
+            Clicar(app.Root.Q<Button>("treino"));
+            yield return null;
+            Assert.AreEqual(ScreenId.Treino, app.Current);
+            Clicar(app.Root.Q<Button>("automatico"));
+            yield return null;
+            int vagas = new TrainingViewModel(g).Slots;
+            Assert.AreEqual($"{vagas}/{vagas} vagas", app.Root.Q<Label>("vagas").text);
+            Clicar(app.Root.Q<Button>("confirmar"));
+            yield return null;
+            Assert.IsTrue(g.State.TrainingDoneThisWeek);
+            Assert.IsFalse(app.Root.Q<Button>("confirmar").enabledSelf);
+            Assert.AreEqual("O treino desta semana já foi feito.", app.Root.Q<Label>("motivo").text);
+            Assert.AreEqual(g.Save(), File.ReadAllText(SavePath), "treinar salva");
+            app.Back();
+            yield return null;
+            Assert.AreEqual("Treino (feito)", app.Root.Q<Button>("treino").text);
+
+            // Técnico: com 1 ponto dá para comprar a primeira habilidade de um ramo.
+            g.State.Coach.SkillPoints = 1;
+            Clicar(app.Root.Q<Button>("tecnico"));
+            yield return null;
+            Assert.AreEqual(ScreenId.Tecnico, app.Current);
+            Assert.IsFalse(app.Root.Q<Button>("habilidade-mot-vestiario-unido").enabledSelf, "falta o pré-requisito");
+            Clicar(app.Root.Q<Button>("habilidade-mot-voz-de-comando"));
+            yield return null;
+            CollectionAssert.Contains(g.State.Coach.UnlockedSkillIds, "mot-voz-de-comando");
+            Assert.AreEqual(0, g.State.Coach.SkillPoints);
+            Assert.IsNull(app.Root.Q<Button>("habilidade-mot-voz-de-comando"), "comprada não tem mais botão");
+            app.Back();
+            yield return null;
+
+            // Hub: com os eventos resolvidos a partida está liberada (o botão só liga na Task 8).
+            var hub = WeekHubViewModel.From(g);
+            Assert.IsTrue(hub.CanPlay);
+            Assert.AreEqual("", app.Root.Q<Label>("motivo-bloqueio").text);
+            CollectionAssert.IsEmpty(excecoes);
+        }
     }
 }

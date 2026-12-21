@@ -58,5 +58,29 @@ namespace Game.App.Tests
             Tem<ListView>(r, "lista-tabela");
             Tem<Button>(r, "voltar");
         }
+
+        [Test] public void Evento_TemEventoResultadoEContinuar()
+        {
+            var r = Abrir("Evento");
+            Tem<Label>(r, "titulo", "texto", "jogador", "restantes", "motivo-vazio");
+            Tem<VisualElement>(r, "painel-evento", "escolhas", "painel-resultado", "linhas-resultado");
+            Tem<Button>(r, "continuar", "voltar");
+        }
+
+        [Test] public void Treino_TemListaVagasEBotoes()
+        {
+            var r = Abrir("Treino");
+            Tem<ScrollView>(r, "lista-treino");
+            Tem<Label>(r, "vagas", "motivo");
+            Tem<Button>(r, "automatico", "confirmar", "voltar");
+        }
+
+        [Test] public void Tecnico_TemAtributosPontosEOsDoisRamos()
+        {
+            var r = Abrir("Tecnico");
+            Tem<Label>(r, "atributos", "extras", "pontos");
+            Tem<VisualElement>(r, "ramo-Motivador", "ramo-Estrategista");
+            Tem<Button>(r, "voltar");
+        }
     }
 }

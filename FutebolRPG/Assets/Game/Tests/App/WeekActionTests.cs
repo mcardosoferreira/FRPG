@@ -1,0 +1,286 @@
+using System.Collections.Generic;
+using System.Linq;
+using System.Text.RegularExpressions;
+using Game.Core;
+using Game.Presentation;
+using Game.Unity;
+using NUnit.Framework;
+
+namespace Game.App.Tests
+{
+    // Telas de ação da semana: eventos, treino e técnico (só a parte de regra, sem UI Toolkit).
+    public class WeekActionTests
+    {
+        static GameData Dados => GameDataProvider.Load();
+        static GameSession Nova(ulong seed) => GameSession.NewSeason(Dados, seed);
+
+        // Com a semente 7 o NewSeason sorteia eventos na semana 1 (ver ReadViewModelTests).
+        const ulong SementeComEvento = 7;
+
+        // ---- Treino ----
+
+        [Test] public void Treino_NaoPassaDasVagas_ComMotivo()
+        {
+            var g = Nova(1);
+            var vm = new TrainingViewModel(g);
+            var elenco = g.UserTeam.Squad;
+            Assert.AreEqual(CoachService.TrainingSlotsFor(g.State.Coach, g.Data), vm.Slots);
+
+            for (int i = 0; i < vm.Slots; i++)
+            {
+                Assert.IsTrue(vm.CanAssign(elenco[i].Id, out var motivo), "vaga livre: " + motivo);
+                vm.Assign(elenco[i].Id, PlayerSheetViewModel.AttrsOf(elenco[i].Position).First());
+            }
+            Assert.AreEqual(vm.Slots, vm.Assignments.Count);
+
+            var extra = elenco[vm.Slots].Id;
+            Assert.AreEqual("Todas as vagas estão ocupadas.", vm.Note);
+            Assert.IsFalse(vm.CanAssign(extra, out var cheio));
+            Assert.AreEqual("Todas as vagas estão ocupadas.", cheio);
+            vm.Assign(extra, PlayerSheetViewModel.AttrsOf(elenco[vm.Slots].Position).First());
+            Assert.AreEqual(vm.Slots, vm.Assignments.Count, "Assign recusado não muda o rascunho");
+
+            // Quem já está no treino pode trocar de foco mesmo com tudo cheio.
+            var primeiro = elenco[0];
+            Assert.IsTrue(vm.CanAssign(primeiro.Id, out _));
+            var outro = PlayerSheetViewModel.AttrsOf(primeiro.Position).Last();
+            vm.Assign(primeiro.Id, outro);
+            Assert.AreEqual(outro, vm.Assignments[primeiro.Id]);
+
+            // Tirar libera a vaga.
+            vm.Remove(primeiro.Id);
+            Assert.IsTrue(vm.CanAssign(extra, out _));
+            Assert.AreEqual($"{vm.Slots - 1}/{vm.Slots} vagas", ScreenTexts.TrainingSlots(vm));
+        }
+
+        [Test] public void Treino_AtributoForaDaPosicao_Ignorado()
+        {
+            var g = Nova(1);
+            var goleiro = g.UserTeam.Squad.First(p => p.Position == Position.GOL);
+            var vm = new TrainingViewModel(g);
+            vm.Assign(goleiro.Id, Attr.Finalizacao); // goleiro não treina finalização
+            Assert.IsEmpty(vm.Assignments);
+            vm.Assign(goleiro.Id, Attr.Reflexo);
+            Assert.AreEqual(Attr.Reflexo, vm.Assignments[goleiro.Id]);
+        }
+
+        [Test] public void Treino_Automatico_PreencheAteAsVagas_SoComAtributosDaPosicao()
+        {
+            var g = Nova(1);
+            var vm = new TrainingViewModel(g);
+            vm.Auto();
+            Assert.AreEqual(vm.Slots, vm.Assignments.Count);
+            foreach (var par in vm.Assignments)
+            {
+                var jogador = g.UserTeam.Find(par.Key);
+                Assert.IsNotNull(jogador);
+                CollectionAssert.Contains(PlayerSheetViewModel.AttrsOf(jogador.Position).ToList(), par.Value);
+            }
+            // O plano que a tela confirma é o mesmo do rascunho.
+            CollectionAssert.AreEquivalent(vm.Assignments, vm.ToPlan().Assignments);
+        }
+
+        [Test] public void Treino_Confirmar_AplicaNoCore_ESubidasDeNivelVoltam()
+        {
+            var g = Nova(1);
+            var vm = new TrainingViewModel(g);
+            vm.Auto();
+            Assert.IsTrue(vm.CanConfirm);
+            g.SetTraining(vm.ToPlan());
+            var ups = g.ApplyTraining();
+            Assert.IsNotNull(ups);
+            Assert.IsTrue(g.State.TrainingDoneThisWeek);
+        }
+
+        [Test] public void Treino_DepoisDeAplicado_NaoAceitaMais()
+        {
+            var g = Nova(1);
+            var antes = new TrainingViewModel(g);
+            antes.Auto();
+            g.SetTraining(antes.ToPlan());
+            g.ApplyTraining();
+
+            var vm = new TrainingViewModel(g);
+            Assert.IsTrue(vm.Done);
+            Assert.IsFalse(vm.CanAssign(g.UserTeam.Squad[0].Id, out var motivo));
+            Assert.AreEqual("O treino desta semana já foi feito.", motivo);
+            vm.Assign(g.UserTeam.Squad[0].Id, PlayerSheetViewModel.AttrsOf(g.UserTeam.Squad[0].Position).First());
+            vm.Auto();
+            Assert.IsEmpty(vm.Assignments, "nada muda no rascunho depois do treino");
+            Assert.IsFalse(vm.CanConfirm);
+            Assert.AreEqual("O treino desta semana já foi feito.", vm.ConfirmBlockedReason);
+        }
+
+        // ---- Eventos ----
+
+        [Test] public void Evento_MostraTituloTextoEEscolhas_SemConsequencias()
+        {
+            var g = Nova(SementeComEvento);
+            var vm = EventViewModel.From(g, 0);
+            var def = g.Data.Events.First(e => e.Id == g.State.PendingEvents[0].EventId);
+            Assert.AreEqual(def.Title, vm.Title);
+            Assert.AreEqual(def.Text, vm.Text);
+            CollectionAssert.AreEqual(def.Choices.Select(c => c.Text).ToList(), vm.Choices);
+            Assert.IsNull(EventViewModel.From(g, 99), "índice fora da lista não lança");
+        }
+
+        [Test] public void Evento_ResumoDaEscolha_UmItemPorEfeito_EmPortugues()
+        {
+            var data = Dados;
+            // Sinal sempre "+" ou "−" (U+2212), nunca o hífen do teclado; número no fim.
+            var formato = new Regex("^.+ [+−][0-9]+$");
+            foreach (var e in data.Events)
+                for (int c = 0; c < e.Choices.Count; c++)
+                {
+                    var linhas = EventViewModel.DescribeOutcome(e, c, data);
+                    Assert.AreEqual(e.Choices[c].Effects.Count, linhas.Count, e.Id + " escolha " + c);
+                    foreach (var l in linhas)
+                    {
+                        StringAssert.DoesNotContain("-", l, e.Id);
+                        Assert.IsTrue(formato.IsMatch(l), e.Id + ": " + l);
+                    }
+                }
+        }
+
+        [Test] public void Evento_ResumoDaEscolha_FormatoExatoDeCadaTipo()
+        {
+            var data = Dados;
+            EventDef Def(string id) => data.Events.First(e => e.Id == id);
+
+            // Team+Morale, Coach+SkillPoints, Team+Morale negativo
+            CollectionAssert.AreEqual(new[] { "Pontos de habilidade +2", "Moral do elenco −3" },
+                EventViewModel.DescribeOutcome(Def("proposta_outro_clube"), 1, data));
+            CollectionAssert.AreEqual(new[] { "Moral do elenco +4" },
+                EventViewModel.DescribeOutcome(Def("proposta_outro_clube"), 0, data));
+            // Team+Attribute
+            CollectionAssert.AreEqual(new[] { "Moral do elenco +3", "Mentalidade do elenco +1" },
+                EventViewModel.DescribeOutcome(Def("elenco_desanimado"), 1, data));
+            CollectionAssert.AreEqual(new[] { "Moral do elenco +6", "Mentalidade do elenco −1" },
+                EventViewModel.DescribeOutcome(Def("crise_torcida"), 2, data));
+            // Team+Xp
+            CollectionAssert.AreEqual(new[] { "XP do elenco +30", "Moral do elenco −3" },
+                EventViewModel.DescribeOutcome(Def("embalo_vitorias"), 2, data));
+            // SubjectPlayer: com nome e sem nome
+            CollectionAssert.AreEqual(new[] { "Moral de Caio −3", "XP de Caio +40" },
+                EventViewModel.DescribeOutcome(Def("jovem_pede_chance"), 1, data, "Caio"));
+            CollectionAssert.AreEqual(new[] { "Mentalidade de Caio +1", "Moral de Caio −2" },
+                EventViewModel.DescribeOutcome(Def("jovem_pede_chance"), 2, data, "Caio"));
+            CollectionAssert.AreEqual(new[] { "Moral do jogador −3", "XP do jogador +40" },
+                EventViewModel.DescribeOutcome(Def("jovem_pede_chance"), 1, data));
+        }
+
+        [Test] public void Evento_ResolverTodos_LiberaAPartidaNoHub()
+        {
+            var g = Nova(SementeComEvento);
+            Assert.IsFalse(WeekHubViewModel.From(g).CanPlay);
+            int guarda = 0;
+            while (g.State.PendingEvents.Count > 0 && guarda++ < 20)
+            {
+                var vm = EventViewModel.From(g, 0);
+                Assert.IsNotNull(vm);
+                Assert.IsNotEmpty(vm.Choices);
+                var resumo = vm.OutcomeOf(0);
+                Assert.IsNotEmpty(resumo);
+                g.ResolveEvent(0, 0);
+            }
+            Assert.IsTrue(WeekHubViewModel.From(g).CanPlay);
+        }
+
+        [Test] public void Evento_NomeDoJogadorDoEvento_VemDaSessao()
+        {
+            var g = Nova(1);
+            var alvo = g.UserTeam.Squad[3];
+            g.State.PendingEvents.Add(new ActiveEvent { EventId = "jovem_pede_chance", SubjectPlayerId = alvo.Id });
+            var vm = EventViewModel.From(g, g.State.PendingEvents.Count - 1);
+            Assert.AreEqual(alvo.Name, vm.SubjectName);
+            Assert.AreEqual("Moral de " + alvo.Name + " +8", vm.OutcomeOf(0)[0]);
+        }
+
+        [Test] public void SubidasDeNivel_ViramTextoComONomeDoJogador()
+        {
+            var g = Nova(1);
+            var p = g.UserTeam.Squad[0];
+            var ups = new List<LevelUp>
+            {
+                new LevelUp { PlayerId = p.Id, NewLevel = 4 },
+                new LevelUp { PlayerId = p.Id, NewLevel = 5, TraitOffer = new List<string> { "x" } },
+            };
+            Assert.AreEqual("", ScreenTexts.LevelUps(g, new List<LevelUp>()));
+            Assert.AreEqual(p.Name + " subiu para o nível 4\n" + p.Name + " subiu para o nível 5 · nova oferta de traço",
+                ScreenTexts.LevelUps(g, ups));
+        }
+
+        // ---- Técnico ----
+
+        [Test] public void Tecnico_MostraAtributosEPontos_ComOsDoisRamos()
+        {
+            var g = Nova(1);
+            g.State.Coach.SkillPoints = 3;
+            var vm = CoachViewModel.From(g);
+            Assert.AreEqual(g.State.Coach.Tatica, vm.Tatica);
+            Assert.AreEqual(g.State.Coach.Carisma, vm.Carisma);
+            Assert.AreEqual(g.State.Coach.LeituraDeJogo, vm.LeituraDeJogo);
+            Assert.AreEqual(3, vm.SkillPoints);
+            Assert.AreEqual(CoachService.ActionPointsFor(g.State.Coach, g.Data), vm.ActionPointsPerMatch);
+            Assert.AreEqual(CoachService.TrainingSlotsFor(g.State.Coach, g.Data), vm.TrainingSlots);
+            CollectionAssert.AreEqual(new[] { "Motivador", "Estrategista" }, vm.Branches.Select(b => b.Name).ToList());
+            Assert.AreEqual(g.Data.Skills.Count, vm.Branches.Sum(b => b.Nodes.Count));
+        }
+
+        [Test] public void Tecnico_NosVemDepoisDoPreRequisito()
+        {
+            var vm = CoachViewModel.From(Nova(1));
+            foreach (var ramo in vm.Branches)
+            {
+                var vistos = new HashSet<string>();
+                foreach (var no in ramo.Nodes)
+                {
+                    var def = Dados.Skills[no.Id];
+                    if (!string.IsNullOrEmpty(def.RequiresId))
+                        Assert.IsTrue(vistos.Contains(def.RequiresId), no.Id + " antes do pré-requisito");
+                    vistos.Add(no.Id);
+                }
+            }
+        }
+
+        [Test] public void Tecnico_NoComPreRequisitoFaltando_BloqueadoComMotivoDoTexts()
+        {
+            var g = Nova(1);
+            g.State.Coach.SkillPoints = 10;
+            var vm = CoachViewModel.From(g);
+            var no = vm.Branches.SelectMany(b => b.Nodes).First(n => Dados.Skills[n.Id].RequiresId != null);
+            Assert.IsFalse(no.CanUnlock);
+            Assert.AreEqual(Texts.Unlock(UnlockResult.MissingRequirement), no.BlockedReason);
+        }
+
+        [Test] public void Tecnico_CanUnlockBateComOResultadoDoCore()
+        {
+            var data = Dados;
+            // Vários estados: sem pontos, poucos, muitos, e com a primeira habilidade de cada ramo já comprada.
+            foreach (int pontos in new[] { 0, 1, 2, 10 })
+                foreach (bool comprouRaizes in new[] { false, true })
+                {
+                    var g = GameSession.NewSeason(data, 1);
+                    g.State.Coach.SkillPoints = 20;
+                    if (comprouRaizes)
+                        foreach (var raiz in data.Skills.Values.Where(s => string.IsNullOrEmpty(s.RequiresId)))
+                            g.UnlockSkill(raiz.Id);
+                    g.State.Coach.SkillPoints = pontos;
+
+                    var vm = CoachViewModel.From(g);
+                    foreach (var no in vm.Branches.SelectMany(b => b.Nodes))
+                    {
+                        // A cópia é do save: o Core compra nela, o estado de g não muda.
+                        var copia = GameSession.Load(data, g.Save());
+                        var resultado = copia.UnlockSkill(no.Id);
+                        string contexto = $"{no.Id} com {pontos} pontos (raízes: {comprouRaizes})";
+                        Assert.AreEqual(resultado == UnlockResult.Ok, no.CanUnlock, contexto);
+                        Assert.AreEqual(resultado == UnlockResult.Ok, no.BlockedReason == null, contexto);
+                        if (resultado != UnlockResult.Ok)
+                            Assert.AreEqual(Texts.Unlock(resultado), no.BlockedReason, contexto);
+                        Assert.AreEqual(resultado == UnlockResult.AlreadyUnlocked, no.Unlocked, contexto);
+                    }
+                }
+        }
+    }
+}

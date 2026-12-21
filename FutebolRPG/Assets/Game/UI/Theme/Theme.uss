@@ -316,3 +316,106 @@
     max-width: 800px;
     background-color: var(--lousa);
 }
+
+/* ---------- Semana: eventos, treino e técnico (Task 5) ---------- */
+
+/* Aviso de conquista: subida de nível em âmbar (texto escuro para ler bem sobre o âmbar). */
+.aviso--traco {
+    background-color: var(--traco);
+    color: var(--lousa);
+}
+
+/* Evento: as escolhas são botões largos com o texto quebrando em linhas. */
+.escolha {
+    white-space: normal;
+    -unity-text-align: middle-left;
+}
+
+.linha-resultado {
+    font-size: 26px;
+    margin-top: 6px;
+}
+
+/* Treino */
+.linha-treino-topo {
+    align-items: center;
+    margin-bottom: 12px;
+}
+
+.linha-treino {
+    flex-direction: row;
+    align-items: center;
+    height: 60px;
+    padding: 0 12px;
+    border-bottom-width: 1px;
+    border-color: var(--cal);
+    font-size: 22px;
+}
+
+.linha-treino--escolhida {
+    background-color: rgba(134, 174, 189, 0.12);
+}
+
+/* Botãozinho de foco: o escolhido fica em estratégia (é uma ordem do técnico). */
+.chip {
+    -unity-font-definition: url("../Fonts/JetBrainsMono-Regular.ttf");
+    font-size: 18px;
+    color: var(--giz);
+    background-color: var(--lousa);
+    border-width: 2px;
+    border-color: var(--cal);
+    border-radius: 6px;
+    padding: 4px 12px;
+    margin: 0 4px;
+}
+
+.chip:hover {
+    background-color: var(--cal);
+}
+
+.chip--ativo {
+    border-color: var(--estrategia);
+    color: var(--estrategia);
+    background-color: rgba(134, 174, 189, 0.18);
+}
+
+.chip:disabled {
+    opacity: 0.4;
+}
+
+/* Técnico */
+.resumo-tecnico {
+    margin-bottom: 16px;
+}
+
+.habilidade {
+    border-width: 2px;
+    border-color: var(--cal);
+    border-radius: 6px;
+    padding: 12px 16px;
+    background-color: rgba(14, 27, 23, 0.6);
+}
+
+.habilidade--comprada {
+    border-color: var(--estrategia);
+}
+
+.habilidade__nome {
+    font-size: 26px;
+}
+
+.habilidade--comprada .habilidade__nome {
+    color: var(--estrategia);
+}
+
+/* Linha que liga uma habilidade à seguinte (fica na cor de estratégia quando a de cima já foi comprada). */
+.ligacao {
+    width: 4px;
+    height: 16px;
+    align-self: center;
+    background-color: var(--cal);
+}
+
+.ligacao--ativa {
+    background-color: var(--estrategia);
+}

@@ -85,6 +85,49 @@ namespace Game.Presentation
         // "" quando o jogador tem traços (a tela então lista os traços).
         public static string TraitsEmpty(PlayerSheetViewModel s) => s.Traits.Count == 0 ? "Nenhum traço ainda." : "";
 
+        // ---- Eventos, treino e técnico ----
+
+        public const string NoEvents = "Nenhum evento pendente esta semana.";
+
+        public static string EventsLeft(int pending)
+            => pending == 1 ? "1 evento pendente" : $"{pending} eventos pendentes";
+
+        public static string EventSubject(string name) => "Jogador do evento: " + name;
+
+        public static string TrainingSlots(TrainingViewModel vm) => $"{vm.Assignments.Count}/{vm.Slots} vagas";
+
+        public const string TrainingConfirmed = "Treino feito.";
+
+        // Uma linha por subida de nível ("Caio subiu para o nível 4"), separadas por quebra de linha.
+        // "" se ninguém subiu (a tela não mostra aviso).
+        public static string LevelUps(Game.Core.GameSession g, IEnumerable<Game.Core.LevelUp> ups)
+        {
+            var lines = new List<string>();
+            foreach (var up in ups)
+            {
+                string name = g.UserTeam.Find(up.PlayerId)?.Name ?? "Jogador";
+                string line = $"{name} subiu para o nível {up.NewLevel}";
+                if (up.TraitOffer != null && up.TraitOffer.Count > 0) line += " · nova oferta de traço";
+                lines.Add(line);
+            }
+            return string.Join("\n", lines);
+        }
+
+        public static string CoachAttributes(CoachViewModel vm)
+            => $"Tática {vm.Tatica} · Carisma {vm.Carisma} · Leitura de jogo {vm.LeituraDeJogo}";
+
+        public static string CoachPerks(CoachViewModel vm)
+            => $"{vm.ActionPointsPerMatch} PA por partida · {vm.TrainingSlots} vagas de treino";
+
+        public static string SkillPoints(CoachViewModel vm)
+            => vm.SkillPoints == 1 ? "1 ponto de habilidade" : $"{vm.SkillPoints} pontos de habilidade";
+
+        public static string SkillCost(CoachViewModel.Node n) => n.Cost == 1 ? "custa 1 ponto" : $"custa {n.Cost} pontos";
+
+        public static string SkillRequires(CoachViewModel.Node n) => n.RequiresName == null ? "" : "Requer: " + n.RequiresName;
+
+        public static string SkillBought(string name) => "Habilidade comprada: " + name;
+
         // ---- Avisos do GameApp ----
 
         public const string ScreenNotReady = "Esta tela chega numa próxima versão.";
