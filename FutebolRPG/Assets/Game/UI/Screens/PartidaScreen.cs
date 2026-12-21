@@ -21,6 +21,8 @@ namespace Game.UI
         GameApp app;
         MatchPlayer mp;
         GameSession dono; // a sessão desta partida (outra sessão = outra partida)
+        NewMatchRequest pedidoAtendido; // o último pedido do hub que já virou partida
+        string semanaAntes; // a sessão salva logo antes da partida, para desfazer se der erro
 
         readonly Queue<MatchLogEntry> fila = new Queue<MatchLogEntry>();
         RevealedScore placarMostrado = new RevealedScore();
@@ -37,6 +39,12 @@ namespace Game.UI
         PitchElement campo;
 
         public ScreenId Id => ScreenId.Partida;
+
+        // Só para testes: troca o Next do MatchPlayer (ex.: para simular uma falha no andamento).
+        // null = o Next normal. O teste volta para null no fim.
+        internal static System.Func<MatchPlayer, MatchStep> NextOverride;
+
+        MatchStep Proximo() => NextOverride != null ? NextOverride(mp) : mp.Next();
 
         public VisualElement Build(VisualTreeAsset uxml)
         {
@@ -70,22 +78,48 @@ namespace Game.UI
             return raiz;
         }
 
-        // Ao entrar vindo do hub, começa a partida. Depois disso (ex.: o Act de uma ordem
-        // chama Refresh de novo), a partida em andamento continua como está.
+        // Só começa uma partida com um pedido novo do hub (NewMatchRequest). Os outros Refresh
+        // (o Act de uma ordem, ou a tela mostrada de novo depois do fim, quando o pós-jogo voltar)
+        // não começam outra: com a partida em andamento, ela continua como está; sem partida, é erro
+        // (o GameApp mostra o aviso e fica na tela de antes).
         public void Refresh(GameApp app, object arg)
         {
             this.app = app;
-            if (mp == null || dono != app.Session) Comecar();
+            if (arg is NewMatchRequest pedido && pedido != pedidoAtendido)
+            {
+                pedidoAtendido = pedido;
+                Comecar();
+                return;
+            }
+            if (mp == null || dono != app.Session)
+                throw new System.InvalidOperationException(ScreenTexts.NoMatchInProgress);
         }
 
         void Comecar()
         {
-            // Lança se a semana não estiver pronta (o hub só liga o botão quando dá para jogar);
-            // o GameApp transforma a exceção em aviso e fica no hub.
-            var novo = new MatchPlayer(app.Session);
-            mp = novo;
-            dono = app.Session;
+            // A semana de antes da partida, para desfazer se algo der errado no meio dela.
+            semanaAntes = app.Session.Save();
+            try
+            {
+                // Lança se a semana não estiver pronta (o hub só liga o botão quando dá para jogar).
+                mp = new MatchPlayer(app.Session);
+                dono = app.Session;
+                Preparar();
+                Receber(Proximo());
+            }
+            catch
+            {
+                // Nada fica pela metade: a tela esquece a partida e a sessão volta à semana.
+                // O GameApp mostra o aviso e fica no hub; o próximo "Jogar" começa do zero.
+                Esquecer();
+                app.RestoreWeekBeforeMatch(semanaAntes);
+                throw;
+            }
+        }
 
+        // Tela limpa para uma partida nova.
+        void Preparar()
+        {
             PararRelogio();
             fila.Clear();
             relato.Clear();
@@ -95,8 +129,24 @@ namespace Game.UI
             UiKit.SetShown(painelDecisao, false);
             UiKit.SetShown(verPosJogo, false);
             botaoRapido.text = ScreenTexts.SpeedButton(rapido);
+        }
 
-            Receber(mp.Next());
+        // A tela solta a partida (fim ou erro). Depois disso só um pedido novo do hub começa outra.
+        void Esquecer()
+        {
+            PararRelogio();
+            fila.Clear();
+            mp = null;
+            dono = null;
+        }
+
+        // Erro no meio da partida: a sessão volta à semana de antes dela (como se o jogo tivesse
+        // fechado no meio da partida) e o jogador volta ao hub. O aviso do erro já foi mostrado pelo Act.
+        void Desistir()
+        {
+            Esquecer();
+            app.RestoreWeekBeforeMatch(semanaAntes);
+            app.Continue();
         }
 
         // ---------- Relato ----------
@@ -118,7 +168,8 @@ namespace Game.UI
         {
             PararRelogio();
             float segundos = rapido ? app.Ui.FastLanceDelaySeconds : app.Ui.LanceDelaySeconds;
-            long ms = (long)(segundos * 1000);
+            // Pelo menos 1 ms: um intervalo 0 faria o relógio disparar sem parar.
+            long ms = System.Math.Max(1L, (long)(segundos * 1000));
             relogio = raiz.schedule.Execute(MostrarProxima).StartingIn(ms).Every(ms);
         }
 
@@ -155,7 +206,11 @@ namespace Game.UI
             if (cor != "") linha.AddToClassList(cor);
             relato.Add(linha);
             // Rola até a linha nova depois do layout (antes dele a linha ainda não tem tamanho).
-            relato.schedule.Execute(() => relato.ScrollTo(linha));
+            // Se o relato foi limpo nesse meio-tempo (partida nova), a linha já saiu: não rola.
+            relato.schedule.Execute(() =>
+            {
+                if (linha.hierarchy.parent == relato.contentContainer) relato.ScrollTo(linha);
+            });
 
             placarMostrado.Reveal(entrada);
             AtualizarPlacar();
@@ -238,13 +293,20 @@ namespace Game.UI
         // "Continuar": fecha a pausa e calcula o trecho até a próxima.
         void Continuar()
         {
+            if (mp == null) return;
             MatchStep passo = null;
             app.Act(() =>
             {
                 mp.Continue();
-                passo = mp.Next();
+                passo = Proximo();
             });
-            if (passo == null) return;
+            if (passo == null)
+            {
+                // O Continue pode ter fechado a decisão no Core antes do erro: o painel já não vale.
+                // Em vez de deixar a tela fora de sincronia, volta ao hub com a semana de antes.
+                Desistir();
+                return;
+            }
             UiKit.SetShown(painelDecisao, false);
             Receber(passo);
         }
@@ -272,7 +334,7 @@ namespace Game.UI
         {
             DesenharLista(listaSai, "sai-", mp.SubstitutionOutCandidates(), sai, id => sai = id);
             DesenharLista(listaEntra, "entra-", mp.SubstitutionInCandidates(), entra, id => entra = id);
-            confirmarTroca.SetEnabled(sai != null && entra != null);
+            confirmarTroca.SetEnabled(mp.CanConfirmSubstitution(sai, entra));
         }
 
         void DesenharLista(ScrollView lista, string prefixo, IReadOnlyList<string> ids, string escolhido, System.Action<string> escolher)
@@ -307,12 +369,17 @@ namespace Game.UI
         // Fecha a rodada (salva, porque a fase volta a Semana) e abre o pós-jogo.
         void VerPosJogo()
         {
+            if (mp == null) return; // a rodada já foi fechada
             PostMatchReport relatorio = null;
             app.Act(() => relatorio = mp.Finish());
-            if (relatorio == null) return; // o erro já virou aviso; o botão continua para tentar de novo
+            if (relatorio == null)
+            {
+                // O erro já virou aviso. A rodada pode ter ficado pela metade: volta à semana de antes.
+                Desistir();
+                return;
+            }
 
-            mp = null;
-            dono = null;
+            Esquecer();
             UiKit.SetShown(verPosJogo, false);
             app.Show(ScreenId.PosJogo, relatorio);
             // Enquanto a tela de pós-jogo não existe (Task 9), o GameApp avisa e fica aqui:

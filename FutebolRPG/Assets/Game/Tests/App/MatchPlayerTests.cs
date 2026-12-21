@@ -171,6 +171,22 @@ namespace Game.App.Tests
             CollectionAssert.AreEqual(mp.Sim.Log, todas);
         }
 
+        // "Confirmar troca" só liga com quem sai (em campo) e quem entra (no banco) escolhidos.
+        [Test] public void ConfirmarTroca_SoComOsDoisEscolhidosEValidos()
+        {
+            var g = ReadyWeek(seed: 7);
+            var mp = new MatchPlayer(g);
+            Assert.IsTrue(AteDecisaoDoUsuario(mp));
+            var campo = mp.SubstitutionOutCandidates();
+            var banco = mp.SubstitutionInCandidates();
+            Assert.IsFalse(mp.CanConfirmSubstitution(null, null));
+            Assert.IsFalse(mp.CanConfirmSubstitution(campo[1], null));
+            Assert.IsFalse(mp.CanConfirmSubstitution(null, banco[0]));
+            Assert.IsFalse(mp.CanConfirmSubstitution(banco[0], banco[1]), "quem sai precisa estar em campo");
+            Assert.IsFalse(mp.CanConfirmSubstitution(campo[1], campo[2]), "quem entra precisa estar no banco");
+            Assert.IsTrue(mp.CanConfirmSubstitution(campo[1], banco[0]));
+        }
+
         [Test] public void Opcoes_ListamAsOrdensDoJogo()
         {
             var g = ReadyWeek(seed: 7);

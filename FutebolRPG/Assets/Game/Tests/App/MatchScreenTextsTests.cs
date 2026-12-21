@@ -62,6 +62,7 @@ namespace Game.App.Tests
             Assert.AreEqual("Velocidade normal", ScreenTexts.SpeedButton(fast: true));
             var p = new Player { Name = "Caio Lima", Position = Position.MEI };
             Assert.AreEqual("Caio Lima (MEI)", ScreenTexts.SubstitutionRow(p));
+            Assert.AreEqual("Nenhuma partida em andamento.", ScreenTexts.NoMatchInProgress);
         }
 
         [Test] public void Bola_XPelaZona_YPeloMinuto_SempreDentroDoCampo()

@@ -39,7 +39,101 @@ namespace Game.PlayMode.Tests
         {
             Application.logMessageReceived -= AoLogar;
             GameApp.SaveDirectoryOverride = null;
+            PartidaScreen.NextOverride = null;
             if (Directory.Exists(pasta)) Directory.Delete(pasta, true);
+        }
+
+        const string FalhaDeTeste = "Falha de teste no andamento da partida.";
+
+        // Faz o próximo Next da tela lançar uma vez; depois volta ao normal.
+        static void FalharUmaVez()
+        {
+            PartidaScreen.NextOverride = mp =>
+            {
+                PartidaScreen.NextOverride = null;
+                throw new InvalidOperationException(FalhaDeTeste);
+            };
+        }
+
+        static List<string> Avisos(GameApp app)
+            => app.Root.Query<Label>(className: "aviso").ToList().Select(l => l.text).ToList();
+
+        // Abre o jogo, começa a temporada e resolve os eventos: o hub fica pronto para jogar.
+        static IEnumerator HubProntoParaJogar()
+        {
+            SceneManager.LoadScene("Main");
+            yield return null;
+            yield return null;
+            var app = App;
+            app.NewSeason();
+            yield return null;
+            var g = app.Session;
+            app.Act(() => { while (g.State.PendingEvents.Count > 0) g.ResolveEvent(0, 0); });
+            yield return null;
+            Assert.IsTrue(app.Root.Q<Button>("jogar").enabledSelf);
+        }
+
+        // Volta ao hub com a semana de antes da partida e o aviso; o próximo "Jogar" funciona.
+        IEnumerator ConferirVoltaAoHub_E_JogarDeNovo(GameApp app, string semanaAntes)
+        {
+            Assert.AreEqual(ScreenId.Semana, app.Current, "um erro na partida não prende a tela");
+            Assert.AreEqual(WeekPhase.Semana, app.Session.State.Phase);
+            Assert.AreEqual(semanaAntes, app.Session.Save(), "a semana volta a ser a de antes da partida");
+            Assert.IsTrue(Avisos(app).Any(t => t.Contains(FalhaDeTeste)), "o erro aparece num aviso: " + string.Join(" | ", Avisos(app)));
+
+            Clicar(app.Root.Q<Button>("jogar"));
+            yield return null;
+            Assert.AreEqual(ScreenId.Partida, app.Current);
+            Assert.AreEqual(WeekPhase.Partida, app.Session.State.Phase);
+            Clicar(app.Root.Q<Button>("pular")); // mostra o que vem antes da pausa do Início
+            Assert.IsTrue(Visivel(app.Root.Q("painel-decisao")), "a nova partida para no Início");
+            Assert.AreEqual("Início", app.Root.Q<Label>("titulo-decisao").text);
+            Assert.AreEqual(app.Session.CurrentMatch.Log.Count, Relato(app).Count, "o relato começa do zero (nada da tentativa que falhou)");
+            CollectionAssert.IsEmpty(excecoes);
+        }
+
+        [UnityTest] public IEnumerator FalhaAoComecar_VoltaAoHub_E_OSegundoJogarFunciona()
+        {
+            yield return HubProntoParaJogar();
+            var app = App;
+            string semanaAntes = app.Session.Save();
+
+            FalharUmaVez();
+            Clicar(app.Root.Q<Button>("jogar"));
+            yield return null;
+            yield return ConferirVoltaAoHub_E_JogarDeNovo(app, semanaAntes);
+        }
+
+        [UnityTest] public IEnumerator FalhaAoContinuar_VoltaAoHub_E_OSegundoJogarFunciona()
+        {
+            yield return HubProntoParaJogar();
+            var app = App;
+            string semanaAntes = app.Session.Save();
+
+            Clicar(app.Root.Q<Button>("jogar"));
+            yield return null;
+            Clicar(app.Root.Q<Button>("pular")); // mostra o que vem antes da pausa do Início
+            Assert.IsTrue(Visivel(app.Root.Q("painel-decisao")));
+            // Continue fecha a decisão no Core e o Next em seguida falha.
+            FalharUmaVez();
+            Clicar(app.Root.Q<Button>("continuar-decisao"));
+            yield return null;
+            yield return ConferirVoltaAoHub_E_JogarDeNovo(app, semanaAntes);
+        }
+
+        // Mostrar a Partida de novo sem vir do "Jogar" do hub (ex.: voltando do pós-jogo) não começa outra partida.
+        [UnityTest] public IEnumerator PartidaSemPedidoDoHub_NaoComecaOutra()
+        {
+            yield return HubProntoParaJogar();
+            var app = App;
+            string semanaAntes = app.Session.Save();
+
+            app.Show(ScreenId.Partida);
+            yield return null;
+            Assert.AreEqual(ScreenId.Semana, app.Current);
+            Assert.AreEqual(WeekPhase.Semana, app.Session.State.Phase, "não chamou StartUserMatch");
+            Assert.AreEqual(semanaAntes, app.Session.Save());
+            CollectionAssert.IsEmpty(excecoes);
         }
 
         string SavePath => Path.Combine(pasta, SaveStore.FileName);

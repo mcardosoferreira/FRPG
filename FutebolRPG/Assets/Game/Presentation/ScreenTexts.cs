@@ -197,6 +197,9 @@ namespace Game.Presentation
         // O botão "Rápido" vira "Velocidade normal" enquanto o modo rápido está ligado.
         public static string SpeedButton(bool fast) => fast ? "Velocidade normal" : "Rápido";
 
+        // A tela da partida aberta sem uma partida em andamento nem um pedido novo do hub.
+        public const string NoMatchInProgress = "Nenhuma partida em andamento.";
+
         // Uma linha das listas da substituição: "Caio Lima (MEI)".
         public static string SubstitutionRow(Game.Core.Player p) => $"{p.Name} ({Texts.PositionShort(p.Position)})";
 

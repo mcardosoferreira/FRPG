@@ -5,6 +5,11 @@ namespace Game.Presentation
     // As telas do jogo (seção 8 do spec).
     public enum ScreenId { Inicio, Semana, Elenco, Jogador, Treino, Evento, Escalacao, Partida, PosJogo, Tabela, Tecnico, FimDeTemporada }
 
+    // Pedido de partida nova: o hub manda um objeto novo a cada clique em "Jogar partida".
+    // A tela da partida só começa uma partida quando recebe um pedido que ainda não atendeu.
+    // Mostrar a tela de novo com o mesmo pedido (ex.: voltando do pós-jogo) não começa outra.
+    public sealed class NewMatchRequest { }
+
     // Para qual tela ir nos três momentos em que o destino depende do estado da temporada.
     public static class AppFlow
     {

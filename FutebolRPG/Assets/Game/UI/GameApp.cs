@@ -283,10 +283,39 @@ namespace Game.UI
             }
         }
 
-        // Volta para a temporada salva, na tela certa para o momento dela.
+        // Desfaz uma partida que deu erro: a sessão volta a ser a da semana logo antes dela
+        // (weekSnapshot = Session.Save() feito antes de começar), como se o jogo tivesse fechado
+        // no meio da partida. Salva de novo para o arquivo ficar igual. Não troca de tela.
+        // Se nem isso der certo, recarrega o save do disco (que nunca é gravado durante a partida).
+        public void RestoreWeekBeforeMatch(string weekSnapshot)
+        {
+            try
+            {
+                Session = GameSession.Load(Data, weekSnapshot);
+                LoadError = null;
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning("Falha ao desfazer a partida; recarregando o save: " + e);
+                try { LoadSave(); }
+                catch (Exception e2)
+                {
+                    Debug.LogWarning("Falha ao recarregar o save: " + e2);
+                    Session = null;
+                    LoadError = ScreenTexts.SaveOpenFailed(e2.Message);
+                }
+            }
+            SaveNow();
+        }
+
+        // Volta para a temporada salva, na tela certa para o momento dela (sem sessão: a tela inicial).
         public void Continue()
         {
-            if (Session == null) return;
+            if (Session == null)
+            {
+                Show(ScreenId.Inicio);
+                return;
+            }
             var target = AppFlow.OnOpen(Session);
             // O fim de temporada ainda não tem tela (Task 9): até lá, o hub mostra que acabou.
             if (!HasScreen(target)) target = ScreenId.Semana;

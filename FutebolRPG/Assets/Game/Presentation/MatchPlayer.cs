@@ -163,6 +163,11 @@ namespace Game.Presentation
         public IReadOnlyList<string> SubstitutionInCandidates()
             => Sim.TeamOf(UserSide).Squad.Where(p => Sim.CanEnter(UserSide, p.Id)).Select(p => p.Id).ToList();
 
+        // "Confirmar troca" só liga com os dois escolhidos: quem sai está em campo e quem entra está no banco.
+        public bool CanConfirmSubstitution(string outId, string inId)
+            => outId != null && inId != null
+               && SubstitutionOutCandidates().Contains(outId) && SubstitutionInCandidates().Contains(inId);
+
         // ---------- Fim ----------
 
         // Fecha a rodada (outros jogos, tabela, XP). Uma vez só por partida.

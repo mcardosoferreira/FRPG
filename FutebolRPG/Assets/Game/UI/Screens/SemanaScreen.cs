@@ -34,7 +34,8 @@ namespace Game.UI
             UiKit.OnClick(tecnico, () => app.Show(ScreenId.Tecnico));
             UiKit.OnClick(root.Q<Button>("tabela"), () => app.Show(ScreenId.Tabela));
             UiKit.OnClick(root.Q<Button>("menu"), () => app.Show(ScreenId.Inicio));
-            UiKit.OnClick(jogar, () => app.Show(ScreenId.Partida));
+            // Um pedido novo a cada clique: a tela da partida só começa uma partida por pedido.
+            UiKit.OnClick(jogar, () => app.Show(ScreenId.Partida, new NewMatchRequest()));
             return root;
         }
 
