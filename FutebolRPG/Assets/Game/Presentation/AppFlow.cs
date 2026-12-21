@@ -1,0 +1,22 @@
+using Game.Core;
+
+namespace Game.Presentation
+{
+    // As telas do jogo (seção 8 do spec).
+    public enum ScreenId { Inicio, Semana, Elenco, Jogador, Treino, Evento, Escalacao, Partida, PosJogo, Tabela, Tecnico, FimDeTemporada }
+
+    // Para qual tela ir nos três momentos em que o destino depende do estado da temporada.
+    public static class AppFlow
+    {
+        // Ao abrir o jogo ou voltar à tela inicial. Sem sessão: tela inicial.
+        public static ScreenId OnOpen(GameSession g)
+        {
+            if (g == null) return ScreenId.Inicio;
+            return g.IsSeasonOver ? ScreenId.FimDeTemporada : ScreenId.Semana;
+        }
+
+        // Depois do pós-jogo: se foi a última rodada, o fim da temporada; senão, a próxima semana.
+        public static ScreenId AfterPostMatch(GameSession g)
+            => g.IsSeasonOver ? ScreenId.FimDeTemporada : ScreenId.Semana;
+    }
+}
