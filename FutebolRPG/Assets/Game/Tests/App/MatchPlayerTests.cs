@@ -135,6 +135,42 @@ namespace Game.App.Tests
             Assert.AreEqual(LogKind.Fim, todas.Last().Kind);
         }
 
+        // Drain: a linha da ordem aparece logo depois da ordem, sem esperar o próximo Next,
+        // e nenhuma entrada se perde nem se repete entre Next, Order, Drain e Continue.
+        [Test] public void Drain_DevolveAOrdemNaHora_SemPerderNemRepetir()
+        {
+            var g = ReadyWeek(seed: 3);
+            var mp = new MatchPlayer(g);
+            int custo = g.Data.Orders["discurso"].PaCost;
+            var todas = new List<MatchLogEntry>();
+            int ordens = 0;
+            Assert.IsEmpty(mp.Drain(), "antes de começar não há relato");
+            while (!mp.IsFinished)
+            {
+                var s = mp.Next();
+                todas.AddRange(s.NewEntries);
+                Assert.IsEmpty(mp.Drain(), "logo depois do Next não sobra nada");
+                if (!mp.AwaitingUser) continue;
+
+                if (mp.Sim.ActionPoints(mp.UserSide) >= custo)
+                {
+                    Assert.IsNull(mp.Order("discurso"));
+                    var novas = mp.Drain();
+                    Assert.AreEqual(1, novas.Count, "a ordem vira uma linha do relato");
+                    Assert.AreEqual(LogKind.Ordem, novas[0].Kind);
+                    todas.AddRange(novas);
+                    ordens++;
+                    Assert.IsEmpty(mp.Drain(), "o segundo Drain não repete");
+                    Assert.IsEmpty(mp.Next().NewEntries, "Next com a decisão aberta não repete a ordem");
+                }
+                mp.Continue();
+                todas.AddRange(mp.Drain()); // Continue não escreve no relato, mas nada pode sumir
+            }
+            Assert.Greater(ordens, 0, "o teste precisa dar pelo menos uma ordem");
+            Assert.IsEmpty(mp.Drain());
+            CollectionAssert.AreEqual(mp.Sim.Log, todas);
+        }
+
         [Test] public void Opcoes_ListamAsOrdensDoJogo()
         {
             var g = ReadyWeek(seed: 7);

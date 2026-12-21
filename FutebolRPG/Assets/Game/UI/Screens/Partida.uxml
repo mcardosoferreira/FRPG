@@ -1,0 +1,44 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <!-- Partida: placar, campo 2D, relato lance a lance e o painel de PA nas pausas.
+         Os nomes (name) são o contrato com PartidaScreen.cs. -->
+    <ui:VisualElement class="tela">
+        <ui:VisualElement class="cabecalho">
+            <ui:Label name="placar" class="titulo-placar" />
+            <ui:Label name="minuto" class="titulo-placar" />
+        </ui:VisualElement>
+        <ui:VisualElement class="linha-paineis">
+            <ui:VisualElement class="coluna-partida">
+                <ui:VisualElement name="campo" class="campo-host campo-host--partida" />
+                <ui:VisualElement class="linha-botoes linha-botoes--partida">
+                    <ui:Button name="rapido" text="Rápido" class="botao" />
+                    <ui:Button name="pular" text="Pular até a próxima decisão" class="botao" />
+                    <ui:Button name="ver-pos-jogo" text="Ver pós-jogo" class="botao botao--primario" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement class="painel painel--largo painel--relato">
+                <ui:Label text="RELATO" class="rotulo" />
+                <ui:ScrollView name="relato" class="lista" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <!-- Painel de PA: aparece por cima do relato em cada pausa de decisão. -->
+        <ui:VisualElement name="painel-decisao" class="painel painel--decisao">
+            <ui:Label text="PAUSA" class="rotulo" />
+            <ui:Label name="titulo-decisao" class="destaque acento-estrategia" />
+            <ui:Label name="pa" class="titulo-placar acento-estrategia pa-partida" />
+            <ui:VisualElement name="ordens" class="ordens" />
+            <ui:VisualElement name="painel-troca" class="painel-troca">
+                <ui:Label text="QUEM SAI" class="rotulo" />
+                <ui:ScrollView name="lista-sai" class="lista lista-troca" />
+                <ui:Label text="QUEM ENTRA" class="rotulo" />
+                <ui:ScrollView name="lista-entra" class="lista lista-troca" />
+                <ui:VisualElement class="linha-botoes">
+                    <ui:Button name="cancelar-troca" text="Cancelar" class="botao" />
+                    <ui:Button name="confirmar-troca" text="Confirmar troca" class="botao acento-estrategia" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:Label name="resultado-ordem" class="motivo" />
+            <ui:Button name="continuar-decisao" text="Continuar" class="botao botao--primario" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

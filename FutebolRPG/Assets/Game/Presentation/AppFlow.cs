@@ -22,5 +22,8 @@ namespace Game.Presentation
         // Telas "raiz": abrir uma delas zera o caminho de volta, e o Esc nelas não faz nada.
         public static bool IsRoot(ScreenId id)
             => id == ScreenId.Inicio || id == ScreenId.Semana || id == ScreenId.FimDeTemporada;
+
+        // Se Esc/Voltar pode sair desta tela. Na partida não: ela só termina pelo "Ver pós-jogo".
+        public static bool CanGoBack(ScreenId id) => id != ScreenId.Partida;
     }
 }

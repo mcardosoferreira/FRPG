@@ -507,3 +507,87 @@
     border-bottom-width: 1px;
     border-color: var(--cal);
 }
+
+/* ---------- Partida (Task 8) ---------- */
+
+/* Campo deitado: gol do mandante à esquerda, do visitante à direita. */
+.coluna-partida {
+    margin-right: 24px;
+}
+
+.campo-host--partida {
+    width: 800px;
+    margin-right: 0;
+}
+
+.campo--partida {
+    width: 800px;
+    height: 500px;
+}
+
+.linha-botoes--partida {
+    justify-content: flex-start;
+}
+
+.linha-botoes--partida .botao {
+    margin-left: 0;
+    margin-right: 12px;
+}
+
+.painel--relato {
+    margin-right: 0;
+}
+
+.relato-linha {
+    font-size: 22px;
+    white-space: normal;
+    margin: 4px 0;
+}
+
+/* Cores do relato pelo sentido (MatchLogStyle). */
+.relato--traco { color: var(--traco); }
+.relato--gol {
+    color: var(--giz);
+    -unity-font-definition: url("../Fonts/InstrumentSans-Bold.ttf");
+}
+.relato--tensao { color: var(--tensao); }
+.relato--estrategia { color: var(--estrategia); }
+
+/* Painel de PA: por cima do relato, na cor de estratégia (PA e ordens). */
+.painel--decisao {
+    position: absolute;
+    top: 150px;
+    right: 72px;
+    bottom: 48px;
+    width: 680px;
+    margin-right: 0;
+    background-color: var(--lousa);
+    border-color: var(--estrategia);
+}
+
+.pa-partida {
+    font-size: 48px;
+}
+
+.ordens {
+    flex-grow: 1;
+}
+
+.botao--ordem {
+    -unity-text-align: middle-left;
+    margin: 4px 0;
+}
+
+.motivo--pequeno {
+    font-size: 18px;
+    margin-left: 12px;
+    margin-bottom: 4px;
+}
+
+.painel-troca {
+    flex-grow: 1;
+}
+
+.lista-troca {
+    max-height: 260px;
+}

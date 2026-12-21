@@ -162,6 +162,44 @@ namespace Game.Presentation
         public const string OrderBenchEmpty = "Ninguém no banco pode entrar.";
         public const string OrderTacticActive = "Essa ordem tática já está ativa.";
 
+        // ---- Partida: tela ----
+
+        // Título do painel de PA, pelo tipo da pausa.
+        public static string DecisionTitle(Game.Core.DecisionKind kind)
+        {
+            switch (kind)
+            {
+                case Game.Core.DecisionKind.Inicio: return "Início";
+                case Game.Core.DecisionKind.AposSofrerGol: return "Depois do gol sofrido";
+                case Game.Core.DecisionKind.Intervalo: return "Intervalo";
+                case Game.Core.DecisionKind.RetaFinal: return "Reta final";
+                default: return kind.ToString();
+            }
+        }
+
+        // "Leões 2 × 1 Tubarões": mandante sempre à esquerda.
+        public static string Scoreboard(string home, int homeGoals, int awayGoals, string away)
+            => $"{home} {homeGoals} × {awayGoals} {away}";
+
+        public static string MatchMinute(int minute) => $"{minute}'";
+
+        public static string ActionPointsLeft(int pa) => pa == 1 ? "1 PA restante" : $"{pa} PA restantes";
+
+        // Texto do botão da ordem: nome e custo.
+        public static string OrderButton(OrderOption o) => $"{o.Name} · {o.Cost} PA";
+
+        // Resultado da ordem no painel: null = deu certo; senão, a mensagem de erro.
+        public const string OrderGiven = "Ordem dada.";
+        public static string OrderFeedback(string error) => error ?? OrderGiven;
+        // Ordem dada em estratégia; recusa em tensão (erro).
+        public static string OrderFeedbackClass(string error) => error == null ? "acento-estrategia" : "acento-tensao";
+
+        // O botão "Rápido" vira "Velocidade normal" enquanto o modo rápido está ligado.
+        public static string SpeedButton(bool fast) => fast ? "Velocidade normal" : "Rápido";
+
+        // Uma linha das listas da substituição: "Caio Lima (MEI)".
+        public static string SubstitutionRow(Game.Core.Player p) => $"{p.Name} ({Texts.PositionShort(p.Position)})";
+
         // ---- Avisos do GameApp ----
 
         public const string ScreenNotReady = "Esta tela chega numa próxima versão.";

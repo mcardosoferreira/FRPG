@@ -52,9 +52,8 @@ namespace Game.UI
             treino.text = ScreenTexts.Training(vm);
             tecnico.text = ScreenTexts.Coach(vm);
 
-            // A tela da partida chega na Task 8: até lá o botão fica desligado ("em breve"),
-            // mas o motivo do Core (eventos, escalação, fim da temporada) já aparece ao lado.
-            jogar.SetEnabled(false);
+            // Só dá para jogar com a semana pronta; senão o motivo (eventos, escalação, fim da temporada) aparece ao lado.
+            jogar.SetEnabled(vm.CanPlay);
             motivoBloqueio.text = vm.PlayBlockedReason ?? "";
         }
     }

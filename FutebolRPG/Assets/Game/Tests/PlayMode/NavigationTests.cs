@@ -104,8 +104,8 @@ namespace Game.PlayMode.Tests
             yield return null;
             Assert.AreEqual(ScreenId.Semana, app.Current);
 
-            // Até a Task 8 a partida fica desligada.
-            Assert.IsFalse(app.Root.Q<Button>("jogar").enabledSelf);
+            // O botão "Jogar partida" segue a regra do hub (eventos, escalação, fim da temporada).
+            Assert.AreEqual(WeekHubViewModel.From(app.Session).CanPlay, app.Root.Q<Button>("jogar").enabledSelf);
             CollectionAssert.IsEmpty(excecoes, "não pode haver exceção na navegação");
         }
 
@@ -254,10 +254,11 @@ namespace Game.PlayMode.Tests
             app.Back();
             yield return null;
 
-            // Hub: com os eventos resolvidos a partida está liberada (o botão só liga na Task 8).
+            // Hub: com os eventos resolvidos a partida está liberada e o botão liga.
             var hub = WeekHubViewModel.From(g);
             Assert.IsTrue(hub.CanPlay);
             Assert.AreEqual("", app.Root.Q<Label>("motivo-bloqueio").text);
+            Assert.IsTrue(app.Root.Q<Button>("jogar").enabledSelf);
             CollectionAssert.IsEmpty(excecoes);
         }
 

@@ -64,9 +64,18 @@ namespace Game.Presentation
 
             while (!Sim.IsFinished)
             {
+                int logBefore = Sim.Log.Count, minuteBefore = Sim.Minute;
                 Sim.Advance();
                 var decision = Sim.PendingDecision;
-                if (decision == null) continue; // Advance só volta sem decisão no fim do jogo
+                if (decision == null)
+                {
+                    // Advance só volta sem decisão no fim do jogo. Se voltou sem decisão, sem fim,
+                    // sem relato novo e no mesmo minuto, nada andou: repetir travaria o jogo para sempre.
+                    // Melhor um erro claro (o GameApp mostra como aviso) do que um laço infinito.
+                    if (!Sim.IsFinished && Sim.Log.Count == logBefore && Sim.Minute == minuteBefore)
+                        throw new InvalidOperationException("A partida parou de avançar sem decisão nem fim de jogo.");
+                    continue;
+                }
 
                 // O computador decide na hora, antes de o usuário ver a pausa.
                 foreach (var side in decision.Sides)
@@ -77,9 +86,19 @@ namespace Game.Presentation
             }
 
             var step = new MatchStep { Decision = AwaitingUser ? Sim.PendingDecision : null, Finished = Sim.IsFinished };
-            for (int i = _logShown; i < Sim.Log.Count; i++) step.NewEntries.Add(Sim.Log[i]);
-            _logShown = Sim.Log.Count;
+            step.NewEntries = Drain();
             return step;
+        }
+
+        // As entradas do relato que a tela ainda não recebeu (desde o último Next ou Drain).
+        // Serve para mostrar na hora a linha de uma ordem dada na pausa, sem esperar o próximo Next.
+        // Next e Drain dividem o mesmo marcador, então nenhuma entrada se perde nem se repete.
+        public List<MatchLogEntry> Drain()
+        {
+            var entries = new List<MatchLogEntry>();
+            for (int i = _logShown; i < Sim.Log.Count; i++) entries.Add(Sim.Log[i]);
+            _logShown = Sim.Log.Count;
+            return entries;
         }
 
         // "Continuar": fecha a decisão do usuário. Sempre funciona; fora de uma decisão não faz nada.

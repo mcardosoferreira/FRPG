@@ -26,7 +26,7 @@
             </ui:VisualElement>
         </ui:VisualElement>
         <ui:VisualElement class="rodape">
-            <ui:Button name="jogar" text="Jogar partida (em breve)" class="botao botao--primario" />
+            <ui:Button name="jogar" text="Jogar partida" class="botao botao--primario" />
             <ui:Label name="motivo-bloqueio" class="motivo" />
         </ui:VisualElement>
     </ui:VisualElement>

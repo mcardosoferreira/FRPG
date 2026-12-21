@@ -40,6 +40,26 @@ namespace Game.Presentation
             return points;
         }
 
+        // ---------- A bola na partida (campo na horizontal) ----------
+
+        // Quantas faixas iguais dividem o comprimento do campo: uma por BallZone.
+        const int ZoneBands = 5;
+        // Até onde a bola se afasta da linha do meio (na largura), para nunca sair do campo.
+        const float BallSpread = 0.3f;
+        // Um "vaivém" fixo, de -1 a 1, escolhido pelo minuto: a bola muda de altura sem sorteio.
+        static readonly float[] BallWave = { 0f, 0.8f, -0.6f, 0.4f, -1f, 0.6f, -0.3f, 1f, -0.8f, 0.2f };
+
+        // Onde desenhar a bola, de 0 a 1. x: comprimento do campo, 0 = gol do mandante (AreaCasa)
+        // e 1 = gol do visitante (AreaFora); cada zona é o centro da sua faixa.
+        // y: largura, vem só do minuto (mesmo minuto, mesmo lugar) e fica entre 0.2 e 0.8.
+        public static (float x, float y) Ball(BallZone zone, int minute)
+        {
+            float x = ((int)zone + 0.5f) / ZoneBands;
+            int index = ((minute % BallWave.Length) + BallWave.Length) % BallWave.Length; // minuto negativo não quebra
+            float y = 0.5f + BallSpread * BallWave[index];
+            return (x, y);
+        }
+
         static float X(Position pos, int order, int total)
         {
             if (pos == Position.LAT && total == 2) return order == 0 ? 0.10f : 0.90f;

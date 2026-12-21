@@ -90,5 +90,14 @@ namespace Game.App.Tests
             Tem<Label>(r, "avisos", "motivo", "escalacao-adversario");
             Tem<Button>(r, "automatico", "confirmar", "voltar");
         }
+
+        [Test] public void Partida_TemPlacarRelatoPainelEBotoes()
+        {
+            var r = Abrir("Partida");
+            Tem<Label>(r, "placar", "minuto", "titulo-decisao", "pa", "resultado-ordem");
+            Tem<ScrollView>(r, "relato", "lista-sai", "lista-entra");
+            Tem<VisualElement>(r, "campo", "painel-decisao", "ordens", "painel-troca");
+            Tem<Button>(r, "continuar-decisao", "pular", "rapido", "ver-pos-jogo", "confirmar-troca", "cancelar-troca");
+        }
     }
 }

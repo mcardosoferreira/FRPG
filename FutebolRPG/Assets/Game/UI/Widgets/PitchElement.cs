@@ -1,22 +1,33 @@
 using System;
 using System.Collections.Generic;
+using Game.Presentation;
 using UnityEngine;
 using UnityEngine.UIElements;
 
 namespace Game.UI
 {
-    // O campo visto de cima, na vertical: gol adversário no topo, o nosso no fundo.
-    // Desenha só as linhas (contorno, meio-campo, círculo central e as duas grandes áreas)
-    // e põe um botão por slot, nas coordenadas de 0 a 1 que o view model calculou.
+    // O campo visto de cima. Desenha as linhas (contorno, meio-campo, círculo central e as duas
+    // grandes áreas), a bola (na partida) e põe um botão por slot (na escalação).
+    // As áreas ficam nas pontas do lado mais comprido do elemento:
+    // - campo em pé (escalação): gol adversário no topo, o nosso no fundo;
+    // - campo deitado (partida): gol do mandante à esquerda, o do visitante à direita.
     public class PitchElement : VisualElement
     {
-        // Cor --cal do tema ("Prancheta Viva"). O Painter2D não lê variáveis USS, então a cor fica aqui.
+        // Cores --cal e --giz do tema ("Prancheta Viva"). O Painter2D não lê variáveis USS, então ficam aqui.
         static readonly Color LineColor = new Color32(0x2C, 0x4A, 0x3F, 255);
+        static readonly Color BallColor = new Color32(0xEC, 0xE6, 0xD6, 255);
         const float LineWidth = 4f;
         // Margem do contorno em relação à borda do elemento (fração do lado menor).
         const float Margin = 0.03f;
+        // Tamanho das linhas, em fração do comprimento (ao longo) e da largura (de lado a lado).
+        const float CircleRadius = 0.14f;   // do lado menor
+        const float AreaLength = 0.16f;
+        const float AreaWidth = 0.56f;
+        const float BallRadius = 0.025f;    // do lado menor
 
         readonly List<Button> slotButtons = new List<Button>();
+        // Posição da bola de 0 a 1 (ao longo, de lado a lado); null = sem bola (escalação).
+        (float along, float across)? ball;
 
         // Avisa qual slot (índice na lista dada ao SetSlots) foi clicado.
         public event Action<int> SlotClicked;
@@ -29,6 +40,14 @@ namespace Game.UI
             generateVisualContent += Draw;
             // O tamanho final só sai depois do layout: desenha de novo quando mudar.
             RegisterCallback<GeometryChangedEvent>(_ => MarkDirtyRepaint());
+        }
+
+        // Põe a bola na zona do lance. O ponto exato vem do PitchLayout (sem sorteio).
+        public void SetBall(Game.Core.BallZone zone, int minute)
+        {
+            var (x, y) = PitchLayout.Ball(zone, minute);
+            ball = (x, y);
+            MarkDirtyRepaint();
         }
 
         // Recria os slots. x e y vão de 0 a 1 (y = 0 no topo); label é o texto do botão.
@@ -62,37 +81,49 @@ namespace Game.UI
             painter.lineWidth = LineWidth;
             painter.strokeColor = LineColor;
 
-            float m = Margin * Mathf.Min(area.width, area.height);
-            float left = area.xMin + m, right = area.xMax - m, top = area.yMin + m, bottom = area.yMax - m;
-            float width = right - left, height = bottom - top;
-            float midY = top + height / 2f;
+            float shortSide = Mathf.Min(area.width, area.height);
+            float m = Margin * shortSide;
+            var field = new Rect(area.xMin + m, area.yMin + m, area.width - 2 * m, area.height - 2 * m);
+            bool lying = area.width > area.height;
+
+            // Converte (ao longo, de lado a lado), de 0 a 1, para um ponto na tela.
+            // Deitado: ao longo = x da esquerda para a direita. Em pé: ao longo = y de baixo para cima.
+            Vector2 P(float along, float across) => lying
+                ? new Vector2(field.xMin + along * field.width, field.yMin + across * field.height)
+                : new Vector2(field.xMin + across * field.width, field.yMax - along * field.height);
 
             // Contorno
-            Rectangle(painter, left, top, width, height);
+            Polygon(painter, P(0, 0), P(1, 0), P(1, 1), P(0, 1));
 
             // Linha do meio-campo e círculo central
             painter.BeginPath();
-            painter.MoveTo(new Vector2(left, midY));
-            painter.LineTo(new Vector2(right, midY));
+            painter.MoveTo(P(0.5f, 0));
+            painter.LineTo(P(0.5f, 1));
             painter.Stroke();
             painter.BeginPath();
-            painter.Arc(new Vector2(left + width / 2f, midY), width * 0.14f, 0f, 360f);
+            painter.Arc(P(0.5f, 0.5f), CircleRadius * Mathf.Min(field.width, field.height), 0f, 360f);
             painter.Stroke();
 
             // Grandes áreas (uma em cada ponta)
-            float areaW = width * 0.56f, areaH = height * 0.16f;
-            float areaX = left + (width - areaW) / 2f;
-            Rectangle(painter, areaX, top, areaW, areaH);
-            Rectangle(painter, areaX, bottom - areaH, areaW, areaH);
+            float a0 = (1 - AreaWidth) / 2f, a1 = a0 + AreaWidth;
+            Polygon(painter, P(0, a0), P(AreaLength, a0), P(AreaLength, a1), P(0, a1));
+            Polygon(painter, P(1, a0), P(1 - AreaLength, a0), P(1 - AreaLength, a1), P(1, a1));
+
+            // A bola, em giz
+            if (ball.HasValue)
+            {
+                painter.fillColor = BallColor;
+                painter.BeginPath();
+                painter.Arc(P(ball.Value.along, ball.Value.across), BallRadius * shortSide, 0f, 360f);
+                painter.Fill();
+            }
         }
 
-        static void Rectangle(Painter2D painter, float x, float y, float w, float h)
+        static void Polygon(Painter2D painter, params Vector2[] points)
         {
             painter.BeginPath();
-            painter.MoveTo(new Vector2(x, y));
-            painter.LineTo(new Vector2(x + w, y));
-            painter.LineTo(new Vector2(x + w, y + h));
-            painter.LineTo(new Vector2(x, y + h));
+            painter.MoveTo(points[0]);
+            for (int i = 1; i < points.Length; i++) painter.LineTo(points[i]);
             painter.ClosePath();
             painter.Stroke();
         }

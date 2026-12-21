@@ -145,10 +145,11 @@ namespace Game.UI
             stack.Add(new Entry { Id = id, Arg = arg });
         }
 
-        // Volta uma tela. Numa tela raiz (como o hub) não faz nada.
+        // Volta uma tela. Numa tela raiz (como o hub) não faz nada; na partida também não
+        // (ela só termina pelo "Ver pós-jogo").
         public void Back()
         {
-            if (stack.Count <= 1) return;
+            if (stack.Count <= 1 || !AppFlow.CanGoBack(Current)) return;
             stack.RemoveAt(stack.Count - 1);
             RedisplayTop();
         }
@@ -239,6 +240,7 @@ namespace Game.UI
                 case ScreenId.Treino: return new TreinoScreen();
                 case ScreenId.Tecnico: return new TecnicoScreen();
                 case ScreenId.Escalacao: return new EscalacaoScreen();
+                case ScreenId.Partida: return new PartidaScreen();
                 default: return null;
             }
         }
