@@ -282,5 +282,40 @@ namespace Game.App.Tests
                     }
                 }
         }
+
+        [Test] public void Treino_DepoisDeConfirmar_LinhasMostramNivelEFadigaAtuais()
+        {
+            var g = Nova(1);
+            var vm = new TrainingViewModel(g);
+            // Fadiga alta para a recuperação do treino aparecer nas linhas.
+            foreach (var p in g.UserTeam.Squad) p.Fatigue = 80;
+            vm.Auto();
+            g.SetTraining(vm.ToPlan());
+            g.ApplyTraining();
+
+            foreach (var linha in vm.Rows)
+            {
+                var p = g.UserTeam.Find(linha.Id);
+                Assert.AreEqual(p.Fatigue, linha.Fatigue, linha.Name);
+                Assert.AreEqual(p.Level, linha.Level, linha.Name);
+                Assert.Less(linha.Fatigue, 80, "o treino recupera fadiga de todos");
+            }
+        }
+
+        [Test] public void Treino_CanToggle_FechaDepoisDoTreino_EOsFocosForaDaPosicao()
+        {
+            var g = Nova(1);
+            var vm = new TrainingViewModel(g);
+            var p = g.UserTeam.Squad.First(x => x.Position == Position.GOL);
+            Assert.IsTrue(vm.CanToggle(p.Id, Attr.Reflexo));
+            Assert.IsFalse(vm.CanToggle(p.Id, Attr.Finalizacao), "foco fora da posição");
+            vm.Assign(p.Id, Attr.Reflexo);
+            Assert.IsTrue(vm.CanToggle(p.Id, Attr.Reflexo), "quem está nele pode sair");
+
+            g.SetTraining(vm.ToPlan());
+            g.ApplyTraining();
+            Assert.IsFalse(vm.CanToggle(p.Id, Attr.Reflexo), "treino feito: nem o escolhido mexe");
+            Assert.IsFalse(vm.CanToggle(p.Id, Attr.Posicionamento));
+        }
     }
 }

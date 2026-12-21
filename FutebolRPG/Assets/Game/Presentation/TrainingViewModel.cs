@@ -19,26 +19,37 @@ namespace Game.Presentation
         readonly GameSession g;
         readonly Dictionary<string, Attr> assignments = new Dictionary<string, Attr>();
 
-        public int Slots { get; }
+        public int Slots => CoachService.TrainingSlotsFor(g.State.Coach, g.Data);
         public IReadOnlyDictionary<string, Attr> Assignments => assignments;
-        public List<Row> Rows { get; }
+
 
         // O treino desta semana já foi aplicado (ou a temporada acabou): nada mais muda.
         public bool Done => g.State.TrainingDoneThisWeek || g.IsSeasonOver;
-
         public TrainingViewModel(GameSession g)
         {
             this.g = g;
-            Slots = CoachService.TrainingSlotsFor(g.State.Coach, g.Data);
-            Rows = g.UserTeam.Squad.Select(p => new Row
-            {
-                Id = p.Id,
-                Name = p.Name,
-                PositionShort = Texts.PositionShort(p.Position),
-                Level = p.Level,
-                Fatigue = p.Fatigue,
-                Options = PlayerSheetViewModel.AttrsOf(p.Position).ToList(),
-            }).ToList();
+        }
+
+        // Os jogadores com nível e fadiga de AGORA: lido da sessão a cada chamada, para a lista
+        // não ficar velha depois que o treino é aplicado.
+        public List<Row> Rows => g.UserTeam.Squad.Select(p => new Row
+        {
+            Id = p.Id,
+            Name = p.Name,
+            PositionShort = Texts.PositionShort(p.Position),
+            Level = p.Level,
+            Fatigue = p.Fatigue,
+            Options = PlayerSheetViewModel.AttrsOf(p.Position).ToList(),
+        }).ToList();
+
+        // Pode clicar neste foco do jogador? Com o treino feito, nada mexe. Quem já está com
+        // este foco pode sair; senão precisa caber (vaga livre) e o atributo ser da posição.
+        public bool CanToggle(string playerId, Attr focus)
+        {
+            if (FrozenReason() != null) return false;
+            if (assignments.TryGetValue(playerId, out var atual) && atual == focus) return true;
+            var p = g.UserTeam.Find(playerId);
+            return p != null && CanAssign(playerId, out _) && PlayerSheetViewModel.AttrsOf(p.Position).Contains(focus);
         }
 
         const string FullReason = "Todas as vagas estão ocupadas.";

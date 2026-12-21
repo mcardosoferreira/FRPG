@@ -49,12 +49,19 @@ namespace Game.UI
         void Confirmar()
         {
             List<LevelUp> subidas = null;
-            manterRascunho = true; // se o Core recusar, o rascunho não se perde
-            app.Act(() =>
+            manterRascunho = true; // se o Core recusar, o rascunho não se perde (voltado a false no finally)
+            try
             {
-                app.Session.SetTraining(vm.ToPlan());
-                subidas = app.Session.ApplyTraining();
-            });
+                app.Act(() =>
+                {
+                    app.Session.SetTraining(vm.ToPlan());
+                    subidas = app.Session.ApplyTraining();
+                });
+            }
+            finally
+            {
+                manterRascunho = false; // um Act que falhou não deixa rascunho velho para a próxima visita
+            }
             if (subidas == null) return;
             app.Toast(ScreenTexts.TrainingConfirmed);
             string aviso = ScreenTexts.LevelUps(app.Session, subidas);
@@ -93,7 +100,7 @@ namespace Game.UI
                     chip.AddToClassList("chip");
                     if (ativo) chip.AddToClassList("chip--ativo");
                     // Sem vaga: só desliga quem não está no treino (o motivo aparece no topo).
-                    chip.SetEnabled(ativo || vm.CanAssign(row.Id, out _));
+                    chip.SetEnabled(vm.CanToggle(row.Id, attr));
                     UiKit.OnClick(chip, () =>
                     {
                         // Clicar no foco já escolhido tira o jogador do treino.

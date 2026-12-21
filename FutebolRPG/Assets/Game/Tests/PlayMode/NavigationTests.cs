@@ -233,6 +233,7 @@ namespace Game.PlayMode.Tests
             yield return null;
             Assert.IsTrue(g.State.TrainingDoneThisWeek);
             Assert.IsFalse(app.Root.Q<Button>("confirmar").enabledSelf);
+            Assert.IsTrue(app.Root.Query<Button>(className: "chip").ToList().All(c => !c.enabledSelf), "treino feito: nenhum foco clicável");
             Assert.AreEqual("O treino desta semana já foi feito.", app.Root.Q<Label>("motivo").text);
             Assert.AreEqual(g.Save(), File.ReadAllText(SavePath), "treinar salva");
             app.Back();
