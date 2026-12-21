@@ -1,0 +1,14 @@
+{
+    "name": "Game.UI",
+    "rootNamespace": "Game.UI",
+    "references": ["Game.Core", "Game.Presentation", "Game.Unity"],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

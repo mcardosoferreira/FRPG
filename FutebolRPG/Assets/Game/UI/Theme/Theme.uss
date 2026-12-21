@@ -1,0 +1,44 @@
+/* Tema "Prancheta Viva" (docs/arte/filosofia-prancheta-viva.md).
+   Cada acento só aparece com o sentido dele. */
+:root {
+    --lousa: #0E1B17;      /* fundo */
+    --cal: #2C4A3F;        /* linhas e painéis */
+    --giz: #ECE6D6;        /* texto */
+    --traco: #E2A73E;      /* traço, conquista e subida de nível */
+    --tensao: #C4573D;     /* gol sofrido, cartão, perigo e erro */
+    --estrategia: #86AEBD; /* PA, ordens e técnico */
+
+    color: var(--giz);
+    -unity-font-definition: url("../Fonts/InstrumentSans-Regular.ttf");
+}
+
+/* Fontes */
+.fonte-placar { -unity-font-definition: url("../Fonts/BigShoulders-Bold.ttf"); }       /* números grandes e placar */
+.fonte-texto { -unity-font-definition: url("../Fonts/InstrumentSans-Regular.ttf"); }   /* texto */
+.fonte-texto-forte { -unity-font-definition: url("../Fonts/InstrumentSans-Bold.ttf"); }
+.fonte-anotacao { -unity-font-definition: url("../Fonts/InstrumentSerif-Italic.ttf"); } /* anotações */
+.fonte-rotulo { -unity-font-definition: url("../Fonts/JetBrainsMono-Regular.ttf"); }    /* rótulos pequenos e tabelas */
+
+/* Base da tela: a lousa ocupa a janela inteira. */
+.app {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    background-color: var(--lousa);
+    align-items: center;
+    justify-content: center;
+}
+
+.titulo {
+    font-size: 96px;
+    color: var(--giz);
+}
+
+.erro {
+    font-size: 28px;
+    color: var(--tensao);
+    white-space: normal;
+    max-width: 80%;
+}

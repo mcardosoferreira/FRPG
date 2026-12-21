@@ -4,6 +4,7 @@ FutebolRPG/[Oo]bj/
 FutebolRPG/[Ll]ogs/
 FutebolRPG/[Uu]ser[Ss]ettings/
 FutebolRPG/[Bb]uild*/
+Builds/
 *.csproj
 *.sln
 Reports/
