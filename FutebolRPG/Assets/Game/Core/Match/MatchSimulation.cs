@@ -60,6 +60,9 @@ namespace Game.Core
         public int Goals(Side s) => State(s).Goals;
         // Reserva do elenco que ainda não entrou em campo nesta partida.
         public bool CanEnter(Side s, string playerId) => State(s).Team.Find(playerId) != null && !State(s).Played.Contains(playerId);
+        // Só leitura, para a tela: a ordem tática ativa (null = nenhuma) e quantas trocas o lado já fez.
+        public OrderType? ActiveTactic(Side s) => State(s).TacticType;
+        public int SubstitutionsUsed(Side s) => State(s).SubsUsed;
 
         // ---------- Fluxo da partida ----------
 

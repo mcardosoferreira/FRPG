@@ -146,6 +146,36 @@ namespace Game.Core.Tests
             Assert.IsTrue(sim.Log.Any(l => l.Kind == LogKind.Substituicao && l.Side == Side.Home));
         }
 
+        // Leitura para a tela: ordem tática ativa e trocas usadas, sem mudar nada na partida.
+        [Test] public void Leitura_TaticaAtiva_E_TrocasUsadas()
+        {
+            var (sim, _) = TestFactory.Match(seed: 6);
+            var team = sim.TeamOf(Side.Home);
+            sim.Advance(); // Inicio
+            Assert.IsNull(sim.ActiveTactic(Side.Home));
+            Assert.AreEqual(0, sim.SubstitutionsUsed(Side.Home));
+
+            Assert.AreEqual(OrderResult.Ok, sim.ApplyOrder(Side.Home, "recuar"));
+            Assert.AreEqual(OrderType.Recuar, sim.ActiveTactic(Side.Home));
+            Assert.IsNull(sim.ActiveTactic(Side.Away));
+
+            var outId = sim.OnField(Side.Home)[5];
+            var inId = team.Squad.Select(p => p.Id).First(id => !sim.OnField(Side.Home).Contains(id));
+            Assert.AreEqual(OrderResult.Ok, sim.ApplyOrder(Side.Home, "substituicao", new OrderArgs { PlayerOutId = outId, PlayerInId = inId }));
+            Assert.AreEqual(1, sim.SubstitutionsUsed(Side.Home));
+            Assert.AreEqual(0, sim.SubstitutionsUsed(Side.Away));
+
+            // A tática vale até o próximo momento de decisão do lado: ao abrir a próxima, volta a null.
+            sim.ContinueAfterDecision();
+            while (sim.PendingDecision == null || !sim.PendingDecision.Sides.Contains(Side.Home))
+            {
+                if (sim.PendingDecision != null) sim.ContinueAfterDecision();
+                sim.Advance();
+            }
+            Assert.IsNull(sim.ActiveTactic(Side.Home));
+            Assert.AreEqual(1, sim.SubstitutionsUsed(Side.Home), "as trocas contam a partida inteira");
+        }
+
         [Test] public void Discurso_AumentaMoralDeQuemEstaEmCampo()
         {
             var (sim, data) = TestFactory.Match(seed: 6);

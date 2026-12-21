@@ -156,6 +156,12 @@ namespace Game.Presentation
         public static string LineupRowStats(LineupViewModel.PlayerRow r)
             => $"{r.PositionShort} · moral {r.Morale} · fadiga {r.Fatigue}";
 
+        // ---- Partida: motivos de ordem desligada (além de Texts.Order) ----
+
+        public const string OrderNoSubstitutionsLeft = "Sem substituições restantes.";
+        public const string OrderBenchEmpty = "Ninguém no banco pode entrar.";
+        public const string OrderTacticActive = "Essa ordem tática já está ativa.";
+
         // ---- Avisos do GameApp ----
 
         public const string ScreenNotReady = "Esta tela chega numa próxima versão.";
