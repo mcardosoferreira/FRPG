@@ -101,6 +101,7 @@ namespace Game.Core
         {
             _halftimeDone = true;
             _minute = _t.HalftimeMinute;
+            SetBall(BallZone.Centro);
             AddLog(_minute, LogKind.Intervalo, Side.Home, null, $"{_minute}' Intervalo: {Score()}.");
             foreach (var side in new[] { _home, _away })
             {
@@ -121,12 +122,14 @@ namespace Game.Core
         {
             _minute = _t.MatchMinutes;
             IsFinished = true;
+            SetBall(BallZone.Centro);
             AddLog(_minute, LogKind.Fim, Side.Home, null, $"{_minute}' Fim de jogo: {Score()}.");
         }
 
         // Ordens táticas valem até o próximo momento de decisão do próprio lado.
         void OpenDecision(DecisionKind kind, int minute, params Side[] sides)
         {
+            SetBall(BallZone.Centro); // pausa de decisão: bola ao centro
             foreach (var s in sides) State(s).Tactic = null;
             PendingDecision = new DecisionPoint { Kind = kind, Minute = minute, Sides = sides.ToList() };
         }
@@ -146,6 +149,7 @@ namespace Game.Core
             if (order.Type != OrderType.Substituicao && order.Type != OrderType.Discurso && side.Tactic != null && side.Tactic.Id == order.Id)
                 return OrderResult.InvalidArgs;
 
+            SetBall(BallZone.Centro); // ordens e substituições aparecem com a bola ao centro
             switch (order.Type)
             {
                 case OrderType.Substituicao:
@@ -211,11 +215,16 @@ namespace Game.Core
             return st;
         }
 
+        // Zona da bola: derivada do lance, nunca sorteada (não usa IRandom). Cada entrada do relato leva a zona atual.
+        BallZone _ball = BallZone.Centro;
+
+        internal void SetBall(BallZone z) => _ball = z;
+
         internal void AddLog(int minute, LogKind kind, Side side, string playerId, string text,
                              string traitId = null, string synergyId = null)
         {
             _log.Add(new MatchLogEntry { Minute = minute, Kind = kind, Side = side, PlayerId = playerId,
-                                         TraitId = traitId, SynergyId = synergyId, Text = text });
+                                         TraitId = traitId, SynergyId = synergyId, Text = text, Zone = _ball });
         }
 
         // Registra o disparo de um traço no relato.

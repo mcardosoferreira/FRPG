@@ -116,6 +116,42 @@ namespace Game.Core.Tests
             }
         }
 
+        [Test] public void Zona_GolDoMandante_NaAreaDoVisitante()
+        {
+            var (sim, _) = TestFactory.Match(seed: 3);
+            MatchRunner.RunToEnd(sim, new PassiveController(), new PassiveController());
+            foreach (var e in sim.Log.Where(e => e.Kind == LogKind.Gol))
+                Assert.AreEqual(e.Side == Side.Home ? BallZone.AreaFora : BallZone.AreaCasa, e.Zone, e.Text);
+        }
+
+        [Test] public void Zona_PausasEOrdens_NoCentro()
+        {
+            var (sim, _) = TestFactory.Match(seed: 3);
+            MatchRunner.RunToEnd(sim, new PassiveController(), new PassiveController());
+            foreach (var e in sim.Log.Where(e => e.Kind == LogKind.Intervalo || e.Kind == LogKind.Fim))
+                Assert.AreEqual(BallZone.Centro, e.Zone);
+        }
+
+        [Test] public void Zona_NaoMudaOResultado()
+        {
+            // Impressão de cada partida: "casa-fora|" + quantidade de entradas + "|" + soma dos Text.Length.
+            // Gravada para as sementes 1..20 ANTES de mexer no Core e colada aqui.
+            string[] antes =
+            {
+                "0-4|26|1617", "0-0|27|1347", "2-1|26|1589", "2-3|27|1774", "0-1|27|1408",
+                "1-0|27|1468", "3-1|26|1508", "3-0|27|1630", "0-0|26|1341", "1-2|28|1673",
+                "0-0|26|1294", "1-1|27|1585", "1-2|28|1619", "0-1|28|1485", "1-1|26|1402",
+                "1-1|26|1436", "0-2|28|1505", "1-0|28|1532", "2-1|27|1614", "4-1|29|1830"
+            };
+            for (int seed = 1; seed <= 20; seed++)
+            {
+                var (sim, _) = TestFactory.Match(seed: seed);
+                MatchRunner.RunToEnd(sim, new PassiveController(), new PassiveController());
+                string agora = $"{sim.HomeGoals}-{sim.AwayGoals}|{sim.Log.Count}|{sim.Log.Sum(e => e.Text.Length)}";
+                Assert.AreEqual(antes[seed - 1], agora, "semente " + seed);
+            }
+        }
+
         static void SetAll(Team team, int value)
         {
             foreach (var p in team.Squad)

@@ -32,6 +32,19 @@ namespace Game.Core
 
     public enum LogKind { Lance, Gol, Defesa, Cartao, Expulsao, Traco, Sinergia, Ordem, Substituicao, Intervalo, Fim }
 
+    // Onde a bola está no campo. "Casa" é o campo de defesa do mandante.
+    public enum BallZone { AreaCasa, MeioCasa, Centro, MeioFora, AreaFora }
+
+    // Zonas derivadas do lado que ataca (nunca sorteadas).
+    public static class BallZones
+    {
+        // Construção da jogada: o mandante ataca pelo meio do campo do visitante e vice-versa.
+        public static BallZone Build(Side attack) => attack == Side.Home ? BallZone.MeioFora : BallZone.MeioCasa;
+
+        // Finalização: a bola chega à área do time que sofre o ataque.
+        public static BallZone Finish(Side attack) => attack == Side.Home ? BallZone.AreaFora : BallZone.AreaCasa;
+    }
+
     // Uma linha do relato da partida.
     public class MatchLogEntry
     {
@@ -42,6 +55,8 @@ namespace Game.Core
         public string TraitId;
         public string SynergyId;
         public string Text;
+        // Onde a bola estava neste momento (para o campo 2D).
+        public BallZone Zone;
     }
 
     public class PlayerMatchStats
