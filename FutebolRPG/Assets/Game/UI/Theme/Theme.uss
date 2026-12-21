@@ -419,3 +419,91 @@
 .ligacao--ativa {
     background-color: var(--estrategia);
 }
+
+/* ---------- Escalação (Task 6) ---------- */
+
+/* O campo: o PitchElement desenha as linhas; os botões dos slots ficam por cima. */
+.campo-host {
+    width: 640px;
+    margin-right: 24px;
+}
+
+.campo {
+    width: 640px;
+    height: 760px;
+}
+
+.slot-campo {
+    -unity-font-definition: url("../Fonts/JetBrainsMono-Regular.ttf");
+    font-size: 17px;
+    color: var(--giz);
+    background-color: var(--lousa);
+    border-width: 2px;
+    border-color: var(--cal);
+    border-radius: 6px;
+    padding: 4px 8px;
+    margin: 0;
+    width: 112px;
+    -unity-text-align: middle-center;
+    white-space: normal;
+}
+
+.slot-campo:hover {
+    background-color: var(--cal);
+}
+
+/* Slot que está sendo escolhido: ordem do técnico, então estratégia. */
+.slot-campo--escolhido {
+    border-color: var(--estrategia);
+    color: var(--estrategia);
+}
+
+.slot-campo:disabled {
+    opacity: 0.4;
+}
+
+.coluna-escalacao {
+    flex-grow: 1;
+    min-width: 560px;
+}
+
+.painel--escolha {
+    margin-bottom: 12px;
+    margin-right: 0;
+    max-height: 420px;
+}
+
+.painel--banco {
+    flex-grow: 1;
+    margin-right: 0;
+    margin-bottom: 8px;
+}
+
+.linha-jogador {
+    -unity-font-definition: url("../Fonts/InstrumentSans-Bold.ttf");
+    font-size: 20px;
+    color: var(--giz);
+    background-color: var(--lousa);
+    border-width: 0;
+    border-bottom-width: 1px;
+    border-color: var(--cal);
+    border-radius: 0;
+    margin: 0;
+    padding: 8px 12px;
+    -unity-text-align: middle-left;
+}
+
+.linha-jogador:hover {
+    background-color: var(--cal);
+}
+
+.linha-jogador--atual {
+    color: var(--estrategia);
+}
+
+.linha-jogador-banco {
+    font-size: 20px;
+    padding: 8px 12px;
+    border-bottom-width: 1px;
+    border-color: var(--cal);
+}

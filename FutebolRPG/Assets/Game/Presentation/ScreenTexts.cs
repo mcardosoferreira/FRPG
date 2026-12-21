@@ -128,6 +128,34 @@ namespace Game.Presentation
 
         public static string SkillBought(string name) => "Habilidade comprada: " + name;
 
+        // ---- Escalação e formação ----
+
+        public static string LineupMissing(int n) => n == 1 ? "Falta 1 jogador." : $"Faltam {n} jogadores.";
+        public const string LineupDuplicate = "Mesmo jogador em dois lugares.";
+        public const string LineupConfirmed = "Escalação confirmada.";
+
+        // "Lucas (MEI) jogando de ZAG": a posição dele e a do slot.
+        public static string LineupOutOfPosition(string name, Game.Core.Position own, Game.Core.Position slot)
+            => $"{name} ({Texts.PositionShort(own)}) jogando de {Texts.PositionShort(slot)}";
+
+        public static string LineupTired(string name, int fatigue) => $"{name} está cansado: {fatigue}";
+
+        // O que o botão do slot mostra no campo: a posição do slot e o sobrenome de quem joga ("—" se vazio).
+        public static string PitchSlot(LineupViewModel vm, LineupViewModel.Slot slot)
+        {
+            string quem = "—";
+            if (slot.PlayerId != null)
+            {
+                var row = vm.RowOf(slot.PlayerId);
+                if (row != null) quem = row.Name.Substring(row.Name.LastIndexOf(' ') + 1);
+            }
+            return Texts.PositionShort(slot.Position) + "\n" + quem;
+        }
+
+        // "MEI · moral 70 · fadiga 12": o que as listas mostram ao lado do nome.
+        public static string LineupRowStats(LineupViewModel.PlayerRow r)
+            => $"{r.PositionShort} · moral {r.Morale} · fadiga {r.Fatigue}";
+
         // ---- Avisos do GameApp ----
 
         public const string ScreenNotReady = "Esta tela chega numa próxima versão.";

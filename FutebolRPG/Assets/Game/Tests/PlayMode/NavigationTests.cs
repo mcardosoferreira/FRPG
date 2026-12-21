@@ -260,5 +260,55 @@ namespace Game.PlayMode.Tests
             Assert.AreEqual("", app.Root.Q<Label>("motivo-bloqueio").text);
             CollectionAssert.IsEmpty(excecoes);
         }
+
+        // Escalação: o rascunho não toca a sessão até "Confirmar"; confirmar grava no Core e salva.
+        [UnityTest] public IEnumerator Escalacao_Rascunho_Confirmar_Salva()
+        {
+            yield return AbrirJogo();
+            var app = App;
+            app.NewSeason();
+            yield return null;
+            var g = app.Session;
+            g.State.PendingEvents.Clear();
+            string formacaoAntes = g.UserTeam.FormationId;
+            var idsAntes = g.UserTeam.LineupIds.ToList();
+
+            Clicar(app.Root.Q<Button>("escalacao"));
+            yield return null;
+            Assert.AreEqual(ScreenId.Escalacao, app.Current);
+            Assert.AreEqual(11, app.Root.Query<Button>(className: "slot-campo").ToList().Count);
+
+            // Troca de formação e tira um jogador: só o rascunho muda.
+            string outra = g.Data.Formations.Keys.First(k => k != formacaoAntes);
+            Clicar(app.Root.Q<Button>("formacao-" + outra));
+            yield return null;
+            Clicar(app.Root.Q<Button>("slot-0"));
+            yield return null;
+            Clicar(app.Root.Q<Button>("tirar"));
+            yield return null;
+            // A troca de formação pode já ter deixado vagas; seja quantas forem, há motivo e não confirma.
+            StringAssert.Contains("jogador", app.Root.Q<Label>("motivo").text);
+            Assert.IsFalse(app.Root.Q<Button>("confirmar").enabledSelf);
+            Assert.AreEqual(formacaoAntes, g.UserTeam.FormationId);
+            CollectionAssert.AreEqual(idsAntes, g.UserTeam.LineupIds);
+
+            // Automático completa; confirmar grava no Core e salva o arquivo.
+            Clicar(app.Root.Q<Button>("automatico"));
+            yield return null;
+            Assert.IsTrue(app.Root.Q<Button>("confirmar").enabledSelf);
+            Clicar(app.Root.Q<Button>("confirmar"));
+            yield return null;
+            var (formacaoIa, idsIa) = Game.Core.AiManager.ChooseLineup(g.UserTeam, g.Data);
+            Assert.AreEqual(11, g.UserTeam.LineupIds.Count);
+            Assert.AreEqual(formacaoIa, g.UserTeam.FormationId);
+            Assert.AreEqual(g.Save(), File.ReadAllText(SavePath), "confirmar a escalação salva");
+            Assert.AreEqual(ScreenId.Escalacao, app.Current);
+
+            // Esc/Voltar leva ao hub.
+            app.Back();
+            yield return null;
+            Assert.AreEqual(ScreenId.Semana, app.Current);
+            CollectionAssert.IsEmpty(excecoes);
+        }
     }
 }

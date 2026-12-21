@@ -238,6 +238,7 @@ namespace Game.UI
                 case ScreenId.Evento: return new EventoScreen();
                 case ScreenId.Treino: return new TreinoScreen();
                 case ScreenId.Tecnico: return new TecnicoScreen();
+                case ScreenId.Escalacao: return new EscalacaoScreen();
                 default: return null;
             }
         }
