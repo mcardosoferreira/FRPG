@@ -110,5 +110,36 @@ namespace Game.App.Tests
             s.LevelsThisSeason = 1; s.TraitsThisSeason.Clear();
             Assert.AreEqual("Nesta temporada: +1 nível", ScreenTexts.SeasonGains(s));
         }
+
+        [Test] public void Elenco_MarcadoresTitularEBase()
+        {
+            var r = new SquadViewModel.Row();
+            Assert.AreEqual("", ScreenTexts.SquadTags(r));
+            r.IsStarter = true;
+            Assert.AreEqual("TITULAR", ScreenTexts.SquadTags(r));
+            r.IsYouth = true;
+            Assert.AreEqual("TITULAR · BASE", ScreenTexts.SquadTags(r));
+            r.IsStarter = false;
+            Assert.AreEqual("BASE", ScreenTexts.SquadTags(r));
+        }
+
+        [Test] public void Ficha_CasosVazios()
+        {
+            Assert.AreEqual("Jogador não encontrado.", ScreenTexts.PlayerNotFound);
+            var s = new PlayerSheetViewModel();
+            Assert.AreEqual("Nenhum traço ainda.", ScreenTexts.TraitsEmpty(s));
+            s.Traits.Add(new PlayerSheetViewModel.TraitLine { Name = "Artilheiro", Description = "..." });
+            Assert.AreEqual("", ScreenTexts.TraitsEmpty(s));
+        }
+
+        [Test] public void Avisos_DoGameApp()
+        {
+            Assert.AreEqual("Esta tela chega numa próxima versão.", ScreenTexts.ScreenNotReady);
+            Assert.AreEqual("Não foi possível salvar: disco cheio", ScreenTexts.SaveFailed("disco cheio"));
+            Assert.AreEqual("Não foi possível abrir a tela: x", ScreenTexts.ScreenFailed("x"));
+            Assert.AreEqual("Não foi possível abrir o save: x", ScreenTexts.SaveOpenFailed("x"));
+            Assert.AreEqual("Não foi possível guardar o save ruim à parte: x", ScreenTexts.SetAsideFailed("x"));
+            Assert.AreEqual("Não foi possível começar a temporada: x", ScreenTexts.NewSeasonFailed("x"));
+        }
     }
 }

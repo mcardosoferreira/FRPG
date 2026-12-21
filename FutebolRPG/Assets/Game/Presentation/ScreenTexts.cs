@@ -66,5 +66,32 @@ namespace Game.Presentation
             partes.AddRange(s.TraitsThisSeason);
             return partes.Count == 0 ? "Nesta temporada: nada novo ainda." : "Nesta temporada: " + string.Join(" · ", partes);
         }
+
+        // ---- Elenco ----
+
+        // Marcadores ao lado do nome: "TITULAR", "BASE", os dois ou "" (nenhum).
+        public static string SquadTags(SquadViewModel.Row r)
+        {
+            var partes = new List<string>();
+            if (r.IsStarter) partes.Add("TITULAR");
+            if (r.IsYouth) partes.Add("BASE");
+            return string.Join(" · ", partes);
+        }
+
+        // ---- Ficha: casos vazios ----
+
+        public const string PlayerNotFound = "Jogador não encontrado.";
+
+        // "" quando o jogador tem traços (a tela então lista os traços).
+        public static string TraitsEmpty(PlayerSheetViewModel s) => s.Traits.Count == 0 ? "Nenhum traço ainda." : "";
+
+        // ---- Avisos do GameApp ----
+
+        public const string ScreenNotReady = "Esta tela chega numa próxima versão.";
+        public static string ScreenFailed(string detail) => "Não foi possível abrir a tela: " + detail;
+        public static string SaveFailed(string detail) => "Não foi possível salvar: " + detail;
+        public static string SaveOpenFailed(string detail) => "Não foi possível abrir o save: " + detail;
+        public static string SetAsideFailed(string detail) => "Não foi possível guardar o save ruim à parte: " + detail;
+        public static string NewSeasonFailed(string detail) => "Não foi possível começar a temporada: " + detail;
     }
 }

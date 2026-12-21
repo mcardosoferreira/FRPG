@@ -43,7 +43,7 @@ namespace Game.UI
             var vm = PlayerSheetViewModel.From(app.Session, arg as string);
             if (vm == null)
             {
-                nome.text = "Jogador não encontrado.";
+                nome.text = ScreenTexts.PlayerNotFound;
                 cabecalho.text = nivelXp.text = temporada.text = "";
                 return;
             }
@@ -69,7 +69,8 @@ namespace Game.UI
                 atributos.Add(linha);
             }
 
-            if (vm.Traits.Count == 0) tracos.Add(UiKit.NewLabel("Nenhum traço ainda.", "anotacao"));
+            string semTracos = ScreenTexts.TraitsEmpty(vm);
+            if (semTracos != "") tracos.Add(UiKit.NewLabel(semTracos, "anotacao"));
             foreach (var t in vm.Traits)
             {
                 tracos.Add(UiKit.NewLabel(t.Name, "texto", "fonte-texto-forte", "acento-traco"));

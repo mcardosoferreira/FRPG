@@ -90,8 +90,19 @@ namespace Game.UI
             toastHost.AddToClassList("avisos");
             app.Add(toastHost);
 
-            store = new SaveStore(SaveDirectoryOverride ?? Application.persistentDataPath);
-            LoadSave();
+            // Abrir o save não pode deixar a interface pela metade: qualquer falha aqui
+            // vira a mensagem de erro da tela inicial.
+            try
+            {
+                store = new SaveStore(SaveDirectoryOverride ?? Application.persistentDataPath);
+                LoadSave();
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning("Falha ao abrir o save: " + e);
+                Session = null;
+                LoadError = ScreenTexts.SaveOpenFailed(e.Message);
+            }
             Show(ScreenId.Inicio);
         }
 
@@ -117,16 +128,21 @@ namespace Game.UI
         // ---- Navegação ----
 
         // Abre uma tela. Telas raiz (início, semana, fim) zeram o caminho de volta.
+        // A pilha só muda se a tela montou e atualizou sem erro; senão fica a tela de antes e um aviso.
         public void Show(ScreenId id, object arg = null)
         {
-            if (!TryGetScreen(id, out var screen, out var element))
+            if (!HasScreen(id))
             {
-                Toast("Esta tela chega numa próxima versão.");
+                Toast(ScreenTexts.ScreenNotReady);
+                return;
+            }
+            if (!TryBuild(id, out var screen, out var element) || !Display(screen, element, arg))
+            {
+                RedisplayTop();
                 return;
             }
             if (AppFlow.IsRoot(id)) stack.Clear();
             stack.Add(new Entry { Id = id, Arg = arg });
-            Display(screen, element, arg);
         }
 
         // Volta uma tela. Numa tela raiz (como o hub) não faz nada.
@@ -134,32 +150,47 @@ namespace Game.UI
         {
             if (stack.Count <= 1) return;
             stack.RemoveAt(stack.Count - 1);
-            var top = stack[stack.Count - 1];
-            if (TryGetScreen(top.Id, out var screen, out var element)) Display(screen, element, top.Arg);
+            RedisplayTop();
         }
 
-        void Display(IScreen screen, VisualElement element, object arg)
+        // Mostra de novo a tela do topo da pilha (já montada antes).
+        void RedisplayTop()
+        {
+            if (stack.Count == 0) return;
+            var top = stack[stack.Count - 1];
+            if (built.TryGetValue(top.Id, out var pair)) Display(pair.screen, pair.element, top.Arg);
+        }
+
+        // Troca a tela visível e atualiza. Devolve false se o Refresh falhou (o aviso já foi mostrado).
+        bool Display(IScreen screen, VisualElement element, object arg)
         {
             screenHost.Clear();
             screenHost.Add(element);
-            RefreshScreen(screen, arg);
+            return RefreshScreen(screen, arg);
         }
 
         // Refresh também pode lançar (ex.: um view model com um caso não previsto): vira aviso.
-        void RefreshScreen(IScreen screen, object arg)
+        bool RefreshScreen(IScreen screen, object arg)
         {
             try
             {
                 screen.Refresh(this, arg);
+                return true;
             }
             catch (Exception e)
             {
                 Debug.LogWarning("Falha ao atualizar a tela " + screen.Id + ": " + e);
-                Toast(e.Message, true);
+                Toast(ScreenTexts.ScreenFailed(e.Message), true);
+                return false;
             }
         }
 
-        bool TryGetScreen(ScreenId id, out IScreen screen, out VisualElement element)
+        // A tela existe nesta versão: tem script e UXML.
+        bool HasScreen(ScreenId id)
+            => built.ContainsKey(id) || (CreateScreen(id) != null && screens.Any(s => s.Id == id && s.Uxml != null));
+
+        // Monta a tela na primeira vez (depois reaproveita). Falha ao montar vira aviso.
+        bool TryBuild(ScreenId id, out IScreen screen, out VisualElement element)
         {
             if (built.TryGetValue(id, out var pair))
             {
@@ -167,20 +198,36 @@ namespace Game.UI
                 element = pair.element;
                 return true;
             }
-            screen = CreateScreen(id);
+            screen = null;
             element = null;
-            var uxml = screens.FirstOrDefault(s => s.Id == id)?.Uxml;
-            if (screen == null || uxml == null) return false;
-
-            element = screen.Build(uxml);
-            element.style.flexGrow = 1;
-            built[id] = (screen, element);
-            return true;
+            try
+            {
+                var created = CreateScreen(id);
+                var uxml = screens.First(s => s.Id == id).Uxml;
+                var root = created.Build(uxml);
+                root.style.flexGrow = 1;
+                built[id] = (created, root);
+                screen = created;
+                element = root;
+                return true;
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning("Falha ao montar a tela " + id + ": " + e);
+                Toast(ScreenTexts.ScreenFailed(e.Message), true);
+                return false;
+            }
         }
+
+        // Só para testes: troca o script de uma tela (ex.: uma tela que falha ao montar).
+        // Devolver null usa o script normal. O teste volta para null no fim.
+        internal static Func<ScreenId, IScreen> ScreenFactoryOverride;
 
         // As telas que já existem. As outras entram nas próximas tasks.
         static IScreen CreateScreen(ScreenId id)
         {
+            var custom = ScreenFactoryOverride?.Invoke(id);
+            if (custom != null) return custom;
             switch (id)
             {
                 case ScreenId.Inicio: return new InicioScreen();
@@ -197,9 +244,9 @@ namespace Game.UI
         // Começa uma temporada nova, salva e abre o hub. Um save ruim é guardado à parte antes.
         public void NewSeason()
         {
+            if (LoadError != null) SetAsideBrokenSave();
             try
             {
-                if (LoadError != null) store.SetAsideBroken();
                 // A semente vem do relógio aqui, na camada Unity; o Core só recebe o número.
                 ulong seed = (ulong)DateTime.UtcNow.Ticks;
                 Session = GameSession.NewSeason(Data, seed);
@@ -208,11 +255,26 @@ namespace Game.UI
             catch (Exception e)
             {
                 Debug.LogWarning("Falha ao criar a temporada: " + e);
-                Toast("Não foi possível começar a temporada: " + e.Message, true);
+                Toast(ScreenTexts.NewSeasonFailed(e.Message), true);
                 return;
             }
             SaveNow();
             Show(ScreenId.Semana);
+        }
+
+        // Se não der para guardar o save ruim à parte, avisa e segue: a próxima gravação o
+        // transforma em temporada.json.bak (o SaveStore não apaga a versão anterior).
+        void SetAsideBrokenSave()
+        {
+            try
+            {
+                store?.SetAsideBroken();
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning("Falha ao guardar o save ruim: " + e);
+                Toast(ScreenTexts.SetAsideFailed(e.Message), true);
+            }
         }
 
         // Volta para a temporada salva, na tela certa para o momento dela.
@@ -221,7 +283,7 @@ namespace Game.UI
             if (Session == null) return;
             var target = AppFlow.OnOpen(Session);
             // O fim de temporada ainda não tem tela (Task 9): até lá, o hub mostra que acabou.
-            if (!TryGetScreen(target, out _, out _)) target = ScreenId.Semana;
+            if (!HasScreen(target)) target = ScreenId.Semana;
             Show(target);
         }
 
@@ -242,8 +304,9 @@ namespace Game.UI
             RefreshCurrent();
         }
 
-        // Salva fora da partida (o Core recusa salvar durante a partida). Também salva no fim da
-        // temporada, para o "Continuar" abrir o fim de temporada. Falha ao gravar vira aviso.
+        // Regra do save: grava em toda fase menos a Partida. Na Semana, para guardar cada ação;
+        // no FimDeTemporada, para o "Continuar" abrir o fim da temporada. Na Partida o Core
+        // recusa salvar (a partida recomeça do zero se o jogo fechar). Falha ao gravar vira aviso.
         void SaveNow()
         {
             if (Session == null || Session.State.Phase == WeekPhase.Partida) return;
@@ -254,7 +317,7 @@ namespace Game.UI
             catch (Exception e)
             {
                 Debug.LogWarning("Falha ao salvar: " + e);
-                Toast("Não foi possível salvar: " + e.Message, true);
+                Toast(ScreenTexts.SaveFailed(e.Message), true);
             }
         }
 
@@ -270,7 +333,7 @@ namespace Game.UI
         // Mostra um aviso no canto da tela por UiSettings.ToastSeconds. Erros em cor de tensão.
         public void Toast(string message, bool isError = false)
         {
-            if (toastHost == null) return;
+            if (toastHost == null || Ui == null) return;
             var label = new Label(message);
             label.AddToClassList("aviso");
             if (isError) label.AddToClassList("aviso--erro");

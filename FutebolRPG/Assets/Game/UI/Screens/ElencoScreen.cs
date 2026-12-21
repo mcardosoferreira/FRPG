@@ -71,22 +71,13 @@ namespace Game.UI
             linha.userData = r;
             linha.Q<Label>("pos").text = r.PositionShort;
             linha.Q<Label>("nome").text = r.Name;
-            linha.Q<Label>("detalhe").text = Detalhe(r);
+            linha.Q<Label>("detalhe").text = ScreenTexts.SquadTags(r);
             UiKit.SetShown(linha.Q("marca-traco"), r.HasPendingOffer);
             linha.Q<Label>("nivel").text = r.Level.ToString();
             linha.Q<Label>("idade").text = r.Age.ToString();
             linha.Q<Label>("attrs").text = r.KeyAttrs;
             linha.Q<MeterBar>("moral").Set(r.Morale, Player.MaxMeter);
             linha.Q<MeterBar>("fadiga").Set(r.Fatigue, Player.MaxMeter);
-        }
-
-        // Marcadores curtos ao lado do nome: titular e base.
-        static string Detalhe(SquadViewModel.Row r)
-        {
-            var partes = new List<string>();
-            if (r.IsStarter) partes.Add("TITULAR");
-            if (r.IsYouth) partes.Add("BASE");
-            return string.Join(" · ", partes);
         }
     }
 }
