@@ -1,0 +1,13 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <!-- Tela inicial: começar ou continuar a temporada. Os nomes (name) são o contrato com InicioScreen.cs. -->
+    <ui:VisualElement class="tela tela--centro">
+        <ui:Label text="Futebol RPG" class="titulo fonte-placar" />
+        <ui:Label text="a prancheta do técnico" class="anotacao" />
+        <ui:Label name="erro-save" class="erro" />
+        <ui:VisualElement class="coluna-botoes">
+            <ui:Button name="continuar" text="Continuar" class="botao botao--primario" />
+            <ui:Label name="motivo-continuar" class="motivo" />
+            <ui:Button name="nova-temporada" text="Nova temporada" class="botao" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

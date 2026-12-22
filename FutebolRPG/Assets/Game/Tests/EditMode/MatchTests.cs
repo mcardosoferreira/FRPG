@@ -116,6 +116,42 @@ namespace Game.Core.Tests
             }
         }
 
+        [Test] public void Zona_GolDoMandante_NaAreaDoVisitante()
+        {
+            var (sim, _) = TestFactory.Match(seed: 3);
+            MatchRunner.RunToEnd(sim, new PassiveController(), new PassiveController());
+            foreach (var e in sim.Log.Where(e => e.Kind == LogKind.Gol))
+                Assert.AreEqual(e.Side == Side.Home ? BallZone.AreaFora : BallZone.AreaCasa, e.Zone, e.Text);
+        }
+
+        [Test] public void Zona_PausasEOrdens_NoCentro()
+        {
+            var (sim, _) = TestFactory.Match(seed: 3);
+            MatchRunner.RunToEnd(sim, new PassiveController(), new PassiveController());
+            foreach (var e in sim.Log.Where(e => e.Kind == LogKind.Intervalo || e.Kind == LogKind.Fim))
+                Assert.AreEqual(BallZone.Centro, e.Zone);
+        }
+
+        [Test] public void MesmaSemente_MesmoRelatoEZonas()
+        {
+            // Sem resultado gravado: só compara duas rodadas da mesma semente, para qualquer dado ou ajuste.
+            for (int seed = 1; seed <= 20; seed++)
+            {
+                var (a, _) = TestFactory.Match(seed: seed);
+                var (b, _) = TestFactory.Match(seed: seed);
+                MatchRunner.RunToEnd(a, new PassiveController(), new PassiveController());
+                MatchRunner.RunToEnd(b, new PassiveController(), new PassiveController());
+                Assert.AreEqual(a.HomeGoals, b.HomeGoals, "semente " + seed);
+                Assert.AreEqual(a.AwayGoals, b.AwayGoals, "semente " + seed);
+                Assert.AreEqual(a.Log.Count, b.Log.Count, "semente " + seed);
+                for (int i = 0; i < a.Log.Count; i++)
+                {
+                    Assert.AreEqual(a.Log[i].Text, b.Log[i].Text, $"semente {seed}, linha {i}");
+                    Assert.AreEqual(a.Log[i].Zone, b.Log[i].Zone, $"semente {seed}, zona da linha {i}");
+                }
+            }
+        }
+
         static void SetAll(Team team, int value)
         {
             foreach (var p in team.Squad)

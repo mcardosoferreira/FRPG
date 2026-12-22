@@ -1,0 +1,28 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <!-- Pós-jogo. Os nomes (name) são o contrato com PosJogoScreen.cs. -->
+    <ui:VisualElement class="tela">
+        <ui:VisualElement class="cabecalho">
+            <ui:VisualElement>
+                <ui:Label name="placar" class="titulo-placar" />
+                <ui:Label name="resultado" class="destaque" />
+            </ui:VisualElement>
+            <ui:Label name="posicao" class="anotacao" />
+        </ui:VisualElement>
+        <ui:VisualElement class="linha-paineis">
+            <ui:VisualElement class="painel painel--largo">
+                <ui:Label text="NOTAS E XP" class="rotulo" />
+                <ui:ScrollView name="notas" class="lista" />
+                <ui:VisualElement name="subidas" />
+            </ui:VisualElement>
+            <ui:VisualElement class="painel painel--largo">
+                <ui:Label text="RODADA" class="rotulo" />
+                <ui:VisualElement name="outros-resultados" />
+                <ui:Label text="TABELA" class="rotulo" />
+                <ui:VisualElement name="tabela" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:VisualElement class="rodape">
+            <ui:Button name="continuar" text="Continuar" class="botao botao--primario" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

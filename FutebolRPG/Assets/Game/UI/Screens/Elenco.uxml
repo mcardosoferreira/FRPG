@@ -1,0 +1,21 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <!-- Elenco do usuário. Os nomes (name) são o contrato com ElencoScreen.cs. -->
+    <ui:VisualElement class="tela">
+        <ui:VisualElement class="cabecalho">
+            <ui:Label text="Elenco" class="titulo-placar" />
+            <ui:Button name="escolher-traco" text="Escolher traço" class="botao botao--pequeno acento-traco" />
+            <ui:Button name="voltar" text="Voltar" class="botao botao--pequeno" />
+        </ui:VisualElement>
+        <ui:VisualElement class="linha linha--titulos">
+            <ui:Label text="POS" class="rotulo col-pos" />
+            <ui:Label text="NOME" class="rotulo col-nome" />
+            <ui:Label text="NÍV" class="rotulo col-num" />
+            <ui:Label text="IDADE" class="rotulo col-num" />
+            <ui:Label text="PRINCIPAIS" class="rotulo col-attrs" />
+            <ui:Label text="MORAL" class="rotulo col-barra" />
+            <ui:Label text="FADIGA" class="rotulo col-barra" />
+        </ui:VisualElement>
+        <ui:ListView name="lista-elenco" fixed-item-height="52" selection-type="None" class="lista" />
+        <ui:Label text="clique num jogador para abrir a ficha · marca âmbar = oferta de traço pendente" class="anotacao" />
+    </ui:VisualElement>
+</ui:UXML>

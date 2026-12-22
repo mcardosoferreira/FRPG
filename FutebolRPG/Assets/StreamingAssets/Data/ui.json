@@ -1,0 +1,5 @@
+{
+  "LanceDelaySeconds": 0.6,
+  "FastLanceDelaySeconds": 0.12,
+  "ToastSeconds": 4
+}

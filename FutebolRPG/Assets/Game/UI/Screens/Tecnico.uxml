@@ -1,0 +1,28 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <!-- Técnico: atributos e árvores de habilidades. Os nomes (name) são o contrato com TecnicoScreen.cs. -->
+    <ui:VisualElement class="tela">
+        <ui:VisualElement class="cabecalho">
+            <ui:Label text="Técnico" class="titulo-placar" />
+            <ui:Button name="voltar" text="Voltar" class="botao botao--pequeno" />
+        </ui:VisualElement>
+        <ui:VisualElement class="resumo-tecnico">
+            <ui:Label name="atributos" class="texto" />
+            <ui:Label name="extras" class="rotulo" />
+            <ui:Label name="pontos" class="destaque acento-estrategia" />
+        </ui:VisualElement>
+        <ui:VisualElement class="linha-paineis">
+            <ui:VisualElement class="painel painel--largo">
+                <ui:Label text="MOTIVADOR" class="rotulo" />
+                <ui:ScrollView class="lista">
+                    <ui:VisualElement name="ramo-Motivador" />
+                </ui:ScrollView>
+            </ui:VisualElement>
+            <ui:VisualElement class="painel painel--largo">
+                <ui:Label text="ESTRATEGISTA" class="rotulo" />
+                <ui:ScrollView class="lista">
+                    <ui:VisualElement name="ramo-Estrategista" />
+                </ui:ScrollView>
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

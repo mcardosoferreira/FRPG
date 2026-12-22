@@ -1,0 +1,22 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <!-- Eventos da semana, um de cada vez. Os nomes (name) são o contrato com EventoScreen.cs. -->
+    <ui:VisualElement class="tela">
+        <ui:VisualElement class="cabecalho">
+            <ui:Label text="Eventos" class="titulo-placar" />
+            <ui:Button name="voltar" text="Voltar" class="botao botao--pequeno" />
+        </ui:VisualElement>
+        <ui:Label name="restantes" class="rotulo" />
+        <ui:Label name="motivo-vazio" class="anotacao" />
+        <ui:VisualElement name="painel-evento" class="painel painel--largo">
+            <ui:Label name="titulo" class="destaque" />
+            <ui:Label name="jogador" class="rotulo" />
+            <ui:Label name="texto" class="texto" />
+            <ui:VisualElement name="escolhas" />
+        </ui:VisualElement>
+        <ui:VisualElement name="painel-resultado" class="painel painel--largo">
+            <ui:Label text="O QUE MUDOU" class="rotulo" />
+            <ui:VisualElement name="linhas-resultado" />
+            <ui:Button name="continuar" text="Continuar" class="botao botao--primario" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

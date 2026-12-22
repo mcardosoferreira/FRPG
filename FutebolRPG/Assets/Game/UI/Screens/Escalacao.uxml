@@ -1,0 +1,30 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <!-- Escalação e formação. Os nomes (name) são o contrato com EscalacaoScreen.cs. -->
+    <ui:VisualElement class="tela">
+        <ui:VisualElement class="cabecalho">
+            <ui:Label text="Escalação" class="titulo-placar" />
+            <ui:Button name="voltar" text="Voltar" class="botao botao--pequeno" />
+        </ui:VisualElement>
+        <ui:VisualElement class="linha-botoes linha-treino-topo">
+            <ui:VisualElement name="formacoes" class="linha-botoes" />
+            <ui:Label name="motivo" class="motivo" />
+            <ui:Button name="automatico" text="Automático" class="botao" />
+            <ui:Button name="confirmar" text="Confirmar escalação" class="botao botao--primario" />
+        </ui:VisualElement>
+        <ui:VisualElement class="linha-paineis">
+            <ui:VisualElement name="campo" class="campo-host" />
+            <ui:VisualElement class="coluna-escalacao">
+                <ui:VisualElement name="painel-escolha" class="painel painel--escolha">
+                    <ui:Label name="titulo-escolha" text="ESCOLHA O JOGADOR" class="rotulo" />
+                    <ui:ScrollView name="lista-escolha" class="lista" />
+                </ui:VisualElement>
+                <ui:VisualElement class="painel painel--banco">
+                    <ui:Label text="BANCO" class="rotulo" />
+                    <ui:ScrollView name="banco" class="lista" />
+                </ui:VisualElement>
+                <ui:Label name="avisos" class="motivo acento-tensao" />
+                <ui:Label name="escalacao-adversario" class="anotacao acento-estrategia" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

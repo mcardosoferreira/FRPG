@@ -1,0 +1,17 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <!-- Treino da semana. Os nomes (name) são o contrato com TreinoScreen.cs. -->
+    <ui:VisualElement class="tela">
+        <ui:VisualElement class="cabecalho">
+            <ui:Label text="Treino" class="titulo-placar" />
+            <ui:Button name="voltar" text="Voltar" class="botao botao--pequeno" />
+        </ui:VisualElement>
+        <ui:VisualElement class="linha-botoes linha-treino-topo">
+            <ui:Label name="vagas" class="destaque acento-estrategia" />
+            <ui:Label name="motivo" class="motivo" />
+            <ui:Button name="automatico" text="Automático" class="botao" />
+            <ui:Button name="confirmar" text="Confirmar treino" class="botao botao--primario" />
+        </ui:VisualElement>
+        <ui:ScrollView name="lista-treino" class="lista" />
+        <ui:Label text="escolha o foco de cada jogador · quem fica de fora descansa e recupera mais fadiga" class="anotacao" />
+    </ui:VisualElement>
+</ui:UXML>

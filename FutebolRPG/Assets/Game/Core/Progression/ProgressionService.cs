@@ -34,13 +34,20 @@ namespace Game.Core
             return Round(xp);
         }
 
+        // O XP que a partida realmente dá ao jogador: o XP-base (MatchXp) já com o bônus de "Aprendiz rápido".
+        // É exatamente o que AwardXp soma; a interface usa este método para mostrar o mesmo número.
+        public int AwardedMatchXp(Player p, PlayerMatchStats s) => AwardedXp(p, MatchXp(s, p.IsYouth));
+
+        // XP-base -> XP recebido (com o bônus de "Aprendiz rápido"). Sem XP-base, nada é recebido.
+        int AwardedXp(Player p, int xp) => xp <= 0 ? 0 : Round(xp * (1 + FastLearnerBonus(p)));
+
         // Soma o XP (já com o bônus de "Aprendiz rápido") e sobe quantos níveis couberem.
         // No PotentialLevel o XP continua acumulando, mas o nível não sobe.
         public List<LevelUp> AwardXp(Player p, int xp, IRandom rng)
         {
             var ups = new List<LevelUp>();
             if (xp <= 0) return ups;
-            p.Xp += Round(xp * (1 + FastLearnerBonus(p)));
+            p.Xp += AwardedXp(p, xp);
 
             while (p.Level < p.PotentialLevel && p.Xp >= XpForLevel(p.Level + 1))
             {

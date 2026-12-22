@@ -39,6 +39,7 @@ namespace Game.Core
                 Attacker = PickWeighted(att, BuildUpPositions, p => p.GetAttr(Attr.Passe) + p.GetAttr(Attr.Drible)),
                 Defender = PickWeighted(def, DefensePositions, p => p.GetAttr(Attr.Defesa)),
             };
+            _sim.SetBall(BallZones.Build(attackSide)); // a bola sobe pelo meio antes dos traços logarem
             TraitRules.Apply(ctx, _sim.Data); // traços e sinergias mexem em ctx.BuildUpBonus
 
             if (!Roll(BuildUpChance(ctx, att, def)))
@@ -50,6 +51,7 @@ namespace Game.Core
             else
             {
                 ctx.Stage = LanceStage.Finalizacao;
+                _sim.SetBall(BallZones.Finish(attackSide)); // a bola chega à área: pênalti, gol e defesa saem aqui
                 ctx.Shooter = PickWeighted(att, ShooterPositions, p => p.GetAttr(Attr.Finalizacao));
                 ctx.Keeper = Keeper(def);
                 // Parte das finalizações é pênalti; das outras, parte é bola aérea.

@@ -176,7 +176,7 @@ namespace Game.Core
         }
 
         // Escalação válida = 11 ids distintos do elenco, com exatamente 1 goleiro. null = válida.
-        internal static string LineupError(Team team, IList<string> ids)
+        public static string LineupError(Team team, IList<string> ids)
         {
             if (ids == null || ids.Count != 11) return "A escalação precisa de 11 jogadores.";
             if (ids.Distinct().Count() != ids.Count) return "Jogador repetido na escalação.";

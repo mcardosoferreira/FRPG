@@ -1,6 +1,9 @@
-# Roda os testes EditMode da Unity em modo batch e resume o resultado.
-# Uso: powershell -File tools/run-tests.ps1 [-Filter NomeDaClasseDeTeste]
-param([string]$Filter = "")
+# Roda os testes da Unity em modo batch e resume o resultado.
+# Uso: powershell -File tools/run-tests.ps1 [-Filter NomeDaClasseDeTeste] [-Platform EditMode|PlayMode]
+param(
+    [string]$Filter = "",
+    [ValidateSet("EditMode", "PlayMode")][string]$Platform = "EditMode"
+)
 
 $unity = "C:\Program Files\Unity\Hub\Editor\6000.4.10f1\Editor\Unity.exe"
 $root = Split-Path -Parent $PSScriptRoot
@@ -14,11 +17,16 @@ if (Test-Path $xml) { Remove-Item $xml -Force }
 # Sem -quit: o -runTests encerra a Unity sozinho.
 # Caminhos entre aspas: o PowerShell 5.1 junta o array sem aspas e quebraria caminhos com espaco.
 $unityArgs = @("-batchmode", "-nographics", "-projectPath", "`"$project`"",
-               "-runTests", "-testPlatform", "EditMode",
+               "-runTests", "-testPlatform", $Platform,
                "-testResults", "`"$xml`"", "-logFile", "`"$log`"")
 if ($Filter -ne "") { $unityArgs += @("-testFilter", "`"$Filter`"") }
 
-$proc = Start-Process -FilePath $unity -ArgumentList $unityArgs -Wait -PassThru -NoNewWindow
+# WaitForExit em vez de -Wait: o -Wait tambem espera os filhos da Unity, e o servidor do
+# compilador C# (VBCSCompiler) fica vivo uns 10 minutos depois de compilar.
+# Ler $proc.Handle logo no inicio garante que o ExitCode fica disponivel no PowerShell 5.1.
+$proc = Start-Process -FilePath $unity -ArgumentList $unityArgs -PassThru -NoNewWindow
+$null = $proc.Handle
+$proc.WaitForExit()
 $exitCode = $proc.ExitCode
 if (-not (Test-Path $xml)) {
     Write-Host "Resultado nao gerado (Unity saiu com codigo $exitCode). Erros do log:"
