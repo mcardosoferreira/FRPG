@@ -11,3 +11,6 @@ Reports/
 TestResults/
 .superpowers/
 tools/painel/status.json
+!tools/engine/Engine.csproj
+tools/engine/bin/
+tools/engine/obj/

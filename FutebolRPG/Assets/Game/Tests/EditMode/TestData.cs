@@ -1,14 +1,17 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using UnityEngine;
+using System.Runtime.CompilerServices;
 
 namespace Game.Core.Tests
 {
     // Ajudantes compartilhados pelos testes.
     public static class TestData
     {
-        public static string DataDir => Path.Combine(Application.streamingAssetsPath, "Data");
+        // A partir da pasta deste arquivo, para os testes rodarem no Unity e fora dele.
+        public static string DataDir => Path.GetFullPath(Path.Combine(ThisFolder(), "..", "..", "..", "StreamingAssets", "Data"));
+
+        static string ThisFolder([CallerFilePath] string file = "") => Path.GetDirectoryName(file);
 
         public static GameData Load() => GameDataLoader.LoadFromDirectory(DataDir);
 
