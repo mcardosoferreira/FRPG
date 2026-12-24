@@ -1,6 +1,6 @@
 [
   { "Id": "frio-nos-penaltis", "Name": "Frio nos pênaltis", "Description": "Nas cobranças de pênalti, converte bem mais.", "Positions": ["ATA", "MEI"], "Effect": "PenaltyAccuracy", "Value": 0.15, "ExcludesTraitIds": [] },
-  { "Id": "pavio-curto", "Name": "Pavio curto", "Description": "Desarma mais ao marcar, mas arrisca cartão no lance.", "Positions": ["ZAG", "LAT", "VOL"], "Effect": "AggressionWithCardRisk", "Value": 0.07, "ExcludesTraitIds": ["lider"] },
+  { "Id": "pavio-curto", "Name": "Pavio curto", "Description": "Desarma mais ao marcar, mas arrisca cartão no lance.", "Positions": ["ZAG", "LAT", "VOL"], "Effect": "AggressionWithCardRisk", "Value": 0.035, "ExcludesTraitIds": ["lider"] },
   { "Id": "lider", "Name": "Líder", "Description": "Quando o time sofre gol, a moral dos companheiros cai bem menos.", "Positions": ["GOL", "ZAG", "MEI"], "Effect": "TeamMoraleShield", "Value": 0.4, "ExcludesTraitIds": ["pavio-curto"] },
   { "Id": "folego-de-gato", "Name": "Fôlego de gato", "Description": "Cansado, mantém o rendimento: só age depois do limite de fadiga.", "Positions": ["LAT", "VOL", "MEI", "ATA"], "Effect": "NoLateFatigue", "Value": 0.05, "ExcludesTraitIds": [] },
   { "Id": "garra-na-virada", "Name": "Garra na virada", "Description": "Só quando o time está perdendo, finaliza com mais frieza.", "Positions": ["ATA", "MEI"], "Effect": "ClutchWhenLosing", "Value": 0.08, "ExcludesTraitIds": [] },
@@ -10,7 +10,7 @@
   { "Id": "xerife", "Name": "Xerife", "Description": "Fecha a zaga e intercepta a jogada pelo lado.", "Positions": ["ZAG", "LAT"], "Effect": "Interception", "Value": 0.05, "ExcludesTraitIds": [] },
   { "Id": "maestro", "Name": "Maestro", "Description": "Quando o time não está na frente, enxerga o passe que abre a defesa.", "Positions": ["MEI", "VOL"], "Effect": "PlaymakerVision", "Value": 0.04, "ExcludesTraitIds": [] },
   { "Id": "garcom", "Name": "Garçom", "Description": "Quando o time não está na frente, serve o companheiro no momento certo.", "Positions": ["MEI", "ATA"], "Effect": "PlaymakerVision", "Value": 0.06, "ExcludesTraitIds": [] },
-  { "Id": "reflexo-felino", "Name": "Reflexo felino", "Description": "Em pênalti ou chute de dentro da área, o goleiro salva o impossível.", "Positions": ["GOL"], "Effect": "SaveReflex", "Value": 0.025, "ExcludesTraitIds": [] },
+  { "Id": "reflexo-felino", "Name": "Reflexo felino", "Description": "Em pênalti ou chute de dentro da área, o goleiro salva o impossível.", "Positions": ["GOL"], "Effect": "SaveReflex", "Value": 0.013, "ExcludesTraitIds": [] },
   { "Id": "muralha", "Name": "Muralha", "Description": "No fim do jogo, cansado, o goleiro não cai de rendimento e fecha o gol.", "Positions": ["GOL"], "Effect": "NoLateFatigue", "Value": 0.10, "ExcludesTraitIds": [] },
   { "Id": "aprendiz-rapido", "Name": "Aprendiz rápido", "Description": "Ganha bem mais experiência em jogos, treinos e eventos.", "Positions": ["ZAG", "LAT", "VOL", "MEI", "ATA"], "Effect": "FastLearner", "Value": 0.5, "ExcludesTraitIds": [] },
   { "Id": "contra-ataque-letal", "Name": "Contra-ataque letal", "Description": "Quando o time está na frente, o rival se abre e ele corre para o espaço.", "Positions": ["ATA", "LAT", "MEI"], "Effect": "CounterAttack", "Value": 0.08, "ExcludesTraitIds": [] }
