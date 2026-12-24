@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Engine e testes da engine fora do Unity. Usa os mesmos arquivos do projeto Unity, sem cópias. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>Engine</AssemblyName>
+    <RootNamespace>FutebolRPG.Engine</RootNamespace>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <ServerGarbageCollector>true</ServerGarbageCollector>
+    <NoWarn>$(NoWarn);CS0649</NoWarn>
+    <Assets>$(MSBuildThisFileDirectory)../../FutebolRPG/Assets/</Assets>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(Assets)Game/Core/**/*.cs" LinkBase="Core" />
+    <Compile Include="$(Assets)Game/Tests/EditMode/**/*.cs" LinkBase="Tests" />
+    <!-- NUnit 3: a mesma geração do Unity (o 4 mudou os Assert). -->
+    <PackageReference Include="NUnit" Version="3.14.0" />
+    <!-- O Newtonsoft já vem com o SDK do .NET; o jogo continua usando o pacote do Unity. -->
+    <Reference Include="Newtonsoft.Json" HintPath="$(MSBuildToolsPath)/Newtonsoft.Json.dll" />
+  </ItemGroup>
+</Project>
