@@ -62,7 +62,7 @@ namespace FutebolRPG.Prototipo
                 foreach (var dir in Direcoes)
                 {
                     var ponto = j.Corpo.Posicao + new Vetor(dir.X * Frente(j.Time), dir.Y) * _a.Conducao;
-                    if (ponto.X > 1 && ponto.X < _a.CampoX - 1 && ponto.Y > 1 && ponto.Y < _a.CampoY - 1) d.Opcoes.Add(Conducao(j, ponto, agora));
+                    if (Dentro(ponto)) d.Opcoes.Add(Conducao(j, ponto, agora));
                     else fora++;
                 }
                 // Chutão, só apertado. Sem esta regra, todos afastam a bola e as crenças aprendem que tê-la atrás não vale nada.
@@ -71,7 +71,7 @@ namespace FutebolRPG.Prototipo
                 if (_detalhar)
                 {
                     if (fora > 0) d.Fora.Add(fora == 1 ? "Conduzir: 1 direção sairia do campo" : $"Conduzir: {fora} direções sairiam do campo");
-                    if (chute.Acao == Acao.Afastar) d.Fora.Add($"Chutar: chance de gol abaixo de {Math.Round(100 * _a.ChanceMinimaDeChute)}%");
+                    if (chute.Acao == Acao.Afastar) d.Fora.Add($"Chutar: chance de gol abaixo de {Medidas.N(100 * _a.ChanceMinimaDeChute, 1).Replace('.', ',')}%");
                     if (chute.Acao == Acao.Afastar && !Apertado(j)) d.Fora.Add("Afastar: só com adversário por perto");
                 }
             }
@@ -83,6 +83,22 @@ namespace FutebolRPG.Prototipo
             }
             return d;
         }
+
+        // Para onde levar a bola enquanto ainda a domina: a melhor condução, sem sorteio. Sem nenhuma, fica onde está.
+        public Vetor Espaco(Jogador j, double agora)
+        {
+            Opcao melhor = null;
+            foreach (var dir in Direcoes)
+            {
+                var ponto = j.Corpo.Posicao + new Vetor(dir.X * Frente(j.Time), dir.Y) * _a.Conducao;
+                if (!Dentro(ponto)) continue;
+                var o = Conducao(j, ponto, agora);
+                if (melhor == null || o.Nota > melhor.Nota) melhor = o;
+            }
+            return melhor?.Ponto ?? j.Corpo.Posicao;
+        }
+
+        bool Dentro(Vetor p) => p.X > 1 && p.X < _a.CampoX - 1 && p.Y > 1 && p.Y < _a.CampoY - 1;
 
         bool Apertado(Jogador j)
         {
@@ -170,7 +186,7 @@ namespace FutebolRPG.Prototipo
         Opcao Conducao(Jogador j, Vetor ponto, double agora)
         {
             var contas = _detalhar ? new List<double[]>() : null;
-            double meu = j.Corpo.TempoAte(ponto, 0) / _a.RitmoComBola, chance = 1;
+            double meu = j.Corpo.TempoAte(ponto, 0, _a.RitmoComBola(j.Ficha.Drible)), chance = 1;
             foreach (var m in _todos)
             {
                 if (m.Time == j.Time) continue;
@@ -203,7 +219,7 @@ namespace FutebolRPG.Prototipo
             melhor.Ganho = melhor.Acao == Acao.Afastar ? _a.Crencas.Chutao : 1;
             melhor.Perda = melhor.Acao == Acao.Afastar ? _a.GostoPelaPosse : -_a.Crencas.ChuteErrado; // chute que não entra ainda rende um pouco
             if (melhor.Acao == Acao.Afastar && _detalhar) melhor.Contas = new List<double[]>();
-            melhor.Nota = melhor.Acao == Acao.Afastar ? _a.Crencas.Chutao - _a.GostoPelaPosse : melhor.Chance + (1 - melhor.Chance) * _a.Crencas.ChuteErrado;
+            melhor.Nota = melhor.Acao == Acao.Afastar ? _a.Crencas.Chutao - _a.GostoPelaPosse : melhor.Chance + (1 - melhor.Chance) * _a.Crencas.ChuteErrado + _a.GostoPeloChute;
             return melhor;
         }
 

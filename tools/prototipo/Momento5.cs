@@ -15,7 +15,8 @@ namespace FutebolRPG.Prototipo
         public static readonly (string nome, Func<Ficha[]> fichas)[] Casos =
             new (string, Func<Ficha[]>)[] { ("Times iguais (tudo 10)", Medidas.Iguais) }
             .Concat(new[] { "Físico", "Drible", "Passe", "Mentalidade" }.Select(x => ($"Azul com {x} 18", (Func<Ficha[]>)(() => Medidas.Com(x, 18))))).ToArray();
-        public const int JogosPorCaso = 3;
+        // Os times iguais têm mais partidas, para observar o jogo; os outros servem para comparar atributos.
+        public static int JogosDo(int caso) => caso == 0 ? 6 : 3;
 
         public static string Versao(AjustesJogo a) => Medidas.Assinatura(a).ToString("x16").Substring(0, 4);
         public static Partida Jogar(int caso, int jogo, AjustesJogo a)
@@ -30,7 +31,7 @@ namespace FutebolRPG.Prototipo
             var a = new AjustesJogo();
             var m = System.Text.RegularExpressions.Regex.Match(codigo.Trim(), @"^T(\d)-J(\d)-(\d+):(\d\d(?:\.\d+)?)(?:-([0-9a-f]{4}))?$", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
             int caso = m.Success ? int.Parse(m.Groups[1].Value) - 1 : -1, jogo = m.Success ? int.Parse(m.Groups[2].Value) - 1 : -1;
-            if (caso < 0 || caso >= Casos.Length || jogo < 0 || jogo >= JogosPorCaso) { Console.Error.WriteLine("Código inválido. Exemplo: T1-J2-1:23.45-" + Versao(a)); return 2; }
+            if (caso < 0 || caso >= Casos.Length || jogo < 0 || jogo >= JogosDo(caso)) { Console.Error.WriteLine("Código inválido. Exemplo: T1-J2-1:23.45-" + Versao(a)); return 2; }
             if (m.Groups[5].Success && !m.Groups[5].Value.Equals(Versao(a), StringComparison.OrdinalIgnoreCase))
             { Console.Error.WriteLine($"Este código é da versão {m.Groups[5].Value}; o simulador agora é {Versao(a)} e os jogos mudaram."); return 1; }
             double t = int.Parse(m.Groups[3].Value) * 60 + double.Parse(m.Groups[4].Value, Pt);

@@ -16,6 +16,8 @@ namespace FutebolRPG.Prototipo
     //   diagnostico5      o que acontece nos jogos 5×5 e quanto rende cada ação
     //   calibrar5 [vezes] mede as crenças dos jogadores, para copiar em AjustesJogo.cs
     //   passos5 [Ajuste=valor ...]  o mesmo jogo com passos menores
+    //   firmeza5 [Ajuste=valor ...] quanto quem procura espaço troca de ideia, e o efeito no jogo
+    //   numeros5 [Ajuste=valor ...] gols e chutes, para comparar com partidas reais
     //   saldos5 [Ajuste=valor ...]  vantagem de cada atributo, trocando ajustes só nesta medição
     //   assinatura        um número que resume muitos passes, para comparar ambientes
     // Sai com 0 se deu certo, 1 se uma regra falhou e 2 se o comando está errado.
@@ -34,12 +36,14 @@ namespace FutebolRPG.Prototipo
             if (comando == "calibrar5" && args.Length >= 1) { Medidas.Calibrar(args.Length > 1 ? int.Parse(args[1]) : 8, 500, args.Skip(2).ToArray()); return 0; }
             if (comando == "passos5") { Medidas.Passos(2000, args.Skip(1).ToArray()); return 0; }
             if (comando == "saldos5") { Medidas.Saldos(args.Skip(1).ToArray()); return 0; }
+            if (comando == "firmeza5") { Medidas.Firmezas(args.Skip(1).ToArray()); return 0; }
+            if (comando == "numeros5") { Medidas.Numeros(args.Skip(1).ToArray()); return 0; }
             if (comando == "conferir5" && args.Length <= 2) return Medidas.Conferir(args.Length > 1 ? int.Parse(args[1]) : 1000);
             if (comando == "pagina5" && args.Length <= 2) { Pagina5.Gerar(args.Length > 1 ? args[1] : Path.Combine("Reports", "5x5.html")); return 0; }
             if (comando == "momento5" && args.Length == 2) return Momento5.Mostrar(args[1]);
             if (comando == "diagnostico5") { Medidas.Diagnostico(200); Medidas.Rendimento(1000); Medidas.Chutoes(200); return 0; }
             if (comando == "assinatura5" && args.Length == 1) { Console.WriteLine(Medidas.Assinatura(new AjustesJogo()).ToString("x16")); return 0; }
-            Console.Error.WriteLine("Comandos: conferir | pagina [arquivo] | assinatura | conferir5 [jogos] | pagina5 [arquivo] | momento5 <código> | diagnostico5 | calibrar5 | passos5 | saldos5 | assinatura5");
+            Console.Error.WriteLine("Comandos: conferir | pagina [arquivo] | assinatura | conferir5 [jogos] | pagina5 [arquivo] | momento5 <código> | diagnostico5 | calibrar5 | passos5 | firmeza5 | numeros5 | saldos5 | assinatura5");
             return 2;
         }
 

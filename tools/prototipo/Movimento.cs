@@ -29,15 +29,16 @@ namespace FutebolRPG.Prototipo
 
         // Tempo previsto para chegar a menos de "folga" metros do ponto: acelera até a máxima e mantém.
         // Só conta a velocidade na direção do ponto; quem corre para o outro lado precisa frear antes.
-        public double TempoAte(Vetor ponto, double folga)
+        // ritmo: fração da velocidade máxima, para quem corre com a bola. A arrancada é a mesma, como em Andar.
+        public double TempoAte(Vetor ponto, double folga, double ritmo = 1)
         {
             var falta = ponto - Posicao;
             double d = falta.Tamanho - folga;
             if (d <= 0) return 0;
-            double v = Velocidade.Escalar(falta.Direcao);
-            double acelerando = (Maxima * Maxima - v * v) / (2 * Aceleracao);
+            double maxima = Maxima * ritmo, v = Math.Min(maxima, Velocidade.Escalar(falta.Direcao));
+            double acelerando = (maxima * maxima - v * v) / (2 * Aceleracao);
             if (d <= acelerando) return (Math.Sqrt(v * v + 2 * Aceleracao * d) - v) / Aceleracao;
-            return (Maxima - v) / Aceleracao + (d - acelerando) / Maxima;
+            return (maxima - v) / Aceleracao + (d - acelerando) / maxima;
         }
     }
 

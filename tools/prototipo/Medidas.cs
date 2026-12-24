@@ -105,6 +105,8 @@ namespace FutebolRPG.Prototipo
             var com = Devolucoes(a, 200); var sem = Devolucoes(new AjustesJogo { GoleiroSemDevolucao = false }, 200);
             Ver("Goleiro não recebe devolução", com.proibidas == 0 && sem.proibidas > 0 && com.legais > 0,
                 $"{com.proibidas} em 200 jogos (sem a regra, {sem.proibidas}); passes permitidos ao goleiro: {com.legais}");
+            double firme = Trocas(a, 100), solto = Trocas(new AjustesJogo { Firmeza = 0 }, 100);
+            Ver("Quem procura espaço não fica trocando de ideia", firme < solto / 2, $"muda de lugar em {N(100 * firme, 1)}% das reavaliações (sem firmeza, {N(100 * solto, 1)}%)");
             Ver("Chutão é exceção", igual.PorJogo(x => x.Chutoes) < 0.2 * igual.PorJogo(x => x.Passes), $"{N(igual.PorJogo(x => x.Chutoes), 1)} por jogo, contra {N(igual.PorJogo(x => x.Passes), 1)} passes");
             Ver("A bola nunca fica esquecida", igual.MaiorEspera < 15, $"maior tempo sem dono {N(igual.MaiorEspera, 1)} s");
             var um = SimuladorDeJogo.Jogar(Iguais(), a, new XorShiftRandom(Semente), true);
@@ -120,13 +122,14 @@ namespace FutebolRPG.Prototipo
             Ver("Passo menor não muda o resultado", Math.Abs(fino / usado - 1) < 0.1, $"gols {N(usado)} com 1/32 s e {N(fino)} com 1/64 s, diferença de {N(100 * Math.Abs(fino / usado - 1), 0)}%");
 
             var saldos = new List<(string nome, double saldo, double erro)>();
-            Media Forte(string n) { var f = Medir(Com(n, 15), a, jogos * 2, novos); saldos.Add((n, f.Saldo, f.ErroDoSaldo)); return f; }
+            Media Forte(string n, int vezes = 2) { var f = Medir(Com(n, 15), a, jogos * vezes, novos); saldos.Add((n, f.Saldo, f.ErroDoSaldo)); return f; }
             double Certos(NumerosDoTime x) => (double)x.Certos / x.Passes;
             // Quem passa melhor arrisca passes mais difíceis, e a porcentagem do jogo não mostra a melhora.
             // Por isso a regra compara as mesmas escolhas, mudando só o toque.
             Media m = Medir(Com("Passe", 15), new AjustesJogo { EscolheComPasse = 10 }, jogos * 2, novos);
             Ver("Com as mesmas escolhas, mais Passe acerta mais", Certos(m.Soma[0]) > Certos(m.Soma[1]), $"{N(100 * Certos(m.Soma[0]), 1)}% contra {N(100 * Certos(m.Soma[1]), 1)}%");
-            m = Forte("Passe"); Console.WriteLine($"         Escolhendo cada um do seu jeito: {N(100 * Certos(m.Soma[0]), 1)}% contra {N(100 * Certos(m.Soma[1]), 1)}%"); Mostrar("Passe", m);
+            // Passe é o que menos pesa no saldo: com poucos jogos, o efeito some no acaso.
+            m = Forte("Passe", 8); Console.WriteLine($"         Escolhendo cada um do seu jeito: {N(100 * Certos(m.Soma[0]), 1)}% contra {N(100 * Certos(m.Soma[1]), 1)}%"); Mostrar("Passe", m);
             double Drib(NumerosDoTime x) => (double)x.Dribles / x.Disputas;
             m = Forte("Drible"); Ver("Mais Drible ganha mais disputas", Drib(m.Soma[0]) > Drib(m.Soma[1]), $"{N(100 * Drib(m.Soma[0]), 1)}% contra {N(100 * Drib(m.Soma[1]), 1)}%"); Mostrar("Drible", m);
             m = Forte("Defesa"); Ver("Mais Defesa toma mais a bola", Drib(m.Soma[1]) < Drib(m.Soma[0]), $"adversário ganha {N(100 * Drib(m.Soma[1]), 1)}% em vez de {N(100 * Drib(m.Soma[0]), 1)}%"); Mostrar("Defesa", m);
@@ -137,6 +140,8 @@ namespace FutebolRPG.Prototipo
             double Perda(NumerosDoTime x) => 1000 * x.Perda / x.Decisoes;
             m = Forte("Mentalidade"); Ver("Mais Mentalidade escolhe melhor", Perda(m.Soma[0]) < Perda(m.Soma[1]), $"perde {N(Perda(m.Soma[0]), 1)} contra {N(Perda(m.Soma[1]), 1)} milésimos de nota por decisão"); Mostrar("Mentalidade", m);
             m = Forte("Físico"); Ver("Mais Físico melhora o saldo", m.Saldo > 2 * m.ErroDoSaldo, $"{N(m.Saldo)} gol por jogo"); Mostrar("Físico", m);
+            var ritmos = new[] { 1, 5, 10, 15, 20 }.Select(a.RitmoComBola).ToArray();
+            Ver("Com a bola corre menos, e mais Drible corre mais", ritmos.All(r => r < 1) && ritmos.Zip(ritmos.Skip(1), (x, y) => x < y).All(x => x), string.Join(" ", ritmos.Select(r => N(100 * r, 0) + "%")) + " da velocidade sem a bola");
             Ver("Todo atributo ajuda a vencer", saldos.All(s => s.saldo > 2 * s.erro), "o que menos ajuda é " + saldos.OrderBy(s => s.saldo).First().nome);
             var maior = saldos.OrderByDescending(s => s.saldo).First();
             double outros = saldos.Where(s => s.nome != maior.nome).Average(s => s.saldo);
@@ -175,6 +180,34 @@ namespace FutebolRPG.Prototipo
                 }
             }
             return (proibidas, legais);
+        }
+
+        // De quem já vinha se desmarcando, em que parte das reavaliações o destino pula mais de 3 metros.
+        static double Trocas(AjustesJogo a, int jogos)
+        {
+            var pulos = new int[jogos]; var total = new int[jogos];
+            Parallel.For(0, jogos, new ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount / 2) }, i =>
+            {
+                var fotos = SimuladorDeJogo.Jogar(Iguais(), a, new XorShiftRandom(Semente + (ulong)i), true).Fotos;
+                for (int n = 1; n < fotos.Count; n++)
+                    for (int j = 0; j < 10; j++)
+                    {
+                        var antes = fotos[n - 1].Razoes[j]; var agora = fotos[n].Razoes[j];
+                        if (antes.Motivo != Motivo.Desmarca || agora.Motivo != Motivo.Desmarca) continue;
+                        total[i]++; if ((agora.Destino - antes.Destino).Tamanho > 3) pulos[i]++;
+                    }
+            });
+            return (double)pulos.Sum() / total.Sum();
+        }
+
+        // O mesmo jogo com o jogador cada vez mais firme no lugar que escolheu.
+        public static void Firmezas(string[] trocas)
+        {
+            foreach (double firmeza in new[] { 0, 0.1, 0.2, 0.3, 0.45, 0.6 })
+            {
+                var a = Trocar(trocas); a.Firmeza = firmeza;
+                Console.WriteLine($"  firmeza {N(firmeza)}: troca de lugar em {N(100 * Trocas(a, 100), 1)}% das reavaliações"); Resumo(Medir(Iguais(), a, 2000));
+            }
         }
 
         // O lance em que o time passou a ter a bola.
@@ -334,7 +367,7 @@ namespace FutebolRPG.Prototipo
             {
                 var partes = t.Split('=');
                 var campo = typeof(AjustesJogo).GetField(partes[0]) ?? throw new ArgumentException("Ajuste desconhecido: " + partes[0]);
-                campo.SetValue(a, double.Parse(partes[1], Pt));
+                campo.SetValue(a, campo.FieldType == typeof(bool) ? partes[1] == "1" : (object)double.Parse(partes[1], Pt));
             }
             return a;
         }
@@ -346,6 +379,14 @@ namespace FutebolRPG.Prototipo
             Console.WriteLine(string.Join(" ", trocas));
             Resumo(Medir(Iguais(), a, 1000));
             Console.WriteLine("  " + string.Join("  ", Atributos.Select(x => { var m = Medir(Com(x.nome, 15), a, 1000); return $"{x.nome} {(m.Saldo >= 0 ? "+" : "")}{N(m.Saldo)}"; })) + "  (± 0.06)");
+        }
+
+        // Só os números do jogo, para comparar com partidas reais.
+        public static void Numeros(string[] trocas)
+        {
+            var m = Medir(Iguais(), Trocar(trocas), 1500);
+            double chutes = m.PorJogo(x => x.Chutes), alvo = m.PorJogo(x => x.NoAlvo), gols = m.PorJogo(x => x.Gols);
+            Console.WriteLine($"  {N(gols)} gols, {N(chutes, 1)} chutes, {N(alvo, 1)} no alvo ({N(100 * alvo / chutes, 0)}%), {N(100 * gols / chutes, 1)}% dos chutes viram gol  {string.Join(" ", trocas)}");
         }
 
         // O mesmo jogo com passos cada vez menores: os números deveriam ficar parecidos.
