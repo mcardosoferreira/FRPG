@@ -38,6 +38,7 @@ namespace Game.UI
                 if (alvo != null) app.Show(ScreenId.EscolhaTraco, alvo);
             });
             root.Q("moral").Add(moral);
+            fadiga.AddToClassList("medidor--fadiga");
             root.Q("fadiga").Add(fadiga);
             return root;
         }

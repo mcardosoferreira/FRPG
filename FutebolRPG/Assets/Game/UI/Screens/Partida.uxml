@@ -16,21 +16,21 @@
                 </ui:VisualElement>
             </ui:VisualElement>
             <ui:VisualElement class="painel painel--largo painel--relato">
-                <ui:Label text="RELATO" class="rotulo" />
+                <ui:Label text="Relato" class="titulo-painel" />
                 <ui:ScrollView name="relato" class="lista" />
             </ui:VisualElement>
         </ui:VisualElement>
 
         <!-- Painel de PA: aparece por cima do campo em cada pausa de decisão (o relato fica à vista). -->
         <ui:VisualElement name="painel-decisao" class="painel painel--decisao">
-            <ui:Label text="PAUSA" class="rotulo" />
+            <ui:Label text="Pausa" class="rotulo" />
             <ui:Label name="titulo-decisao" class="destaque acento-estrategia" />
             <ui:Label name="pa" class="titulo-placar acento-estrategia pa-partida" />
             <ui:VisualElement name="ordens" class="ordens" />
             <ui:VisualElement name="painel-troca" class="painel-troca">
-                <ui:Label text="QUEM SAI" class="rotulo" />
+                <ui:Label text="Quem sai" class="rotulo" />
                 <ui:ScrollView name="lista-sai" class="lista lista-troca" />
-                <ui:Label text="QUEM ENTRA" class="rotulo" />
+                <ui:Label text="Quem entra" class="rotulo" />
                 <ui:ScrollView name="lista-entra" class="lista lista-troca" />
                 <ui:VisualElement class="linha-botoes">
                     <ui:Button name="cancelar-troca" text="Cancelar" class="botao" />

@@ -2,7 +2,7 @@
     <!-- Escolha de traço: três cartas. Os nomes (name) são o contrato com EscolhaTracoScreen.cs. -->
     <ui:VisualElement class="tela">
         <ui:VisualElement class="cabecalho">
-            <ui:Label name="titulo" class="titulo-placar acento-traco" />
+            <ui:Label name="titulo" class="titulo-tela acento-traco" />
             <ui:Button name="depois" text="Escolher depois" class="botao botao--pequeno" />
         </ui:VisualElement>
         <ui:Label name="jogador" class="rotulo" />

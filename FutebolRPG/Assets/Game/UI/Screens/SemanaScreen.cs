@@ -3,45 +3,43 @@ using UnityEngine.UIElements;
 
 namespace Game.UI
 {
-    // Hub da semana: resumo da rodada e os caminhos para as outras telas.
+    // A semana: os 11 titulares no campo, a lista do que falta fazer e o campeonato.
+    // O caminho para as outras telas e o "Jogar partida" ficam no menu do topo (TopMenu).
     public class SemanaScreen : IScreen
     {
         GameApp app;
-        Label rodada, adversario, escalacaoAdversario, posicao, objetivo, ofertasTraco, motivoBloqueio;
-        Button eventos, treino, tecnico, jogar, escolherTraco;
+        Label tituloEscalacao, escalacaoAdversario, objetivo;
+        Button traco, tecnico, treino, escalacao, eventos;
+        PitchElement campo;
+        ScrollView classificacao;
 
         public ScreenId Id => ScreenId.Semana;
 
         public VisualElement Build(VisualTreeAsset uxml)
         {
             var root = uxml.Instantiate();
-            rodada = root.Q<Label>("rodada");
-            adversario = root.Q<Label>("adversario");
+            tituloEscalacao = root.Q<Label>("titulo-escalacao");
             escalacaoAdversario = root.Q<Label>("escalacao-adversario");
-            posicao = root.Q<Label>("posicao");
             objetivo = root.Q<Label>("objetivo");
-            ofertasTraco = root.Q<Label>("ofertas-traco");
-            motivoBloqueio = root.Q<Label>("motivo-bloqueio");
-            eventos = root.Q<Button>("eventos");
-            treino = root.Q<Button>("treino");
-            tecnico = root.Q<Button>("tecnico");
-            jogar = root.Q<Button>("jogar");
-            escolherTraco = root.Q<Button>("escolher-traco");
+            classificacao = root.Q<ScrollView>("classificacao");
+            campo = new PitchElement();
+            campo.AddToClassList("campo--semana");
+            root.Q("campo").Add(campo);
 
-            UiKit.OnClick(eventos, () => app.Show(ScreenId.Evento));
-            UiKit.OnClick(treino, () => app.Show(ScreenId.Treino));
-            UiKit.OnClick(root.Q<Button>("escalacao"), () => app.Show(ScreenId.Escalacao));
-            UiKit.OnClick(root.Q<Button>("elenco"), () => app.Show(ScreenId.Elenco));
-            UiKit.OnClick(tecnico, () => app.Show(ScreenId.Tecnico));
-            UiKit.OnClick(root.Q<Button>("tabela"), () => app.Show(ScreenId.Tabela));
-            UiKit.OnClick(root.Q<Button>("menu"), () => app.Show(ScreenId.Inicio));
-            UiKit.OnClick(escolherTraco, () =>
+            traco = Tarefa(root, "escolher-traco", ScreenTexts.ChooseTraitButton);
+            tecnico = Tarefa(root, "tarefa-tecnico", "Técnico");
+            treino = Tarefa(root, "tarefa-treino", "Treino");
+            escalacao = Tarefa(root, "tarefa-escalacao", "Escalação");
+            eventos = Tarefa(root, "tarefa-eventos", "Eventos");
+            UiKit.OnClick(traco, () =>
             {
                 var alvo = TraitChoiceViewModel.FirstPending(app.Session);
                 if (alvo != null) app.Show(ScreenId.EscolhaTraco, alvo);
             });
-            // Um pedido novo a cada clique: a tela da partida só começa uma partida por pedido.
-            UiKit.OnClick(jogar, () => app.Show(ScreenId.Partida, new NewMatchRequest()));
+            UiKit.OnClick(tecnico, () => app.GoTo(ScreenId.Tecnico));
+            UiKit.OnClick(treino, () => app.GoTo(ScreenId.Treino));
+            UiKit.OnClick(escalacao, () => app.GoTo(ScreenId.Escalacao));
+            UiKit.OnClick(eventos, () => app.GoTo(ScreenId.Evento));
             return root;
         }
 
@@ -49,21 +47,88 @@ namespace Game.UI
         {
             this.app = app;
             var vm = WeekHubViewModel.From(app.Session);
-            rodada.text = ScreenTexts.Round(vm);
-            adversario.text = ScreenTexts.Opponent(vm);
+            tituloEscalacao.text = ScreenTexts.LineupTitle(vm);
             escalacaoAdversario.text = ScreenTexts.OpponentLineup(vm);
-            posicao.text = ScreenTexts.UserPosition(vm);
+            UiKit.SetShown(escalacaoAdversario, vm.OpponentLineup.Count > 0);
             objetivo.text = vm.ObjectiveText;
-            ofertasTraco.text = ScreenTexts.TraitOffers(vm);
-            escolherTraco.text = ScreenTexts.ChooseTraitButton;
-            UiKit.SetShown(escolherTraco, vm.HasPendingOffers);
-            eventos.text = ScreenTexts.Events(vm);
-            treino.text = ScreenTexts.Training(vm);
-            tecnico.text = ScreenTexts.Coach(vm);
 
-            // Só dá para jogar com a semana pronta; senão o motivo (eventos, escalação, fim da temporada) aparece ao lado.
-            jogar.SetEnabled(vm.CanPlay);
-            motivoBloqueio.text = vm.PlayBlockedReason ?? "";
+            UiKit.SetShown(traco, vm.HasPendingOffers);
+            Marcar(traco, ScreenTexts.TraitOffers(vm), false);
+            Marcar(tecnico, ScreenTexts.CoachTask(vm), vm.SkillPoints == 0);
+            Marcar(treino, ScreenTexts.TrainingTask(vm), vm.TrainingDone);
+            Marcar(escalacao, ScreenTexts.LineupTask(vm), vm.LineupReady);
+            Marcar(eventos, ScreenTexts.EventsTask(vm), vm.PendingEvents == 0);
+
+            DesenharTitulares();
+            DesenharClassificacao(vm.ObjectiveTopN);
+        }
+
+        // Uma linha da lista: bolinha (feito ou pendente), nome e situação. Clicar leva à tela.
+        static Button Tarefa(VisualElement root, string nome, string texto)
+        {
+            var linha = root.Q<Button>(nome);
+            var ponto = UiKit.Named(new VisualElement(), "ponto");
+            ponto.AddToClassList("tarefa__ponto");
+            linha.Add(ponto);
+            linha.Add(UiKit.NewLabel(texto, "tarefa__texto"));
+            linha.Add(UiKit.Named(UiKit.NewLabel("", "tarefa__valor"), "valor"));
+            foreach (var filho in linha.Children()) filho.pickingMode = PickingMode.Ignore;
+            return linha;
+        }
+
+        static void Marcar(Button linha, string valor, bool feito)
+        {
+            linha.Q<Label>("valor").text = valor;
+            linha.Q("ponto").EnableInClassList("tarefa__ponto--feito", feito);
+        }
+
+        // A escalação confirmada, com o campo deitado: o nosso gol à esquerda.
+        void DesenharTitulares()
+        {
+            campo.Clear();
+            var time = new LineupViewModel(app.Session);
+            foreach (var slot in time.Slots)
+            {
+                var row = time.RowOf(slot.PlayerId);
+                var jogador = new VisualElement { name = "titular-" + slot.Index };
+                jogador.AddToClassList("titular");
+                jogador.style.left = Length.Percent((1f - slot.Y) * 100f);
+                jogador.style.top = Length.Percent(slot.X * 100f);
+                jogador.style.translate = new Translate(Length.Percent(-50), Length.Percent(-50));
+
+                if (row != null)
+                {
+                    var rosto = new VisualElement();
+                    rosto.AddToClassList("rosto");
+                    rosto.AddToClassList("rosto--" + row.FaceId);
+                    jogador.Add(rosto);
+                }
+                var nome = new VisualElement();
+                nome.AddToClassList("titular__nome");
+                string posicao = Texts.PositionShort(slot.Position);
+                nome.Add(UiKit.PaintPosition(UiKit.NewLabel(posicao, "titular__posicao"), posicao));
+                nome.Add(UiKit.NewLabel(row == null ? ScreenTexts.FreeSeat : ScreenTexts.CardName(row)));
+                jogador.Add(nome);
+                campo.Add(jogador);
+            }
+        }
+
+        void DesenharClassificacao(int topo)
+        {
+            classificacao.Clear();
+            foreach (var r in TableViewModel.From(app.Session).Rows)
+            {
+                var linha = new VisualElement();
+                linha.AddToClassList("linha-classificacao");
+                linha.EnableInClassList("linha-classificacao--topo", r.Pos <= topo);
+                linha.EnableInClassList("linha-classificacao--usuario", r.IsUser);
+                linha.Add(UiKit.NewLabel(r.Pos.ToString(), "col-pos-tabela"));
+                linha.Add(UiKit.NewLabel(r.TeamName, "col-clube"));
+                linha.Add(UiKit.NewLabel(r.J.ToString(), "col-curta"));
+                linha.Add(UiKit.NewLabel(r.V.ToString(), "col-curta"));
+                linha.Add(UiKit.NewLabel(r.P.ToString(), "col-curta"));
+                classificacao.Add(linha);
+            }
         }
     }
 }

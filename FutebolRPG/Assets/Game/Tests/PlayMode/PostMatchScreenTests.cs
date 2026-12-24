@@ -81,7 +81,7 @@ namespace Game.PlayMode.Tests
             Clicar(app.Root.Q<Button>("continuar"));
             yield return null;
             Assert.AreEqual(ScreenId.Semana, app.Current);
-            Assert.AreEqual("Rodada 2 de 14", app.Root.Q<Label>("rodada").text);
+            StringAssert.StartsWith("Rodada 2 de 14,", app.Root.Q<Label>("rodada").text);
             app.Back();
             yield return null;
             Assert.AreEqual(ScreenId.Semana, app.Current);
@@ -123,7 +123,8 @@ namespace Game.PlayMode.Tests
 
             var botaoHub = app.Root.Q<Button>("escolher-traco");
             Assert.IsTrue(Visivel(botaoHub), "o hub oferece a escolha");
-            Assert.AreEqual("1 oferta de traço pendente", app.Root.Q<Label>("ofertas-traco").text);
+            Assert.AreEqual("1 oferta pendente", botaoHub.Q<Label>("valor").text);
+            Assert.AreEqual("1", app.Root.Q<Button>("menu-elenco").Q<Label>("contagem").text);
             Clicar(botaoHub);
             yield return null;
 
@@ -157,7 +158,7 @@ namespace Game.PlayMode.Tests
             CollectionAssert.Contains(p.TraitIds, oferta[1]);
             Assert.AreEqual(g.Save(), File.ReadAllText(SavePath), "escolher o traço salva");
             Assert.IsFalse(Visivel(app.Root.Q<Button>("escolher-traco")), "sem oferta o botão some");
-            Assert.AreEqual("", app.Root.Q<Label>("ofertas-traco").text);
+            Assert.IsFalse(Visivel(app.Root.Q<Button>("menu-elenco").Q<Label>("contagem")), "e a contagem do menu também");
             CollectionAssert.IsEmpty(excecoes);
         }
 
@@ -280,7 +281,7 @@ namespace Game.PlayMode.Tests
             yield return null;
             app.Act(() => { while (g.State.PendingEvents.Count > 0) g.ResolveEvent(0, 0); });
             yield return null;
-            Assert.AreEqual("Rodada 14 de 14", app.Root.Q<Label>("rodada").text);
+            StringAssert.StartsWith("Rodada 14 de 14,", app.Root.Q<Label>("rodada").text);
 
             yield return JogarPartidaAteOFim(app);
             Clicar(app.Root.Q<Button>("ver-pos-jogo"));
@@ -328,7 +329,7 @@ namespace Game.PlayMode.Tests
             yield return null;
             Assert.AreEqual(ScreenId.Semana, app.Current);
             Assert.IsFalse(app.Session.IsSeasonOver);
-            Assert.AreEqual("Rodada 1 de 14", app.Root.Q<Label>("rodada").text);
+            StringAssert.StartsWith("Rodada 1 de 14,", app.Root.Q<Label>("rodada").text);
             Assert.AreNotEqual(saveFim, File.ReadAllText(SavePath), "a temporada nova sobrescreveu o save");
             CollectionAssert.IsEmpty(excecoes);
         }

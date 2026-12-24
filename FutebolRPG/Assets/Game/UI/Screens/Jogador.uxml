@@ -3,28 +3,28 @@
     <ui:VisualElement class="tela">
         <ui:VisualElement class="cabecalho">
             <ui:VisualElement>
-                <ui:Label name="nome" class="titulo-placar" />
+                <ui:Label name="nome" class="titulo-tela" />
                 <ui:Label name="cabecalho" class="texto" />
             </ui:VisualElement>
             <ui:Button name="voltar" text="Voltar" class="botao botao--pequeno" />
         </ui:VisualElement>
         <ui:VisualElement class="linha-paineis">
-            <ui:VisualElement class="painel painel--largo">
-                <ui:Label text="ATRIBUTOS (1 A 20)" class="rotulo" />
+            <ui:VisualElement class="painel painel--largo painel--esquerda">
+                <ui:Label text="Atributos (1 a 20)" class="titulo-painel" />
                 <ui:VisualElement name="atributos" />
             </ui:VisualElement>
             <ui:VisualElement class="painel painel--largo">
-                <ui:Label text="PROGRESSO" class="rotulo" />
+                <ui:Label text="Progresso" class="titulo-painel" />
                 <ui:Label name="nivel-xp" class="texto" />
                 <ui:VisualElement name="barra-xp" />
                 <ui:Label name="temporada" class="texto acento-traco" />
-                <ui:Label text="MORAL" class="rotulo" />
+                <ui:Label text="Moral" class="rotulo" />
                 <ui:VisualElement name="moral" />
-                <ui:Label text="FADIGA" class="rotulo" />
+                <ui:Label text="Fadiga" class="rotulo" />
                 <ui:VisualElement name="fadiga" />
-                <ui:Label text="TRAÇOS" class="rotulo" />
+                <ui:Label text="Traços" class="rotulo" />
                 <ui:VisualElement name="tracos" />
-                <ui:Button name="escolher-traco" text="Escolher traço" class="botao botao--pequeno acento-traco" />
+                <ui:Button name="escolher-traco" text="Escolher traço" class="botao botao--pequeno botao--destaque botao--solto" />
             </ui:VisualElement>
         </ui:VisualElement>
     </ui:VisualElement>

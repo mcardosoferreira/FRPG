@@ -7,6 +7,7 @@ namespace Game.Presentation
     // O que a tela da semana (hub) mostra. Só lê o estado; não muda a sessão.
     public class WeekHubViewModel
     {
+        public string TeamName = "";
         // Rodada da semana (1 a TotalRounds). No fim da temporada fica igual a TotalRounds.
         public int Round;
         public int TotalRounds;
@@ -18,7 +19,12 @@ namespace Game.Presentation
         // Nomes dos 11 titulares do adversário; vazia se o técnico não tem a habilidade que revela.
         public List<string> OpponentLineup = new List<string>();
         public int UserPosition;
+        // A diretoria pede para terminar entre os ObjectiveTopN primeiros.
+        public int ObjectiveTopN;
         public string ObjectiveText = "";
+        // A formação confirmada e se a escalação dela vale para jogar.
+        public string FormationName = "";
+        public bool LineupReady;
         public int PendingEvents;
         // Ofertas de traço ainda não escolhidas e com opção válida, somadas no elenco todo.
         public int PendingTraitOffers;
@@ -35,6 +41,10 @@ namespace Game.Presentation
             var table = s.Table.Standings();
             var vm = new WeekHubViewModel
             {
+                TeamName = g.UserTeam.Name,
+                FormationName = g.Data.Formations.TryGetValue(g.UserTeam.FormationId, out var f) ? f.Name : g.UserTeam.FormationId,
+                LineupReady = GameSession.LineupError(g.UserTeam, g.UserTeam.LineupIds) == null,
+                ObjectiveTopN = s.ObjectiveTopN,
                 TotalRounds = s.Schedule.Count,
                 // CurrentRound = rodadas já jogadas; no fim da temporada não existe "próxima".
                 Round = g.IsSeasonOver ? s.Schedule.Count : s.CurrentRound + 1,
@@ -62,6 +72,18 @@ namespace Game.Presentation
             vm.PlayBlockedReason = BlockedReason(g);
             vm.CanPlay = vm.PlayBlockedReason == null;
             return vm;
+        }
+
+        // O número no bloco do menu: o que espera uma decisão naquela tela (0 = nada).
+        public int CountFor(ScreenId id)
+        {
+            switch (id)
+            {
+                case ScreenId.Evento: return PendingEvents;
+                case ScreenId.Elenco: return PendingTraitOffers;
+                case ScreenId.Tecnico: return SkillPoints;
+                default: return 0;
+            }
         }
 
         static string BlockedReason(GameSession g)

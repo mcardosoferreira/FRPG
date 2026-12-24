@@ -162,12 +162,13 @@ namespace Game.PlayMode.Tests
         {
             yield return AbrirNoHub();
             var app = App;
-            var tecnico = app.Root.Q<Button>("tecnico");
-            Assert.AreNotEqual("Técnico · 9 pontos", tecnico.text);
+            var pontos = app.Root.Q<Button>("menu-tecnico").Q<Label>("contagem");
+            Assert.AreNotEqual("9", pontos.text);
 
             app.Act(() => app.Session.State.Coach.SkillPoints = 9);
 
-            Assert.AreEqual("Técnico · 9 pontos", tecnico.text);
+            Assert.AreEqual("9", pontos.text, "o menu do topo");
+            Assert.AreEqual("9 pontos para usar", app.Root.Q<Button>("tarefa-tecnico").Q<Label>("valor").text, "a tela");
         }
 
         // Tela de teste que falha ao montar ou ao atualizar.
@@ -195,7 +196,7 @@ namespace Game.PlayMode.Tests
             app.Show(ScreenId.Elenco);
 
             Assert.AreEqual(ScreenId.Semana, app.Current, "a pilha não muda");
-            Assert.IsNotNull(app.Root.Q<Label>("adversario"), "o hub continua na tela");
+            Assert.IsNotNull(app.Root.Q<Label>("titulo-escalacao"), "o hub continua na tela");
             CollectionAssert.Contains(Avisos(app), "Não foi possível abrir a tela: falha no Build");
             app.Back();
             Assert.AreEqual(ScreenId.Semana, app.Current, "nada empilhado por engano");
@@ -211,7 +212,7 @@ namespace Game.PlayMode.Tests
             app.Show(ScreenId.Elenco);
 
             Assert.AreEqual(ScreenId.Semana, app.Current);
-            Assert.IsNotNull(app.Root.Q<Label>("adversario"), "volta a mostrar o hub");
+            Assert.IsNotNull(app.Root.Q<Label>("titulo-escalacao"), "volta a mostrar o hub");
             CollectionAssert.Contains(Avisos(app), "Não foi possível abrir a tela: falha no Refresh");
             CollectionAssert.IsEmpty(excecoes);
         }

@@ -50,7 +50,7 @@ namespace Game.App.Tests
             // Tirar libera a vaga.
             vm.Remove(primeiro.Id);
             Assert.IsTrue(vm.CanAssign(extra, out _));
-            Assert.AreEqual($"{vm.Slots - 1}/{vm.Slots} vagas", ScreenTexts.TrainingSlots(vm));
+            Assert.AreEqual($"{vm.Slots - 1} de {vm.Slots} vagas", ScreenTexts.TrainingSlots(vm));
         }
 
         [Test] public void Treino_AtributoForaDaPosicao_Ignorado()
@@ -129,12 +129,43 @@ namespace Game.App.Tests
             int antes = vm.Rows[0].Values[attr];
             primeiro.AddAttr(attr, antes < 20 ? 1 : -1);
             Assert.AreNotEqual(antes, vm.Rows[0].Values[attr]);
+        }
 
-            string um = ScreenTexts.TrainingFocus(Attr.Passe, 9), dois = ScreenTexts.TrainingFocus(Attr.Passe, 12);
-            StringAssert.StartsWith(Texts.AttrShort(Attr.Passe), um);
-            StringAssert.EndsWith("9", um);
-            StringAssert.EndsWith("12", dois);
-            Assert.AreEqual(dois.Length, um.Length, "mesma largura com 1 ou 2 dígitos");
+        [Test] public void Treino_RascunhoNaoConfirmado_EPrevisaoDeFadiga()
+        {
+            var g = Nova(1);
+            var vm = new TrainingViewModel(g);
+            var p = g.UserTeam.Squad[0];
+            p.Fatigue = 12;
+            Assert.IsFalse(vm.HasChanges, "sem escolha não há o que perder");
+            Assert.AreEqual("12", ScreenTexts.FatigueForecast(vm.Rows[0]));
+            vm.Toggle(p.Id);
+            Assert.IsTrue(vm.HasChanges);
+            Assert.AreEqual($"12 → {12 + vm.FatigueGain}", ScreenTexts.FatigueForecast(vm.Rows[0]));
+            vm.Toggle(p.Id);
+            Assert.IsFalse(vm.HasChanges);
+
+            vm.Toggle(p.Id);
+            g.SetTraining(vm.ToPlan());
+            g.ApplyTraining();
+            Assert.IsFalse(vm.HasChanges, "treino feito: nada a perder");
+        }
+
+        [Test] public void Escalacao_RascunhoNaoConfirmado()
+        {
+            var g = Nova(1);
+            var vm = new LineupViewModel(g);
+            Assert.IsFalse(vm.HasChanges);
+            string titular = g.UserTeam.LineupIds[1], reserva = g.UserTeam.BenchIds[0];
+            vm.Swap(titular, reserva);
+            Assert.IsTrue(vm.HasChanges);
+            vm.Swap(titular, reserva);
+            Assert.IsFalse(vm.HasChanges, "desfeito: igual ao confirmado");
+            vm.Swap(titular, reserva);
+            g.SetLineup(vm.FormationId, vm.ToIds(), vm.ToBenchIds());
+            Assert.IsFalse(vm.HasChanges, "confirmado");
+            vm.SetFormation(g.Data.Formations.Keys.First(k => k != vm.FormationId));
+            Assert.IsTrue(vm.HasChanges, "formação");
         }
 
         [Test] public void Treino_Confirmar_AplicaNoCore_ESubidasDeNivelVoltam()

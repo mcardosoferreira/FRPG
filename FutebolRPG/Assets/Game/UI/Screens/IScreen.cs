@@ -12,6 +12,13 @@ namespace Game.UI
         void CloseSubPanel();
     }
 
+    // Tela com um rascunho que só vale depois de confirmar (treino e escalação).
+    // Com mudanças não confirmadas, o GameApp pergunta antes de sair dela.
+    public interface IHasDraft
+    {
+        bool HasUnsavedChanges { get; }
+    }
+
     public interface IScreen
     {
         ScreenId Id { get; }

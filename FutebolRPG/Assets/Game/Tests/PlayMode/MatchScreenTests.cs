@@ -242,7 +242,7 @@ namespace Game.PlayMode.Tests
             Clicar(app.Root.Q<Button>("continuar"));
             yield return null;
             Assert.AreEqual(ScreenId.Semana, app.Current);
-            Assert.AreEqual("Rodada 2 de 14", app.Root.Q<Label>("rodada").text);
+            StringAssert.StartsWith("Rodada 2 de 14,", app.Root.Q<Label>("rodada").text);
             CollectionAssert.IsEmpty(excecoes, "não pode haver exceção na partida");
         }
     }

@@ -139,6 +139,12 @@ namespace Game.Presentation
         // Vagas ainda sem jogador no rascunho: com alguma livre, a tela pergunta antes de confirmar.
         public int OpenSlots => System.Math.Max(0, Slots - assignments.Count);
 
+        // Há escolhas que se perdem ao sair da tela sem confirmar.
+        public bool HasChanges => FrozenReason() == null && assignments.Count > 0;
+
+        // Quanta fadiga o treino soma a quem treina.
+        public int FatigueGain => g.Data.Tuning.FatigueGainTrained;
+
         public bool CanConfirm => FrozenReason() == null;
         public string ConfirmBlockedReason => FrozenReason();
 

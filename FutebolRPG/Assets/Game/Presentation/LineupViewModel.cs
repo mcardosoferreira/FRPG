@@ -197,6 +197,12 @@ namespace Game.Presentation
         public List<string> ToIds() => slots.Where(s => s.PlayerId != null).Select(s => s.PlayerId).ToList();
         public List<string> ToBenchIds() => bench.Where(id => id != null).ToList();
 
+        // O rascunho está diferente da escalação confirmada: sair da tela perderia a mudança.
+        public bool HasChanges => !Frozen
+            && (formationId != g.UserTeam.FormationId
+                || !ToIds().SequenceEqual(g.UserTeam.LineupIds)
+                || !ToBenchIds().SequenceEqual(g.UserTeam.BenchIds));
+
         // ---------- Validação e avisos ----------
 
         // null = pode confirmar. A regra final é a do Core; aqui só acrescentamos

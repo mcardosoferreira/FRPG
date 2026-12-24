@@ -10,31 +10,41 @@ namespace Game.Presentation
 
         public static string Round(WeekHubViewModel vm) => $"Rodada {vm.Round} de {vm.TotalRounds}";
 
-        // No fim da temporada não há adversário (posição 0).
-        public static string Opponent(WeekHubViewModel vm)
+        // No topo: "Rodada 3 de 14, contra Tubarões em casa". No fim da temporada não há adversário (posição 0).
+        public static string NextMatch(WeekHubViewModel vm)
         {
-            if (vm.OpponentPosition == 0) return "Sem próxima partida.";
-            string mando = vm.IsHome ? "em casa" : "fora";
-            return $"{vm.OpponentName} · {mando} · {vm.OpponentPosition}º na tabela";
+            if (vm.OpponentPosition == 0) return Round(vm) + ", sem próxima partida";
+            return $"{Round(vm)}, contra {vm.OpponentName} {(vm.IsHome ? "em casa" : "fora")}";
         }
 
-        public static string UserPosition(WeekHubViewModel vm) => $"Seu time: {vm.UserPosition}º na tabela";
+        public const string PlayMatch = "Jogar partida";
+        public const string StartMenu = "Menu";
 
-        public static string Events(WeekHubViewModel vm)
-            => vm.PendingEvents > 0 ? $"Eventos ({vm.PendingEvents})" : "Eventos";
+        public static string LineupTitle(WeekHubViewModel vm) => "Escalação, " + vm.FormationName;
 
-        public static string Training(WeekHubViewModel vm) => vm.TrainingDone ? "Treino (feito)" : "Treino";
+        // A lista "Esta semana": a situação de cada tarefa.
+        public static string EventsTask(WeekHubViewModel vm)
+            => vm.PendingEvents == 0 ? "Nada pendente" : vm.PendingEvents == 1 ? "1 pendente" : $"{vm.PendingEvents} pendentes";
 
-        public static string Coach(WeekHubViewModel vm)
-            => vm.SkillPoints > 0 ? $"Técnico · {vm.SkillPoints} pontos" : "Técnico";
+        public static string TrainingTask(WeekHubViewModel vm) => vm.TrainingDone ? "Feito" : "A fazer";
 
-        // "" quando não há ofertas (a tela esconde o aviso âmbar).
+        public static string LineupTask(WeekHubViewModel vm) => vm.LineupReady ? vm.FormationName + " definido" : "Incompleta";
+
+        public static string CoachTask(WeekHubViewModel vm)
+            => vm.SkillPoints == 0 ? "Nenhum ponto" : vm.SkillPoints == 1 ? "1 ponto para usar" : $"{vm.SkillPoints} pontos para usar";
+
+        // "" quando não há ofertas (a tela esconde a linha).
         public static string TraitOffers(WeekHubViewModel vm)
         {
             if (vm.PendingTraitOffers == 0) return "";
-            if (vm.PendingTraitOffers == 1) return "1 oferta de traço pendente";
-            return $"{vm.PendingTraitOffers} ofertas de traço pendentes";
+            if (vm.PendingTraitOffers == 1) return "1 oferta pendente";
+            return $"{vm.PendingTraitOffers} ofertas pendentes";
         }
+
+        // Sair do treino ou da escalação sem confirmar.
+        public const string LeaveDraft = "Você fez mudanças que ainda não confirmou. Se sair agora, elas se perdem.";
+        public const string LeaveDraftConfirm = "Sair sem confirmar";
+        public const string LeaveDraftCancel = "Ficar na tela";
 
         // "" quando o técnico ainda não revela a escalação do adversário.
         public static string OpponentLineup(WeekHubViewModel vm)
@@ -97,7 +107,7 @@ namespace Game.Presentation
 
         public static string EventSubject(string name) => "Jogador do evento: " + name;
 
-        public static string TrainingSlots(TrainingViewModel vm) => $"{vm.Assignments.Count}/{vm.Slots} vagas";
+        public static string TrainingSlots(TrainingViewModel vm) => $"{vm.Assignments.Count} de {vm.Slots} vagas";
 
         // Pergunta antes de confirmar o treino com vaga livre.
         public static string TrainingOpenSlots(TrainingViewModel vm)
@@ -106,10 +116,14 @@ namespace Game.Presentation
             return $"{livres} no treino desta semana ({vm.Assignments.Count} de {vm.Slots} ocupadas). Quer confirmar mesmo assim?";
         }
 
-        // Botão de foco: atributo e valor atual ("Fin 12"). O espaço fixo antes de um dígito só
-        // mantém os botões da mesma largura de uma linha para a outra.
-        public static string TrainingFocus(Game.Core.Attr attr, int value)
-            => Texts.AttrShort(attr) + "\u00A0" + value.ToString().PadLeft(2, '\u00A0');
+        public static string TrainingHint(TrainingViewModel vm)
+            => $"Quem treina ganha XP e soma {vm.FatigueGain} de fadiga; quem fica de fora recupera";
+
+        public static string LevelShort(int level) => "Nv " + level;
+
+        // "12 → 22" para quem está no treino; só "12" para os outros.
+        public static string FatigueForecast(TrainingViewModel.Row r)
+            => r.FatigueForecast > r.Fatigue ? $"{r.Fatigue} → {r.FatigueForecast}" : r.Fatigue.ToString();
 
         public const string TrainingConfirmed = "Treino feito.";
 
@@ -172,11 +186,11 @@ namespace Game.Presentation
         // "Caio Lima (MEI): escolha a posição"
         public static string ChoosePlace(LineupViewModel.PlayerRow r) => $"{r.Name} ({r.PositionShort}): escolha a posição";
 
-        public static string BenchTitle(LineupViewModel vm) => $"BANCO DE RESERVAS {vm.Bench.Count}/{vm.BenchSeats.Count}";
+        public static string BenchTitle(LineupViewModel vm) => $"Banco de reservas {vm.Bench.Count}/{vm.BenchSeats.Count}";
 
         // Dica embaixo da tática: o que fazer agora.
         public static string LineupHint(LineupViewModel.PlayerRow selected)
-            => selected == null ? "clique num jogador e depois no lugar dele, ou arraste"
+            => selected == null ? "Clique num jogador e depois no lugar dele, ou arraste"
                                 : $"{selected.Name}: clique no lugar de destino";
 
         // Pergunta antes de confirmar com cadeira livre no banco.

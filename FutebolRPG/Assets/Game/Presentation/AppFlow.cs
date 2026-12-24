@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using System.Linq;
 using Game.Core;
 
 namespace Game.Presentation
@@ -37,6 +39,16 @@ namespace Game.Presentation
         // Se Esc/Voltar pode sair desta tela. Na partida não: ela só termina pelo "Ver pós-jogo".
         // No pós-jogo também não: voltar cairia na partida, que já acabou. Ele sai pelo "Continuar".
         public static bool CanGoBack(ScreenId id) => id != ScreenId.Partida && id != ScreenId.PosJogo;
+
+        // O menu do topo acompanha a semana inteira, a partir do caminho de volta (a última é a tela atual).
+        // Fica fora da partida, do pós-jogo (e da escolha de traço aberta nele), do início e do fim da temporada.
+        public static bool ShowsMenu(IReadOnlyList<ScreenId> path)
+            => path.Count > 0 && path[0] == ScreenId.Semana
+               && !path.Contains(ScreenId.Partida) && !path.Contains(ScreenId.PosJogo);
+
+        // Qual bloco do menu fica marcado: a ficha e a escolha de traço fazem parte do elenco.
+        public static ScreenId MenuBlock(ScreenId current)
+            => current == ScreenId.Jogador || current == ScreenId.EscolhaTraco ? ScreenId.Elenco : current;
 
         public static EscapeAction OnEscape(ScreenId current, bool confirmationOpen, bool subPanelOpen)
         {

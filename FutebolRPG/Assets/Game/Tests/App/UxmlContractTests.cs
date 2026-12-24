@@ -30,18 +30,20 @@ namespace Game.App.Tests
             Tem<Label>(r, "motivo-continuar", "erro-save");
         }
 
-        [Test] public void Semana_TemResumoBotoesEMotivo()
+        [Test] public void Semana_TemCampoTarefasECampeonato()
         {
             var r = Abrir("Semana");
-            Tem<Label>(r, "rodada", "adversario", "posicao", "objetivo", "escalacao-adversario", "ofertas-traco", "motivo-bloqueio");
-            Tem<Button>(r, "eventos", "treino", "escalacao", "elenco", "tecnico", "tabela", "menu", "jogar", "escolher-traco");
+            Tem<Label>(r, "titulo-escalacao", "escalacao-adversario", "objetivo");
+            Tem<Button>(r, "escolher-traco", "tarefa-tecnico", "tarefa-treino", "tarefa-escalacao", "tarefa-eventos");
+            Tem<VisualElement>(r, "campo");
+            Tem<ScrollView>(r, "classificacao");
         }
 
-        [Test] public void Elenco_TemListaEVoltar()
+        [Test] public void Elenco_TemListaEAtalhoDeTraco()
         {
             var r = Abrir("Elenco");
             Tem<ListView>(r, "lista-elenco");
-            Tem<Button>(r, "voltar", "escolher-traco");
+            Tem<Button>(r, "escolher-traco");
         }
 
         [Test] public void Jogador_TemFichaCompleta()
@@ -52,11 +54,10 @@ namespace Game.App.Tests
             Tem<Button>(r, "voltar", "escolher-traco");
         }
 
-        [Test] public void Tabela_TemListaEVoltar()
+        [Test] public void Tabela_TemLista()
         {
             var r = Abrir("Tabela");
             Tem<ListView>(r, "lista-tabela");
-            Tem<Button>(r, "voltar");
         }
 
         [Test] public void Evento_TemEventoResultadoEContinuar()
@@ -64,15 +65,16 @@ namespace Game.App.Tests
             var r = Abrir("Evento");
             Tem<Label>(r, "titulo", "texto", "jogador", "restantes", "motivo-vazio");
             Tem<VisualElement>(r, "painel-evento", "escolhas", "painel-resultado", "linhas-resultado");
-            Tem<Button>(r, "continuar", "voltar");
+            Tem<Button>(r, "continuar");
         }
 
         [Test] public void Treino_TemListaVagasEBotoes()
         {
             var r = Abrir("Treino");
             Tem<ScrollView>(r, "lista-treino");
-            Tem<Label>(r, "vagas", "motivo");
-            Tem<Button>(r, "automatico", "confirmar", "voltar");
+            Tem<Label>(r, "vagas", "motivo", "dica");
+            Tem<VisualElement>(r, "barras-vagas");
+            Tem<Button>(r, "automatico", "confirmar");
         }
 
         [Test] public void Tecnico_TemAtributosPontosEOsDoisRamos()
@@ -80,7 +82,6 @@ namespace Game.App.Tests
             var r = Abrir("Tecnico");
             Tem<Label>(r, "atributos", "extras", "pontos");
             Tem<VisualElement>(r, "ramo-Motivador", "ramo-Estrategista");
-            Tem<Button>(r, "voltar");
         }
 
         [Test] public void Escalacao_TemCampoBancoFormacaoEBotoes()
@@ -89,7 +90,7 @@ namespace Game.App.Tests
             Tem<VisualElement>(r, "campo", "banco", "formacoes", "painel-escolha", "lista-escolha", "titulos-elenco");
             Tem<ScrollView>(r, "elenco", "lista-escolha");
             Tem<Label>(r, "titulo-escolha", "titulo-banco", "dica", "avisos", "motivo", "escalacao-adversario");
-            Tem<Button>(r, "automatico", "confirmar", "voltar");
+            Tem<Button>(r, "automatico", "confirmar");
         }
 
         [Test] public void Partida_TemPlacarRelatoPainelEBotoes()

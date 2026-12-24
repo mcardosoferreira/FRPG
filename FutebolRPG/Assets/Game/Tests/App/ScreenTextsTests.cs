@@ -46,17 +46,31 @@ namespace Game.App.Tests
         static WeekHubViewModel Hub() => new WeekHubViewModel
         {
             Round = 3, TotalRounds = 14, OpponentName = "Tubarões", IsHome = true, OpponentPosition = 2,
-            UserPosition = 5, PendingEvents = 2, SkillPoints = 3, PendingTraitOffers = 1,
+            UserPosition = 5, FormationName = "4-4-2", LineupReady = true, PendingEvents = 2, SkillPoints = 3, PendingTraitOffers = 1,
         };
 
-        [Test] public void Hub_TextosDaRodadaAdversarioEPosicao()
+        [Test] public void AppFlow_MenuDoTopo_SoNasTelasDaSemana()
+        {
+            bool Mostra(params ScreenId[] caminho) => AppFlow.ShowsMenu(caminho);
+            Assert.IsTrue(Mostra(ScreenId.Semana));
+            Assert.IsTrue(Mostra(ScreenId.Semana, ScreenId.Treino));
+            Assert.IsTrue(Mostra(ScreenId.Semana, ScreenId.Elenco, ScreenId.Jogador, ScreenId.EscolhaTraco));
+            Assert.IsFalse(Mostra());
+            Assert.IsFalse(Mostra(ScreenId.Inicio));
+            Assert.IsFalse(Mostra(ScreenId.Semana, ScreenId.Partida));
+            Assert.IsFalse(Mostra(ScreenId.Semana, ScreenId.Partida, ScreenId.PosJogo, ScreenId.EscolhaTraco), "traço aberto no pós-jogo");
+            Assert.IsFalse(Mostra(ScreenId.FimDeTemporada, ScreenId.EscolhaTraco));
+            Assert.AreEqual(ScreenId.Elenco, AppFlow.MenuBlock(ScreenId.Jogador));
+            Assert.AreEqual(ScreenId.Treino, AppFlow.MenuBlock(ScreenId.Treino));
+        }
+
+        [Test] public void Hub_TextosDaRodadaEAdversario()
         {
             var vm = Hub();
             Assert.AreEqual("Rodada 3 de 14", ScreenTexts.Round(vm));
-            Assert.AreEqual("Tubarões · em casa · 2º na tabela", ScreenTexts.Opponent(vm));
+            Assert.AreEqual("Rodada 3 de 14, contra Tubarões em casa", ScreenTexts.NextMatch(vm));
             vm.IsHome = false;
-            Assert.AreEqual("Tubarões · fora · 2º na tabela", ScreenTexts.Opponent(vm));
-            Assert.AreEqual("Seu time: 5º na tabela", ScreenTexts.UserPosition(vm));
+            Assert.AreEqual("Rodada 3 de 14, contra Tubarões fora", ScreenTexts.NextMatch(vm));
         }
 
         [Test] public void Hub_FimDaTemporada_SemAdversario()
@@ -64,22 +78,32 @@ namespace Game.App.Tests
             var vm = Hub();
             vm.OpponentName = "";
             vm.OpponentPosition = 0;
-            Assert.AreEqual("Sem próxima partida.", ScreenTexts.Opponent(vm));
+            Assert.AreEqual("Rodada 3 de 14, sem próxima partida", ScreenTexts.NextMatch(vm));
         }
 
-        [Test] public void Hub_BotoesComContagem()
+        [Test] public void Hub_TarefasEContagemDoMenu()
         {
             var vm = Hub();
-            Assert.AreEqual("Eventos (2)", ScreenTexts.Events(vm));
-            Assert.AreEqual("Técnico · 3 pontos", ScreenTexts.Coach(vm));
-            Assert.AreEqual("1 oferta de traço pendente", ScreenTexts.TraitOffers(vm));
-            Assert.AreEqual("Treino", ScreenTexts.Training(vm));
+            Assert.AreEqual("2 pendentes", ScreenTexts.EventsTask(vm));
+            Assert.AreEqual("3 pontos para usar", ScreenTexts.CoachTask(vm));
+            Assert.AreEqual("1 oferta pendente", ScreenTexts.TraitOffers(vm));
+            Assert.AreEqual("A fazer", ScreenTexts.TrainingTask(vm));
+            Assert.AreEqual("4-4-2 definido", ScreenTexts.LineupTask(vm));
+            Assert.AreEqual(2, vm.CountFor(ScreenId.Evento));
+            Assert.AreEqual(1, vm.CountFor(ScreenId.Elenco));
+            Assert.AreEqual(3, vm.CountFor(ScreenId.Tecnico));
+            Assert.AreEqual(0, vm.CountFor(ScreenId.Treino));
+
+            vm.PendingEvents = 1; vm.SkillPoints = 1; vm.LineupReady = false;
+            Assert.AreEqual("1 pendente", ScreenTexts.EventsTask(vm));
+            Assert.AreEqual("1 ponto para usar", ScreenTexts.CoachTask(vm));
+            Assert.AreEqual("Incompleta", ScreenTexts.LineupTask(vm));
 
             vm.PendingEvents = 0; vm.SkillPoints = 0; vm.PendingTraitOffers = 3; vm.TrainingDone = true;
-            Assert.AreEqual("Eventos", ScreenTexts.Events(vm));
-            Assert.AreEqual("Técnico", ScreenTexts.Coach(vm));
-            Assert.AreEqual("3 ofertas de traço pendentes", ScreenTexts.TraitOffers(vm));
-            Assert.AreEqual("Treino (feito)", ScreenTexts.Training(vm));
+            Assert.AreEqual("Nada pendente", ScreenTexts.EventsTask(vm));
+            Assert.AreEqual("Nenhum ponto", ScreenTexts.CoachTask(vm));
+            Assert.AreEqual("3 ofertas pendentes", ScreenTexts.TraitOffers(vm));
+            Assert.AreEqual("Feito", ScreenTexts.TrainingTask(vm));
 
             vm.PendingTraitOffers = 0;
             Assert.AreEqual("", ScreenTexts.TraitOffers(vm));

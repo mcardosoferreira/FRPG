@@ -82,7 +82,7 @@ namespace Game.UI
                     var botao = new Button { name = "traco-" + i, text = ScreenTexts.ChooseTraitButton };
                     botao.AddToClassList("botao");
                     botao.AddToClassList("botao--pequeno");
-                    botao.AddToClassList("acento-traco");
+                    botao.AddToClassList("botao--destaque");
                     var alvo = new TraitChoiceTarget { PlayerId = up.PlayerId, OfferIndex = up.OfferIndex };
                     UiKit.OnClick(botao, () => app.Show(ScreenId.EscolhaTraco, alvo));
                     cartao.Add(botao);

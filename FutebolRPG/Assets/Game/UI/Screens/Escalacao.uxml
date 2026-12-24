@@ -2,27 +2,29 @@
     <!-- Escalação e formação. Os nomes (name) são o contrato com EscalacaoScreen.cs. -->
     <ui:VisualElement class="tela">
         <ui:VisualElement class="cabecalho cabecalho--escalacao">
-            <ui:Label text="Escalação" class="titulo-placar" />
-            <ui:Button name="voltar" text="Voltar" class="botao botao--pequeno" />
-        </ui:VisualElement>
-        <ui:VisualElement class="linha-botoes linha-treino-topo linha-escalacao-topo">
+            <ui:Label text="Escalação" class="titulo-tela" />
             <ui:VisualElement name="formacoes" class="linha-formacoes" />
             <ui:Label name="motivo" class="motivo" />
+            <ui:VisualElement class="empurra" />
             <ui:Button name="automatico" text="Automático" class="botao" />
             <ui:Button name="confirmar" text="Confirmar escalação" class="botao botao--primario" />
         </ui:VisualElement>
         <ui:VisualElement class="linha-paineis linha-paineis--escalacao">
             <ui:VisualElement class="coluna-tatica">
                 <ui:VisualElement name="campo" class="campo-host--escalacao" />
-                <ui:Label name="titulo-banco" text="BANCO DE RESERVAS" class="rotulo" />
+                <ui:VisualElement class="linha-banco-titulo">
+                    <ui:Label name="titulo-banco" class="titulo-banco" />
+                    <ui:Label name="dica" class="anotacao dica-escalacao" />
+                </ui:VisualElement>
                 <ui:ScrollView name="banco" class="banco" />
-                <ui:Label name="dica" class="anotacao anotacao--pequena" />
             </ui:VisualElement>
             <ui:VisualElement class="coluna-escalacao">
-                <ui:VisualElement name="titulos-elenco" class="linha-elenco linha-elenco--titulos" />
-                <ui:ScrollView name="elenco" class="lista" />
+                <ui:VisualElement class="quadro">
+                    <ui:VisualElement name="titulos-elenco" class="linha-elenco linha-elenco--titulos" />
+                    <ui:ScrollView name="elenco" class="lista" />
+                </ui:VisualElement>
                 <ui:Label name="avisos" class="motivo acento-tensao avisos-escalacao" />
-                <ui:Label name="escalacao-adversario" class="anotacao anotacao--pequena acento-estrategia" />
+                <ui:Label name="escalacao-adversario" class="anotacao anotacao--pequena" />
                 <ui:VisualElement name="painel-escolha" class="painel painel--escolha">
                     <ui:Label name="titulo-escolha" class="rotulo" />
                     <ui:ScrollView name="lista-escolha" class="lista" />
