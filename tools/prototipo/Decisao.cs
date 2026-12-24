@@ -11,12 +11,14 @@ namespace FutebolRPG.Prototipo
     {
         public Acao Acao;
         public int Para = -1;   // quem recebe o passe
+        public bool Enfiado;    // passe no espaço, e não no pé
         public Vetor Ponto;     // alvo do passe, da condução ou do chute
         public double Chance;   // de dar certo
         public double Nota;     // valor da opção pelas contas do jogo
-        public double Vista;    // a nota que o jogador enxergou, com o engano da Mentalidade
+        public double Vista;    // a nota que o jogador enxergou, com o engano da Inteligência
         public double Ganho;    // o que rende se der certo
         public double Perda;    // o que custa se der errado
+        public double Gosto;    // condução para a frente: o que a nota sobe por estilo
         // Só nos jogos gravados, para mostrar a conta. Passe e condução: um por adversário que atrapalha
         // { quem, folga em segundos, chance de não atrapalhar }. Chute: um só { cai no gol, o goleiro tira, passa pelos marcadores }.
         public List<double[]> Contas;
@@ -28,6 +30,7 @@ namespace FutebolRPG.Prototipo
         public int Jogador;
         public List<Opcao> Opcoes = new List<Opcao>();
         public int Escolhida;
+        public double Torto; // quanto o toque saiu para o lado, em metros a cada metro; só registro
         public List<string> Fora = new List<string>(); // nos jogos gravados: o que não entrou na lista e por quê
     }
 
@@ -53,7 +56,10 @@ namespace FutebolRPG.Prototipo
             foreach (var c in _todos)
             {
                 if (c.Time != j.Time || c == j) continue;
-                if (!(c.SemDevolucao && _a.GoleiroSemDevolucao)) d.Opcoes.Add(Passe(j, c, agora));
+                if (!(c.SemDevolucao && _a.GoleiroSemDevolucao)) {
+                    d.Opcoes.Add(Passe(j, c, agora));
+                    if (_a.PasseEnfiado && !c.Goleiro) { var o = Enfiado(j, c, agora); if (o != null) d.Opcoes.Add(o); }
+                }
                 else if (_detalhar) d.Fora.Add("Passar para o 1: o goleiro não pode receber a bola de volta");
             }
             if (!j.Goleiro)
@@ -67,26 +73,28 @@ namespace FutebolRPG.Prototipo
                 }
                 // Chutão, só apertado. Sem esta regra, todos afastam a bola e as crenças aprendem que tê-la atrás não vale nada.
                 var chute = Chute(j);
-                if (chute.Acao == Acao.Chutar || Apertado(j)) d.Opcoes.Add(chute);
+                bool vale = chute.Chance >= _a.ChanceMinimaDeChute || (j.Corpo.Posicao - GolContra(j.Time)).Tamanho <= _a.ArriscaDe;
+                if (vale) d.Opcoes.Add(chute); else if (Apertado(j)) d.Opcoes.Add(Chutao(j));
                 if (_detalhar)
                 {
                     if (fora > 0) d.Fora.Add(fora == 1 ? "Conduzir: 1 direção sairia do campo" : $"Conduzir: {fora} direções sairiam do campo");
-                    if (chute.Acao == Acao.Afastar) d.Fora.Add($"Chutar: a mais de {Medidas.N(_a.ArriscaDe, 0)} m do gol, com chance abaixo de {Medidas.N(100 * _a.ChanceMinimaDeChute, 1).Replace('.', ',')}%");
-                    if (chute.Acao == Acao.Afastar && !Apertado(j)) d.Fora.Add("Afastar: só com adversário por perto");
+                    if (!vale) d.Fora.Add($"Chutar: a mais de {Medidas.N(_a.ArriscaDe, 0)} m do gol, com chance abaixo de {Medidas.N(100 * _a.ChanceMinimaDeChute, 1).Replace('.', ',')}%");
+                    if (!vale && !Apertado(j)) d.Fora.Add("Dar um chutão: só com adversário por perto");
                 }
             }
             for (int i = 0; i < d.Opcoes.Count; i++)
             {
                 var o = d.Opcoes[i];
-                o.Vista = o.Nota + SimuladorDePasse.Normal(rng) * _a.Engano(j.Ficha.Mentalidade);
+                o.Vista = o.Nota + SimuladorDePasse.Normal(rng) * _a.Engano(j.Ficha.Inteligencia);
                 if (o.Vista > d.Opcoes[d.Escolhida].Vista) d.Escolhida = i;
             }
             return d;
         }
 
         // Para onde levar a bola enquanto ainda a domina: a melhor condução, sem sorteio. Sem nenhuma, fica onde está.
-        public Vetor Espaco(Jogador j, double agora)
+        public Vetor Espaco(Jogador j, double agora, double demora)
         {
+            if (_a.DominioOrientado) return Orientado(j, agora, demora);
             Opcao melhor = null;
             foreach (var dir in Direcoes)
             {
@@ -96,6 +104,40 @@ namespace FutebolRPG.Prototipo
                 if (melhor == null || o.Nota > melhor.Nota) melhor = o;
             }
             return melhor?.Ponto ?? j.Corpo.Posicao;
+        }
+
+        // Domínio orientado: para cada direção, onde ele estará quando puder decidir, e quem o alcança até lá.
+        // O que rende é seguir naquela direção; o risco é só o do tempo em que ainda domina.
+        Vetor Orientado(Jogador j, double agora, double demora)
+        {
+            Vetor melhor = j.Corpo.Posicao; double nota = double.MinValue;
+            foreach (var dir in Direcoes)
+            {
+                var ponto = j.Corpo.Posicao + new Vetor(dir.X * Frente(j.Time), dir.Y) * _a.Conducao;
+                if (!Dentro(ponto)) continue;
+                double chance = MantemABola(j, ponto, demora, _a.GiroNoDominio, agora, out var onde, null);
+                double n = chance * Valor(_a.Crencas.Conduz, _a.Crencas.ConduzMarcado, ponto, j.Time) - (1 - chance) * Perda(onde, j.Time);
+                if (n > nota) { nota = n; melhor = ponto; }
+            }
+            return melhor;
+        }
+
+        // Leva a bola na direção do ponto por este tempo: onde chega, e a chance de nenhum adversário tomá-la até lá.
+        double MantemABola(Jogador j, Vetor ponto, double tempo, double giro, double agora, out Vetor onde, List<double[]> contas)
+        {
+            var c = new Corredor(j.Corpo.Posicao, j.Ficha.Fisico, _a) { Velocidade = j.Corpo.Velocidade };
+            for (double t = 0; t < tempo - 1e-9; t += 0.125) c.Andar(ponto, 0.125, _a.RitmoComBola(j.Ficha.Drible), false, giro);
+            onde = c.Posicao;
+            double chance = 1, pior = 1;
+            foreach (var m in _todos)
+            {
+                if (m.Time == j.Time) continue;
+                double folga = m.Corpo.TempoAte(onde, _a.AlcanceDoDesarme) + Math.Max(0, m.ParadoAte - agora) - tempo;
+                double passa = 1 - (1 - Curva(folga / _a.BordaDaConducao)) * ChanceDeDesarme(m, j);
+                chance *= passa; pior = Math.Min(pior, passa);
+                contas?.Add(new[] { m.Id, folga, passa });
+            }
+            return _a.SoOMaisPerigoso ? pior : chance;
         }
 
         bool Dentro(Vetor p) => p.X > 1 && p.X < _a.CampoX - 1 && p.Y > 1 && p.Y < _a.CampoY - 1;
@@ -146,48 +188,104 @@ namespace FutebolRPG.Prototipo
             var de = j.Corpo.Posicao;
             var ponto = c.Corpo.Posicao + c.Corpo.Velocidade * 0.5;
             ponto = new Vetor(Math.Max(1, Math.Min(_a.CampoX - 1, ponto.X)), Math.Max(1, Math.Min(_a.CampoY - 1, ponto.Y)));
-            double chance = ChanceDoPasse(j, c, de, ponto, agora, out var ondePerde, out var contas);
+            double chance = ChanceDoPasse(j, c, de, ponto, _a.VelocidadeNaChegada, agora, out _, out var ondePerde, out var contas);
             double vale = c.Goleiro ? _a.Crencas.GoleiroRecebe : Valor(_a.Crencas.Recebe, _a.Crencas.RecebeMarcado, ponto, j.Time);
             double perda = Perda(ondePerde, j.Time);
             return new Opcao { Acao = Acao.Passar, Para = c.Id, Ponto = ponto, Chance = chance, Ganho = vale, Perda = perda, Contas = contas, Nota = chance * vale - (1 - chance) * perda };
         }
 
-        // Compara, ao longo do caminho, quando a bola passa e quando cada adversário chega.
-        // Quanto maior o erro esperado do toque, menos vale uma folga pequena.
-        double ChanceDoPasse(Jogador j, Jogador c, Vetor de, Vetor ponto, double agora, out Vetor perda, out List<double[]> contas)
+        // Os espaços que contam como área aberta para um companheiro: à frente, nas diagonais e dos lados.
+        public IEnumerable<Vetor> Espacos(Jogador c)
         {
-            perda = ponto; contas = _detalhar ? new List<double[]>() : null;
+            for (int i = 0; i < 5; i++)
+                foreach (double longe in Distancias)
+                {
+                    var p = c.Corpo.Posicao + new Vetor(Direcoes[i].X * Frente(c.Time), Direcoes[i].Y) * longe;
+                    if (Dentro(p)) yield return p;
+                }
+        }
+        static readonly double[] Distancias = { 5, 8, 11 };
+
+        // Quantos segundos o jogador chega ao ponto antes do adversário mais rápido (negativo: chega depois).
+        public double Folga(Jogador c, Vetor p, double espera)
+        {
+            double deles = double.MaxValue;
+            foreach (var m in _todos) if (m.Time != c.Time) deles = Math.Min(deles, m.Corpo.TempoAte(p, _a.Alcance));
+            return deles - espera - c.Corpo.TempoAte(p, _a.Alcance);
+        }
+
+        // O melhor passe no espaço para este companheiro, ou nada se ele não chega antes em lugar nenhum.
+        // Quem já está correndo recebe na direção da corrida; os outros disparam quando a bola sai.
+        Opcao Enfiado(Jogador j, Jogador c, double agora)
+        {
+            Opcao melhor = null;
+            void Ver(Vetor ponto)
+            {
+                if (!Dentro(ponto) || (ponto - j.Corpo.Posicao).Tamanho < 4 || Folga(c, ponto, 0) < 0) return;
+                double chance = ChanceDoPasse(j, c, j.Corpo.Posicao, ponto, _a.ChegadaNoEspaco, agora, out var recebe, out var ondePerde, out var contas);
+                double vale = Valor(_a.Crencas.Recebe, _a.Crencas.RecebeMarcado, recebe, j.Time), perda = Perda(ondePerde, j.Time), nota = chance * vale - (1 - chance) * perda;
+                if (melhor == null || nota > melhor.Nota) melhor = new Opcao { Acao = Acao.Passar, Enfiado = true, Para = c.Id, Ponto = ponto, Chance = chance, Ganho = vale, Perda = perda, Contas = contas, Nota = nota };
+            }
+            if (c.CorreAte > agora)
+            {
+                var corre = c.CorrePara - c.Corpo.Posicao;
+                for (double s = 3; s <= corre.Tamanho + 3; s += 2) Ver(c.Corpo.Posicao + corre.Direcao * s);
+            }
+            else foreach (var p in Espacos(c)) Ver(p);
+            return melhor;
+        }
+
+        // Compara, ao longo do caminho, quanto falta para cada adversário alcançar a bola quando ela passa.
+        // O toque pode desviar para o lado dele, e o desvio cresce com a distância e com um Passe baixo.
+        double ChanceDoPasse(Jogador j, Jogador c, Vetor de, Vetor ponto, double chegada, double agora, out Vetor recebe, out Vetor perda, out List<double[]> contas)
+        {
+            perda = recebe = ponto; contas = _detalhar ? new List<double[]>() : null;
             var reto = ponto - de;
             double distancia = reto.Tamanho;
             if (distancia < 2) return 0.05;
-            var bola = new Bola(de, reto.Direcao, Bola.ForcaPara(distancia, _a.VelocidadeNaChegada, _a.FreioDaBola), _a.FreioDaBola);
-            double erro = 0.3 + _a.Desvio(_a.EscolheComPasse > 0 ? _a.EscolheComPasse : j.Ficha.Passe) * distancia / 2.5;
-            double recebe = bola.Parada;
+            var bola = new Bola(de, reto.Direcao, Bola.ForcaPara(distancia, chegada, _a.FreioDaBola), _a.FreioDaBola);
+            double desvio = _a.Desvio(_a.EscolheComPasse > 0 ? _a.EscolheComPasse : j.Ficha.Passe), quando = -1;
             for (double t = 0.1; t < bola.Parada; t += 0.1)
-                if (c.Corpo.TempoAte(bola.Em(t), _a.Alcance) + _a.Reacao <= t) { recebe = t; break; }
-            double chance = 1, maisPerigoso = 9;
+            {
+                var b = bola.Em(t);
+                if (!Dentro(b)) break;
+                if (c.Corpo.TempoAte(b, _a.Alcance) + _a.Reacao <= t && c.Corpo.Consegue(b, t, _a.Alcance, _a.GiroNaBola)) { quando = t; break; }
+            }
+            if (quando < 0) return 0.05; // a bola sai ou para antes de ele chegar
+            recebe = bola.Em(quando);
+            double chance = 1, maisPerigoso = 1;
             foreach (var m in _todos)
             {
                 if (m.Time == j.Time) continue;
-                double espera = Math.Max(_a.Reacao, m.ParadoAte - agora), folga = 9;
-                for (double t = 0.1; t <= recebe + 0.05; t += 0.1)
+                double espera = Math.Max(_a.Reacao, m.ParadoAte - agora), passa = 1, falta = 99;
+                for (double t = 0.1; t <= quando + 0.05; t += 0.1)
                 {
-                    double corrida = m.Corpo.TempoAte(bola.Em(t), _a.Alcance);
-                    folga = Math.Min(folga, (corrida > 0 ? corrida + espera : 0) - t); // quem já está no caminho não precisa reagir
-                    if (folga < maisPerigoso) { maisPerigoso = folga; perda = bola.Em(t); }
+                    var b = bola.Em(t);
+                    var onde = _a.PasseVeCorrida && m.ParadoAte <= agora ? m.Corpo.Posicao + m.Corpo.Velocidade * Math.Min(t, espera) : m.Corpo.Posicao;
+                    double longe = (b - onde).Tamanho - _a.Alcance;
+                    if (longe > 0) longe -= Math.Max(0, m.Corpo.Avanca(b, t - espera));
+                    double x = longe / (_a.Largada + desvio * (b - de).Tamanho);
+                    double livre = Curva(x);
+                    if (livre < passa) { passa = livre; falta = longe; }
+                    if (passa < maisPerigoso) { maisPerigoso = passa; perda = b; }
                 }
-                double passa = Curva(folga / erro);
                 chance *= passa;
-                contas?.Add(new[] { m.Id, folga, passa });
+                contas?.Add(new[] { m.Id, falta, passa });
             }
-            return chance;
+            // O mesmo desvio pode levar a bola para fora antes de ele chegar.
+            double lado = _a.Largada / 4 + desvio * (recebe - de).Tamanho, dentro = 1;
+            dentro *= Curva((Math.Min(recebe.Y, _a.CampoY - recebe.Y) + _a.Alcance / 2) / (0.1 + lado * Math.Abs(reto.Direcao.X)));
+            dentro *= Curva((Math.Min(recebe.X, _a.CampoX - recebe.X) + _a.Alcance / 2) / (0.1 + lado * Math.Abs(reto.Direcao.Y)));
+            contas?.Add(new[] { -1.0, 0, dentro });
+            return chance * dentro;
         }
 
         Opcao Conducao(Jogador j, Vetor ponto, double agora)
         {
             var contas = _detalhar ? new List<double[]>() : null;
             double meu = j.Corpo.TempoAte(ponto, 0, _a.RitmoComBola(j.Ficha.Drible)), chance = 1;
-            foreach (var m in _todos)
+            if (_a.RiscoDaConducao > 0) chance = MantemABola(j, ponto, _a.RiscoDaConducao, 1, agora, out _, contas);
+            else foreach (var m in _todos)
             {
                 if (m.Time == j.Time) continue;
                 double folga = m.Corpo.TempoAte(ponto, _a.AlcanceDoDesarme) + Math.Max(0, m.ParadoAte - agora) - meu;
@@ -196,8 +294,8 @@ namespace FutebolRPG.Prototipo
                 contas?.Add(new[] { m.Id, folga, passa });
             }
             double vale = Valor(_a.Crencas.Conduz, _a.Crencas.ConduzMarcado, ponto, j.Time);
-            double perda = Perda(j.Corpo.Posicao, j.Time);
-            return new Opcao { Acao = Acao.Conduzir, Ponto = ponto, Chance = chance, Ganho = vale, Perda = perda, Contas = contas, Nota = chance * vale - (1 - chance) * perda };
+            double perda = Perda(j.Corpo.Posicao, j.Time), gosto = (ponto.X - j.Corpo.Posicao.X) * Frente(j.Time) > _a.Conducao / 2 ? _a.GostoPelaConducao : 0;
+            return new Opcao { Acao = Acao.Conduzir, Ponto = ponto, Chance = chance, Ganho = vale, Perda = perda, Contas = contas, Gosto = gosto, Nota = chance * vale - (1 - chance) * perda + gosto };
         }
 
         // O goleiro que sai nos pés usa Posicionamento no lugar de Defesa.
@@ -215,12 +313,69 @@ namespace FutebolRPG.Prototipo
                 double chance = ChanceDoChute(j, canto, out var contas);
                 if (melhor == null || chance > melhor.Chance) melhor = new Opcao { Acao = Acao.Chutar, Ponto = canto, Chance = chance, Contas = contas };
             }
-            if (melhor.Chance < _a.ChanceMinimaDeChute && (j.Corpo.Posicao - gol).Tamanho > _a.ArriscaDe) melhor.Acao = Acao.Afastar; // sem chance de gol, é um chutão
-            melhor.Ganho = melhor.Acao == Acao.Afastar ? _a.Crencas.Chutao : 1;
-            melhor.Perda = melhor.Acao == Acao.Afastar ? _a.GostoPelaPosse : -_a.Crencas.ChuteErrado; // chute que não entra ainda rende um pouco
-            if (melhor.Acao == Acao.Afastar && _detalhar) melhor.Contas = new List<double[]>();
-            melhor.Nota = melhor.Acao == Acao.Afastar ? _a.Crencas.Chutao - _a.GostoPelaPosse : melhor.Chance + (1 - melhor.Chance) * _a.Crencas.ChuteErrado + _a.GostoPeloChute;
+            melhor.Ganho = 1;
+            melhor.Perda = -_a.Crencas.ChuteErrado; // chute que não entra ainda rende um pouco
+            melhor.Nota = melhor.Chance + (1 - melhor.Chance) * _a.Crencas.ChuteErrado + _a.GostoPeloChute;
             return melhor;
+        }
+
+        // Para a frente, nas diagonais e quase de lado.
+        static readonly Vetor[] DirecoesDoChutao =
+            { new Vetor(1, 0), new Vetor(0.866, 0.5), new Vetor(0.866, -0.5), new Vetor(0.5, 0.866), new Vetor(0.5, -0.866) };
+
+        // Escolhe a direção olhando nove bolas possíveis em cada uma: reta ou torta, fraca ou forte.
+        // A nota é a crença medida, igual para todas: a direção só diz para onde ele tenta mandar.
+        Opcao Chutao(Jogador j)
+        {
+            var de = j.Corpo.Posicao;
+            double desvio = _a.DesvioDoChutao(j.Ficha.Passe), erro = _a.ErroDoChutao(j.Ficha.Passe), melhor = double.MinValue;
+            var o = new Opcao { Acao = Acao.Afastar, Ganho = _a.Crencas.Chutao, Perda = _a.GostoPelaPosse, Nota = _a.Crencas.Chutao - _a.GostoPelaPosse, Contas = _detalhar ? new List<double[]>() : null };
+            foreach (var dir in DirecoesDoChutao)
+            {
+                var reto = new Vetor(dir.X * Frente(j.Time), dir.Y);
+                double soma = 0; int nossas = 0;
+                for (int l = -1; l <= 1; l++)
+                    for (int f = -1; f <= 1; f++)
+                    {
+                        var (rende, nossa) = Cai(j, (reto + reto.Lado * (l * desvio)).Direcao, _a.ForcaDoChutao * (1 + f * erro));
+                        soma += rende; if (nossa) nossas++;
+                    }
+                if (soma <= melhor) continue;
+                melhor = soma; o.Chance = nossas / 9.0;
+                // Até onde a bola iria sem erro nenhum, sem passar da linha.
+                double ate = _a.ForcaDoChutao * _a.ForcaDoChutao / (2 * _a.FreioDaBola);
+                o.Ponto = de + reto * Math.Min(ate, AteALinha(de, reto));
+            }
+            return o;
+        }
+
+        double AteALinha(Vetor de, Vetor dir)
+        {
+            double x = dir.X > 0 ? (_a.CampoX - de.X) / dir.X : dir.X < 0 ? -de.X / dir.X : double.MaxValue;
+            double y = dir.Y > 0 ? (_a.CampoY - de.Y) / dir.Y : dir.Y < 0 ? -de.Y / dir.Y : double.MaxValue;
+            return Math.Max(0, Math.Min(x, y));
+        }
+
+        // Onde uma dessas bolas termina, quem fica com ela e quanto isso rende.
+        (double rende, bool nossa) Cai(Jogador j, Vetor dir, double forca)
+        {
+            var de = j.Corpo.Posicao;
+            double linha = AteALinha(de, dir), ate = Math.Min(linha, forca * forca / (2 * _a.FreioDaBola));
+            foreach (var m in _todos)
+            {
+                var v = m.Corpo.Posicao - de; double aoLongo = v.Escalar(dir);
+                if (m.Time != j.Time && aoLongo > 0 && aoLongo < ate && Math.Abs(v.Escalar(dir.Lado)) < _a.AlcanceDoBloqueio) return (-Perda(m.Corpo.Posicao, j.Time), false);
+            }
+            var p = de + dir * ate;
+            if (ate >= linha) return (-Perda(p, j.Time), false); // saiu: a bola é deles
+            double meu = double.MaxValue, deles = double.MaxValue;
+            foreach (var m in _todos)
+            {
+                if (m == j) continue;
+                double t = m.Corpo.TempoAte(p, _a.Alcance);
+                if (m.Time == j.Time) meu = Math.Min(meu, t); else deles = Math.Min(deles, t);
+            }
+            return meu < deles ? (ValorDoLugar(p, j.Time), true) : (-Perda(p, j.Time), false);
         }
 
         // A bola cai em volta da mira, com o erro da Finalização. Conta a parte que cai dentro do gol

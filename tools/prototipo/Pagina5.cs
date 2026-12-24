@@ -33,17 +33,17 @@ namespace FutebolRPG.Prototipo
                     {
                         // Quem quase não atrapalha fica fora da conta mostrada.
                         var contas = o.Contas.Where(c => o.Acao == Acao.Chutar || c[2] < 0.995).Select(c => $"[{string.Join(",", c.Select(v => N(v, 3)))}]");
-                        return $"[{(int)o.Acao},{o.Para},{P(o.Ponto)},{N(o.Chance, 4)},{N(o.Nota, 4)},{N(o.Vista, 4)},{N(o.Ganho, 4)},{N(o.Perda, 4)},[{string.Join(",", contas)}]]";
+                        return $"[{(int)o.Acao},{o.Para},{P(o.Ponto)},{N(o.Chance, 4)},{N(o.Nota, 4)},{N(o.Vista, 4)},{N(o.Ganho, 4)},{N(o.Perda, 4)},[{string.Join(",", contas)}],{(o.Enfiado ? 1 : 0)},{N(o.Gosto, 4)}]";
                     });
                     return $"[{N(d.Tempo)},{d.Jogador},[{string.Join(",", ops)}],[{string.Join(",", d.Fora.Select(Texto))}]]";
                 });
-                string Time(NumerosDoTime t) => $"[{t.Gols},{t.Chutes},{t.NoAlvo},{t.Passes},{t.Certos},{t.Disputas},{t.Dribles},{N(t.Posse, 1)}]";
+                string Time(NumerosDoTime t) => $"[{t.Gols},{t.Chutes},{t.NoAlvo},{t.Passes},{t.Certos},{t.Disputas},{t.Dribles},{N(t.Posse, 1)},{t.Enfiados},{t.EnfiadosCertos}]";
                 return $"{{\"f\":[{string.Join(",", fotos)}],\"e\":[{string.Join(",", eventos)}],\"d\":[{string.Join(",", decisoes)}],\"t\":[{Time(p.Times[0])},{Time(p.Times[1])}]}}";
             }
 
             var casos = Momento5.Casos.Select((c, i) => $"{{\"nome\":{Texto(c.nome)},\"jogos\":[{string.Join(",", Enumerable.Range(0, Momento5.JogosDo(i)).Select(k => Jogo(i, k)))}]}}");
             string contas = $"{{\"posse\":{N(a.GostoPelaPosse, 4)},\"gostoChute\":{N(a.GostoPeloChute, 4)},\"chuteCerto\":{N(a.ChuteDaCerto, 4)},\"marcaA\":{N(a.MarcaA)},\"colaAte\":{N(a.ColaAte)},\"afrouxa\":{N(a.Afrouxa)},\"cerco\":{N(a.DistanciaDoCerco)},\"linhaPressao\":{N(a.LinhaDePressao)},"
-                + $"\"firmeza\":{N(a.Firmeza)},\"recompoe\":{N(a.Recompoe)},\"ficaAtras\":{N(a.FicaAtras)},\"cobertura\":{N(a.Cobertura)},\"areaCobertura\":{N(a.AreaDaCobertura)},\"saiNosPes\":{N(a.SaiNosPes)},\"goleiroEspera\":{N(a.GoleiroEspera)},\"passeBom\":{N(a.PasseBomDoGoleiro)}}}";
+                + $"\"firmeza\":{N(a.Firmeza)},\"recompoe\":{N(a.Recompoe)},\"ficaAtras\":{N(a.FicaAtras)},\"riscoConducao\":{N(a.RiscoDaConducao)},\"corridaDura\":{N(a.CorridaDura)},\"corridaPausa\":{N(a.CorridaPausa)},\"corridas\":{a.Corridas},\"antecipa\":{N(a.Antecipa)},\"arriscaDe\":{N(a.ArriscaDe)},\"cobertura\":{N(a.Cobertura)},\"areaCobertura\":{N(a.AreaDaCobertura)},\"saiNosPes\":{N(a.SaiNosPes)},\"goleiroEspera\":{N(a.GoleiroEspera)},\"passeBom\":{N(a.PasseBomDoGoleiro)}}}";
 
             string dados = $"{{\"campo\":[{N(a.CampoX)},{N(a.CampoY)}],\"gol\":{N(a.LarguraDoGol)},\"vagas\":[{string.Join(",", Vagas.Select(Texto))}],\"versao\":{Texto(Momento5.Versao(a))},\"k\":{contas},\"casos\":[{string.Join(",", casos)}]}}";
             string pasta = Path.GetDirectoryName(Path.GetFullPath(arquivo));

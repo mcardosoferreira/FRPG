@@ -14,13 +14,15 @@ namespace FutebolRPG.Prototipo
 
         public static readonly (string nome, Func<Ficha[]> fichas)[] Casos =
             new (string, Func<Ficha[]>)[] { ("Times iguais (tudo 10)", Medidas.Iguais) }
-            .Concat(new[] { "Físico", "Drible", "Passe", "Mentalidade" }.Select(x => ($"Azul com {x} 18", (Func<Ficha[]>)(() => Medidas.Com(x, 18))))).ToArray();
+            .Concat(new[] { "Físico", "Drible", "Passe", "Inteligência" }.Select(x => ($"Azul com {x} 18", (Func<Ficha[]>)(() => Medidas.Com(x, 18))))).ToArray();
         // Os times iguais têm mais partidas, para observar o jogo; os outros servem para comparar atributos.
         public static int JogosDo(int caso) => caso == 0 ? 6 : 3;
 
-        public static string Versao(AjustesJogo a) => Medidas.Assinatura(a).ToString("x16").Substring(0, 4);
+        // Aumentar gera partidas novas com as mesmas regras. Entra na versão, para um código antigo não apontar para outro jogo.
+        const ulong Lote = 2;
+        public static string Versao(AjustesJogo a) => (Medidas.Assinatura(a) ^ Lote << 48).ToString("x16").Substring(0, 4);
         public static Partida Jogar(int caso, int jogo, AjustesJogo a)
-            => SimuladorDeJogo.Jogar(Casos[caso].fichas(), a, new XorShiftRandom(Medidas.Semente + (ulong)jogo), true);
+            => SimuladorDeJogo.Jogar(Casos[caso].fichas(), a, new XorShiftRandom(Medidas.Semente + Lote * 1000000 + (ulong)jogo), true);
 
         static string Nome(int j) => $"{j % 5 + 1} {(j < 5 ? "azul" : "laranja")}";
         static string N(double v, int casas = 1) => v.ToString("F" + casas, Pt);
@@ -52,8 +54,8 @@ namespace FutebolRPG.Prototipo
             foreach (var o in d.Opcoes.OrderByDescending(x => x.Vista))
             {
                 string conta = o.Acao == Acao.Chutar ? $"no gol {N(100 * o.Contas[0][0])}%, goleiro tira {N(100 * o.Contas[0][1])}, sem bloqueio {N(100 * o.Contas[0][2])}%"
-                    : string.Join(", ", o.Contas.Select(c => $"{Nome((int)c[0])} {N(100 * c[2], 0)}% (folga {N(c[1], 2)} s)"));
-                Console.WriteLine($"  {(o == d.Opcoes[d.Escolhida] ? "*" : " ")} {o.Acao}{(o.Para >= 0 ? " " + (o.Para % 5 + 1) : "")} ({N(o.Ponto.X)}; {N(o.Ponto.Y)}): chance {N(100 * o.Chance)}%, ganho {N(100 * o.Ganho)}, perda {N(100 * o.Perda)}, nota {N(100 * o.Nota)}, vista {N(100 * o.Vista)} | {conta}");
+                    : string.Join(", ", o.Contas.Select(c => c[0] < 0 ? $"não sai do campo {N(100 * c[2], 0)}%" : $"{Nome((int)c[0])} {N(100 * c[2], 0)}% (folga {N(c[1], 2)} {(o.Acao == Acao.Passar ? "m" : "s")})"));
+                Console.WriteLine($"  {(o == d.Opcoes[d.Escolhida] ? "*" : " ")} {o.Acao}{(o.Para >= 0 ? " " + (o.Para % 5 + 1) : "")} ({N(o.Ponto.X)}; {N(o.Ponto.Y)}): chance {N(100 * o.Chance)}%, ganho {N(100 * o.Ganho)}, perda {N(100 * o.Perda)}{(o.Gosto > 0 ? $", gosto {N(100 * o.Gosto)}" : "")}, nota {N(100 * o.Nota)}, vista {N(100 * o.Vista)} | {conta}");
             }
             foreach (var x in d.Fora) Console.WriteLine("    fora: " + x);
             return 0;

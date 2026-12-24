@@ -8,8 +8,8 @@ namespace FutebolRPG.Prototipo
             Passo = 0.03125; // 1/32 s: a partir daqui, diminuir quase não muda os gols (comando passos5)
             CampoX = 50; CampoY = 32; VelocidadeNaChegada = 7;
             // Campo curto: pouca corrida chega à velocidade máxima, então a distância entre os jogadores é menor.
-            VelocidadeNo1 = 6.7; VelocidadeNo20 = 8.2; AceleracaoNo1 = 3.65; AceleracaoNo20 = 4.8;
-            DesvioNo1 = 0.18; DesvioNo20 = 0.01; ForcaNo1 = 0.16; ForcaNo20 = 0.02;
+            VelocidadeNo1 = 6.85; VelocidadeNo20 = 8.05; AceleracaoNo1 = 3.8; AceleracaoNo20 = 4.65;
+            DesvioNo1 = 0.21; DesvioNo20 = 0.01; ForcaNo1 = 0.16; ForcaNo20 = 0.02;
         }
 
         public double Duracao = 300;      // segundos
@@ -21,10 +21,39 @@ namespace FutebolRPG.Prototipo
         public double Firmeza = 0.45;
         public double LarguraDoGol = 3.6;  // metros
 
+        // Passe enfiado: bola no espaço livre, para o companheiro alcançar antes do marcador.
+        public bool PasseEnfiado = true;
+        public double ChegadaNoEspaco = 4;     // m/s com que a bola chega ao ponto: mais lenta que no pé, para dar tempo
+        // Enquanto reage ao toque, o adversário continua correndo para onde já ia, e a conta do passe vê isso.
+        public bool PasseVeCorrida = true;
+        public double Largada = 0.4;           // metros de incerteza sobre o passe, mesmo de perto
+        // Sem a bola, até tantos companheiros ao mesmo tempo correm para uma área aberta, com ou sem passe.
+        // O fixo não corre: fica na segurança.
+        public int Corridas = 2;
+        public double CorridaDura = 2, CorridaPausa = 5; // segundos correndo, e até poder correr de novo
+        public double CorridaFolga = 0.1;      // segundos antes de qualquer adversário para a área contar como aberta
+
         // Com a bola.
         public double Dominio = 0.5;          // tempo entre receber e poder decidir
         public double DominioTorto = 1.0, DominioMaximo = 0.5; // segundos a mais por metro de desvio do passe, e o teto
         public bool DominaAndando = true;     // enquanto domina, já leva a bola para o espaço livre
+        // Domínio orientado: o risco de cada direção vale para onde ele estará ao terminar de dominar, e não 4 m adiante.
+        public bool DominioOrientado = true;
+        // Conduzindo, o risco também vale só até ele poder mudar de ideia, em segundos. Zero = até chegar aos 4 m.
+        public double RiscoDaConducao = 0.75;
+        // Conduzindo, só o adversário mais perigoso conta: em tão pouco tempo há no máximo uma disputa.
+        // A borda é quantos segundos de atraso dele ainda pesam na conta. Desligar serve só para comparar.
+        public bool SoOMaisPerigoso = true;
+        public double BordaDaConducao = 0.2;
+        public double GiroNoDominio = 2;      // dominando, freia e vira tantas vezes mais rápido do que arranca correndo
+        // Quem recebe pode deixar a bola correr até tantos segundos, se for pegá-la mais à frente sem risco. Zero = pega assim que alcança.
+        public double DeixaCorrer = 0.5;
+        // Quem vai na bola chega junto com ela, em vez de correr no máximo, passar do ponto e continuar fugindo dela.
+        public bool ChegaComABola = true;
+        public double PressaNaBola = 1.1;     // quanto mais rápido que o necessário para chegar junto com ela
+        public double GiroNaBola = 2.5;       // indo na bola, freia e vira tantas vezes mais rápido do que arranca
+        public double Folgado = 0.1;          // segundos que o adversário mais perto precisa chegar depois da bola
+        public bool FreiaAoReceber = true;    // quem volta para buscar a bola, sem ninguém apertando, chega devagar e pronto para virar
         public double EntreDecisoes = 0.5;    // conduzindo, reavalia neste intervalo
         public double Pressao = 2.5;          // com adversário a menos disso, reavalia a cada passo
         public double Conducao = 4;           // metros que cada opção de condução olha para a frente
@@ -41,10 +70,12 @@ namespace FutebolRPG.Prototipo
         // Mais longe do próprio gol do que isto, o marcador não dá o bote: cerca a esta distância e espera.
         public double LinhaDePressao = 28, DistanciaDoCerco = 5;
         // Marcação individual: colada perto do gol; mais longe do que ColaAte, afrouxa um pouco a cada metro.
-        public double MarcaA = 1.5, ColaAte = 14, Afrouxa = 0.2;
+        public double MarcaA = 2.5, ColaAte = 14, Afrouxa = 0.2;
+        // O marcador olha para onde o seu homem estará daqui a tantos segundos: acompanha quem corre, em vez de ir atrás.
+        public double Antecipa = 0.5;
         // Com a bola a menos de Recompoe metros do gol, quem defende volta para trás da linha dela:
         // fica pelo menos FicaAtras metros mais perto do gol do que a bola, mesmo largando o seu homem.
-        public double Recompoe = 25, FicaAtras = 1;
+        public double Recompoe = 40, FicaAtras = 3;
         public double Cobertura = 4;          // metros entre a bola e o defensor que faz a cobertura
         public double AreaDaCobertura = 22;   // distância do gol em que a cobertura começa
 
@@ -64,13 +95,19 @@ namespace FutebolRPG.Prototipo
         public double AreaDoGoleiro = 5;         // metros do gol até onde ele sai atrás da bola
         public double SaiNosPes = 6;             // com o adversário conduzindo a menos disso do gol, o goleiro sai para disputar
         public double GoleiroAdiantado = 3;      // metros à frente do gol, para fechar o ângulo
-        public double ChanceMinimaDeChute = 0.005; // abaixo disso, é só para afastar a bola
+        public double ChanceMinimaDeChute = 0.005; // abaixo disso, longe do gol, chutar nem entra na lista
         // A menos disto do gol, chutar é sempre uma opção, mesmo que o jogador veja chance quase zero.
         // Sem isto, o chute de longe nem entrava na lista e o gosto pelo chute não tinha efeito.
         public double ArriscaDe = 13;
         public double AlcanceDoBloqueio = 0.7;
 
-        // Mentalidade: erro (desvio padrão) na nota que o jogador dá a cada opção.
+        // Chutão: último recurso, só apertado. O jogador escolhe a direção, mas a bola vai para uma área enorme,
+        // para os lados e em força. Quem erra menos é quem tem mais Passe; a Finalização não conta.
+        public double ForcaDoChutao = 17;                          // m/s
+        public double ChutaoNo1 = 0.55, ChutaoNo20 = 0.30;         // desvio por metro
+        public double ChutaoForcaNo1 = 0.35, ChutaoForcaNo20 = 0.20; // fração da força
+
+        // Inteligência: erro (desvio padrão) na nota que o jogador dá a cada opção.
         public double EnganoNo1 = 0.04, EnganoNo20 = 0.001;
 
         public double ChuteDaCerto = 0.75; // de cada chute que a geometria diz que entra, quantos entram: goleiro e marcadores se mexem
@@ -83,6 +120,10 @@ namespace FutebolRPG.Prototipo
         // zero = só chuta na cara do gol; mais alto = arrisca de longe.
         public double GostoPeloChute = 0.1;
 
+        // Gosto por conduzir: quanto sobe a nota de levar a bola para a frente. Também é estilo, não medida:
+        // zero = toca quase sempre que alguém está livre mais à frente; mais alto = avança com a bola.
+        public double GostoPelaConducao = 0.02;
+
         // Só para testes: todos escolhem como se tivessem este Passe, e a diferença fica só no toque. 0 = o próprio.
         public int EscolheComPasse = 0;
 
@@ -93,28 +134,30 @@ namespace FutebolRPG.Prototipo
         public double Marcado = 1.5, Livre = 4.5; // metros até o adversário mais próximo; entre os dois, mistura as crenças
 
         public double RitmoComBola(int drible) => Entre(drible, RitmoNo1, RitmoNo20);
+        public double DesvioDoChutao(int passe) => Entre(passe, ChutaoNo1, ChutaoNo20);
+        public double ErroDoChutao(int passe) => Entre(passe, ChutaoForcaNo1, ChutaoForcaNo20);
         public double Chute(int finalizacao) => Entre(finalizacao, ChuteNo1, ChuteNo20);
         public double ReacaoGoleiro(int reflexo) => Entre(reflexo, ReacaoGoleiroNo1, ReacaoGoleiroNo20);
         public double GoleiroMal(int posicionamento) => Entre(posicionamento, GoleiroMalNo1, GoleiroMalNo20);
-        public double Engano(int mentalidade) => Entre(mentalidade, EnganoNo1, EnganoNo20);
+        public double Engano(int inteligencia) => Entre(inteligencia, EnganoNo1, EnganoNo20);
     }
 
     public class Crencas
     {
         // Receber um passe naquele ponto, com espaço e com adversário perto.
-        public double[] Recebe = { 0.330, 0.097, 0.019, 0.008, -0.002, -0.010, -0.015, -0.020, -0.027 };
-        public double[] RecebeMarcado = { 0.324, 0.069, 0.013, 0.003, -0.002, -0.007, -0.012, -0.024, -0.014 };
+        public double[] Recebe = { 0.335, 0.165, 0.055, 0.053, 0.032, 0.013, -0.002, -0.010, -0.013 };
+        public double[] RecebeMarcado = { 0.344, 0.087, 0.041, 0.038, 0.029, 0.008, -0.007, -0.029, -0.030 };
         // Chegar conduzindo.
-        public double[] Conduz = { 0.345, 0.067, 0.027, 0.013, -0.002, -0.011, -0.014, -0.027, -0.033 };
-        public double[] ConduzMarcado = { 0.341, 0.066, 0.022, 0.012, -0.001, -0.005, -0.013, -0.014, -0.013 };
+        public double[] Conduz = { 0.240, 0.124, 0.061, 0.058, 0.026, 0.011, 0.001, -0.008, -0.016 };
+        public double[] ConduzMarcado = { 0.240, 0.074, 0.040, 0.044, 0.022, 0.005, -0.003, -0.021, -0.023 };
         // Tomar a bola do adversário.
-        public double[] Rouba = { 0.363, 0.136, 0.026, 0.016, 0.001, -0.008, -0.011, -0.025, -0.027 };
-        public double GoleiroRecebe = -0.021, ChuteErrado = 0.025, Chutao = 0.007;
+        public double[] Rouba = { 0.296, 0.096, 0.074, 0.052, 0.028, -0.000, -0.008, -0.029, -0.026 };
+        public double GoleiroRecebe = -0.018, ChuteErrado = 0.026, Chutao = -0.034;
     }
 
     public class Ficha
     {
-        public int Passe = 10, Drible = 10, Defesa = 10, Finalizacao = 10, Fisico = 10, Mentalidade = 10, Reflexo = 10, Posicionamento = 10;
+        public int Passe = 10, Drible = 10, Defesa = 10, Finalizacao = 10, Fisico = 10, Inteligencia = 10, Reflexo = 10, Posicionamento = 10;
         public Ficha Copia() => (Ficha)MemberwiseClone();
     }
 }

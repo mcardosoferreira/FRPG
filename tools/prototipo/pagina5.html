@@ -61,13 +61,16 @@
       <details class="painel" style="margin-top:14px"><summary>Como as notas são calculadas</summary>
         <p>Toda opção usa a mesma fórmula: <b>chance × o que rende se der certo − chance de errar × o que custa se der errado</b>. A unidade é o centésimo de gol: nota 10 vale um décimo de gol.</p>
         <ul>
-          <li><b>Chance do passe:</b> o jogo compara quando a bola passa em cada ponto do caminho e quando cada adversário chega lá. A folga vira porcentagem, e um Passe baixo ou uma distância maior deixam essa folga menos segura.</li>
-          <li><b>Chance de conduzir:</b> compara quem chega primeiro 4 metros adiante. Se o adversário chega antes, conta a disputa: Defesa dele contra Drible de quem conduz. Com a bola o jogador corre mais devagar: de 50% (Drible 1) a 60% (Drible 20) da própria velocidade máxima.</li>
+          <li><b>Chance do passe:</b> em cada ponto do caminho, o jogo vê quantos metros faltam para cada adversário alcançar a bola quando ela passa. Se falta mais do que o toque pode desviar, o caminho está livre. O desvio cresce com a distância e com um Passe baixo, e também pode levar a bola para fora do campo. Quem já vem correndo continua correndo enquanto reage ao toque, e a conta vê isso.</li>
+          <li><b>Passe enfiado:</b> em vez do pé, a bola vai para uma área aberta que o companheiro alcança antes de qualquer adversário. Entra na lista sempre que existe uma área assim, com o companheiro já correndo ou não.</li>
+          <li><b>Chance de conduzir:</b> vê onde ele estará daqui a 0,75 segundo e se algum adversário chega lá antes. Se chega, conta a disputa: Defesa dele contra Drible de quem conduz. Vale só o adversário mais perigoso. Com a bola o jogador corre mais devagar: de 50% (Drible 1) a 60% (Drible 20) da própria velocidade máxima.</li>
           <li><b>Chance do chute:</b> parte que cai dentro do gol (Finalização e distância), menos o que o goleiro alcança (Reflexo), vezes a chance de passar pelos marcadores.</li>
           <li><b>O que rende e o que custa:</b> medido em milhares de jogos do próprio simulador. Para cada distância do gol, com e sem marcador perto: gols feitos menos sofridos nos 12 segundos seguintes.</li>
           <li><b>Posse:</b> perder a bola custa mais 4 pontos. Esse valor é uma escolha de estilo, não uma medida.</li>
           <li><b>Gosto pelo chute:</b> chutar vale 10 pontos a mais do que a conta diz, para o jogador arriscar de mais longe. Também é escolha de estilo. A menos de 13 metros do gol, chutar é sempre uma das opções.</li>
-          <li><b>Vista:</b> a nota mais um engano sorteado, menor para quem tem mais Mentalidade. O jogador escolhe a maior nota vista.</li>
+          <li><b>Gosto por conduzir:</b> levar a bola para a frente vale 2 pontos a mais do que a conta diz, para o jogador avançar quando há campo vazio. Também é escolha de estilo.</li>
+          <li><b>Chutão:</b> só entra na lista com um adversário a menos de 2,5 metros e longe do gol. O jogador escolhe uma de cinco direções, mas o erro para os lados e na força é muito maior que o de um passe. Um Passe alto diminui um pouco esse erro.</li>
+          <li><b>Vista:</b> a nota mais um engano sorteado, menor para quem tem mais Inteligência. O jogador escolhe a maior nota vista.</li>
         </ul></details>
       <div class="painel" style="margin-top:14px"><h2>Números do jogo</h2><table id="dados" class="num"></table></div>
     </div>
@@ -112,7 +115,7 @@ function abrir() {
   $('linha').max = jogo.f[jogo.f.length - 1][0];
   $('lances').innerHTML = jogo.e.map((e, i) => `<button data-i="${i}" class="${e[1]}"><span class="num">${hora(e[0])}</span><span>${frases[e[1]](nome(e[2]), e[3] >= 0 ? nome(e[3]) : '')}</span></button>`).join('');
   const [a, b] = jogo.t, pc = (x, y) => y ? n(100 * x / y) + '%' : '-', posse = a[7] + b[7];
-  $('dados').innerHTML = [['Finalizações', x => x[1]], ['No alvo', x => x[2]], ['Passes', x => x[3]], ['Passes certos', x => pc(x[4], x[3])], ['Dribles certos', x => `${x[6]} de ${x[5]}`], ['Posse', x => pc(x[7], posse)]]
+  $('dados').innerHTML = [['Finalizações', x => x[1]], ['No alvo', x => x[2]], ['Passes', x => x[3]], ['Passes certos', x => pc(x[4], x[3])], ['Passes enfiados', x => x[8]], ['Enfiados certos', x => pc(x[9], x[8])], ['Dribles certos', x => `${x[6]} de ${x[5]}`], ['Posse', x => pc(x[7], posse)]]
     .map(([r, f]) => `<tr><td>${f(a)}</td><td>${r}</td><td>${f(b)}</td></tr>`).join('');
   desenhar();
 }
@@ -154,7 +157,7 @@ function pensar(i, abre = 0) {
   const d = jogo.d[i]; aberta = abre;
   if (!d) { $('quem').textContent = 'Ainda sem decisão'; $('explica').textContent = ''; $('opcoes').innerHTML = $('setas').innerHTML = $('conta').innerHTML = $('fora').innerHTML = ''; return; }
   const f = jogo.f[ultimo(jogo.f, d[0])], x = f[5 + 2 * d[1]], y = f[6 + 2 * d[1]], ops = d[2], esc = ops[0], melhor = ops.reduce((m, o) => o[5] > m[5] ? o : m);
-  const cheio = o => o[0] === 0 ? 'Passar para o ' + (o[1] % 5 + 1) : o[0] === 1 ? 'Conduzir ' + rumo(o, x, y, d[1] < 5) : o[0] === 2 ? 'Chutar' : 'Afastar';
+  const cheio = o => o[0] === 0 ? (o[10] ? 'Enfiar para o ' : 'Passar para o ') + (o[1] % 5 + 1) : o[0] === 1 ? 'Conduzir ' + rumo(o, x, y, d[1] < 5) : o[0] === 2 ? 'Chutar' : 'Dar um chutão';
   $('quem').textContent = `${hora(d[0])}: ${nome(d[1])} (${D.vagas[d[1] % 5]})`;
   $('explica').textContent = esc === melhor ? `Escolheu ${cheio(esc).toLowerCase()}, a melhor de ${ops.length} opções.` : `Escolheu ${cheio(esc).toLowerCase()}. A melhor de ${ops.length} opções era ${cheio(melhor).toLowerCase()}.`;
   $('opcoes').innerHTML = '<tr><th>Opção</th><th>Dá certo</th><th>Nota</th><th>Vista</th></tr>' +
@@ -169,28 +172,29 @@ function pensar(i, abre = 0) {
 
 // Refaz, em palavras e números, a conta que o jogo fez para a opção.
 function conta(o) {
-  const [acao, , , , chance, nota, vista, ganho, perda, partes] = o, linhas = [], seg = v => n(Math.abs(v), 1) + ' s';
+  const [acao, , , , chance, nota, vista, ganho, perda, partes, , gosto] = o, linhas = [], seg = v => n(Math.abs(v), 1) + ' s';
   if (acao === 0 || acao === 1) {
-    const quem = partes.slice().sort((a, b) => a[2] - b[2]).map(c => `<li>${nome(c[0])}: ${pct(c[2])} <span class="fraco">(${Math.abs(c[1]) < .05 ? 'chega junto' : c[1] > 0 ? 'chega ' + seg(c[1]) + ' atrasado' : 'chega ' + seg(c[1]) + ' antes'})</span></li>`).join('');
-    linhas.push(`<p><b>Dá certo, ${pct(chance)}.</b> ` + (quem ? `É a multiplicação da chance de cada adversário não ${acao ? 'tomar a bola' : 'cortar o passe'}:</p><ul>${quem}</ul>` : chance < .06 && !acao ? 'O companheiro está perto demais: chance fixa de 5%.</p>' : 'Nenhum adversário chega a tempo de atrapalhar.</p>'));
+    const quem = partes.slice().sort((a, b) => a[2] - b[2]).map(c => c[0] < 0 ? `<li>Bola não sair do campo: ${pct(c[2])}</li>` : `<li>${nome(c[0])}: ${pct(c[2])} <span class="fraco">(${!acao ? (c[1] < .05 ? 'alcança a bola' : 'fica a ' + n(c[1], 1) + ' m de alcançar a bola') : Math.abs(c[1]) < .05 ? 'chega junto' : c[1] > 0 ? 'chega ' + seg(c[1]) + ' atrasado' : 'chega ' + seg(c[1]) + ' antes'})</span></li>`).join('');
+    linhas.push(`<p><b>Dá certo, ${pct(chance)}.</b> ` + (quem ? `${acao ? 'Vale o adversário mais perigoso, porque em tão pouco tempo há no máximo uma disputa. Chance de cada um não tomar a bola' : 'É a multiplicação da chance de cada adversário não cortar o passe'}:</p><ul>${quem}</ul>` : chance < .06 && !acao ? 'O companheiro está perto demais, ou a bola sai ou para antes de ele chegar: chance fixa de 5%.</p>' : 'Nenhum adversário chega a tempo de atrapalhar.</p>'));
     linhas.push(`<p><b>Se der certo, ${sinal(ganho)}.</b> O que rende ${acao ? 'chegar conduzindo' : 'receber'} naquele ponto.</p>`);
     linhas.push(`<p><b>Se der errado, ${sinal(-perda)}.</b> ${p1(perda - D.k.posse)} pelo que o adversário ganha com a bola ali e ${p1(D.k.posse)} fixos por perder a posse.</p>`);
-    linhas.push(`<p class="formula num">${pct(chance)} × (${p1(ganho)}) − ${pct(1 - chance)} × (${p1(perda)}) = <b>${p1(nota)}</b></p>`);
+    if (gosto) linhas.push(`<p><b>Gosto por conduzir, +${p1(gosto)}.</b> Um valor fixo de estilo, só para conduzir para a frente.</p>`);
+    linhas.push(`<p class="formula num">${pct(chance)} × (${p1(ganho)}) − ${pct(1 - chance)} × (${p1(perda)})${gosto ? ' + ' + p1(gosto) : ''} = <b>${p1(nota)}</b></p>`);
   } else if (acao === 2) {
     const [noGol, goleiro, livre] = partes[0];
     linhas.push(`<p><b>Dá certo, ${pct(chance)}.</b></p><ul><li>Cai dentro do gol: ${pct(noGol)}, pela Finalização e pela distância</li><li>Goleiro alcança: −${pct(goleiro)}</li><li>Passa pelos marcadores: × ${pct(livre)}</li><li>Desconto fixo: × ${pct(D.k.chuteCerto)}, porque todos se mexem durante o chute</li></ul>`);
     linhas.push(`<p><b>Se entrar, +${p1(1)}</b> (um gol). <b>Se não entrar, ${sinal(-perda)}</b>, pelos rebotes.</p><p><b>Gosto pelo chute, +${p1(D.k.gostoChute)}.</b> Um valor fixo de estilo, para o jogador arriscar mais.</p>`);
     linhas.push(`<p class="formula num">${pct(chance)} × 100 + ${pct(1 - chance)} × ${p1(-perda)} + ${p1(D.k.gostoChute)} = <b>${p1(nota)}</b></p>`);
   } else {
-    linhas.push(`<p>O chutão entrega a bola, então não tem chance de dar certo. A nota é fixa: ${sinal(ganho)} do que costuma render e ${p1(perda)} de desconto por perder a posse.</p><p class="formula num">${p1(ganho)} − ${p1(perda)} = <b>${p1(nota)}</b></p>`);
+    linhas.push(`<p>É o último recurso: ele escolhe a direção, mas a bola vai para uma área enorme. Nesta, a melhor de cinco, um companheiro chegaria primeiro em ${pct(chance)} das bolas possíveis. A nota é a mesma em qualquer direção: ${sinal(ganho)} do que costuma render e ${p1(perda)} de desconto por perder a posse.</p><p class="formula num">${p1(ganho)} − ${p1(perda)} = <b>${p1(nota)}</b></p>`);
   }
-  linhas.push(`<p><b>Vista, ${p1(vista)}.</b> A nota com um engano sorteado de ${sinal(vista - nota)}. Quanto maior a Mentalidade, menor o engano.</p>`);
+  linhas.push(`<p><b>Vista, ${p1(vista)}.</b> A nota com um engano sorteado de ${sinal(vista - nota)}. Quanto maior a Inteligência, menor o engano.</p>`);
   return linhas.join('');
 }
 
 // ---------- Por que o jogador está indo para lá ----------
 const m1 = v => n(v, 1) + ' m';
-const titulos = ['Está com a bola', 'Segura a bola', 'Vai na bola solta', 'Vai receber o passe', 'Dá o bote em quem tem a bola', 'Cerca quem tem a bola, sem dar o bote', 'Faz a cobertura', 'Marca', 'Volta para a posição', 'Recua e espera a reposição', 'Procura espaço para receber', 'Fecha o ângulo do gol', 'Sai nos pés de quem ataca', 'Vai ao encontro do chute', 'Domina a bola andando', 'Volta para trás da linha da bola'];
+const titulos = ['Está com a bola', 'Segura a bola', 'Vai na bola solta', 'Vai receber o passe', 'Dá o bote em quem tem a bola', 'Cerca quem tem a bola, sem dar o bote', 'Faz a cobertura', 'Marca', 'Volta para a posição', 'Recua e espera a reposição', 'Procura espaço para receber', 'Fecha o ângulo do gol', 'Sai nos pés de quem ataca', 'Vai ao encontro do chute', 'Domina a bola andando', 'Volta para trás da linha da bola', 'Corre para uma área aberta'];
 const lugares = (vx, vy) => [...Array(9)].map((_, i) => [Math.max(1, Math.min(W - 1, vx + (Math.floor(i / 3) - 1) * 4)), Math.max(1, Math.min(H - 1, vy + (i % 3 - 1) * 4))]);
 function escolhido(vx, vy, dx, dy) { const longe = lugares(vx, vy).map(p => Math.hypot(p[0] - dx, p[1] - dy)); return longe.indexOf(Math.min(...longe)); }
 function ficou(notas, vx, vy, dx, dy) {
@@ -204,20 +208,21 @@ function explicar(f) {
   const textos = [
     () => 'As opções dele estão no quadro da decisão. O destino é o ponto para onde está conduzindo.',
     () => `Repõe quando houver um passe com pelo menos ${pct(k.passeBom)} de chance, ou depois de ${n(k.goleiroEspera)} segundos.`,
-    () => 'É o jogador do time que chega primeiro na bola. O destino é o ponto do caminho dela que ele alcança a tempo.',
+    () => 'É o jogador do time que chega primeiro na bola. O destino é o ponto do caminho dela que ele alcança a tempo. Controla o passo para chegar junto com a bola.',
     () => 'O passe é para ele, então tem preferência no próprio time para ir na bola. O destino é onde espera encontrá-la.',
     () => `É o defensor que chega primeiro em ${rival}, que está a ${m1(doGol)} do gol defendido. A menos de ${n(k.linhaPressao)} m, o defensor vai para tomar a bola.`,
     () => `É o defensor que chega primeiro em ${rival}, mas a bola está a ${m1(doGol)} do gol. A mais de ${n(k.linhaPressao)} m, ele só fecha o caminho, a ${n(k.cerco)} m de distância.`,
     () => `A bola está a menos de ${n(k.areaCobertura)} m do gol e ele é o defensor livre mais recuado. Por isso larga a marcação e fica entre a bola e o gol, a até ${n(k.cobertura)} m dela.`,
-    () => { const g = dist(pos(quem), meuGol), folga = k.marcaA + k.afrouxa * Math.max(0, g - k.colaAte); return `${rival} é o adversário mais perto da posição dele que ainda não tem marcador. Está a ${m1(g)} do gol, então a marcação fica a uns ${m1(folga)}, do lado do gol. O destino é 70% esse ponto e 30% a posição dele, para não abandonar o lugar.`; },
+    () => { const g = dist(pos(quem), meuGol), folga = k.marcaA + k.afrouxa * Math.max(0, g - k.colaAte); return `${rival} é o adversário mais perto da posição dele que ainda não tem marcador. Está a ${m1(g)} do gol, então a marcação fica a uns ${m1(folga)}, do lado do gol. Se ele corre, a marcação mira onde ele estará daqui a ${n(k.antecipa, 1)} s. O destino é 70% esse ponto e 30% a posição dele, para não abandonar o lugar.`; },
     () => 'Nenhum adversário sem marcador está a menos de 12 m da posição dele.',
     () => 'O goleiro adversário está com a bola. O time todo recua para as posições e espera.',
     () => `Examinou nove lugares em volta da posição, a 4 m um do outro, com as notas que aparecem no campo. ${ficou(notas, vx, vy, dx, dy)} A nota soma: distância do adversário mais próximo, caminho livre até a bola e valor do lugar. Desconta lugares perto de um companheiro e longe de onde ele está.`,
     () => `Fica na linha entre a bola e o meio do gol. O Posicionamento decide o quanto erra essa linha; agora o erro o leva para ${m1(Math.abs(dy - (meuGol[1] + (bola[1] - meuGol[1]) * Math.min(1, Math.abs(dx - meuGol[0]) / Math.max(.1, Math.abs(bola[0] - meuGol[0]))))))} do ponto ideal.`,
     () => `${rival} está com a bola a menos de ${n(k.saiNosPes)} m do gol, então o goleiro sai para disputar.`,
     () => 'O chute saiu. Ele vai para o ponto do caminho da bola mais perto de onde está.',
-    () => 'Acabou de pegar a bola e ainda não pode decidir. Enquanto isso, já anda com ela para a direção em que conduzir vale mais.',
-    () => `A bola está a menos de ${n(k.recompoe)} m do gol, e o lugar dele na marcação ficava mais longe do gol do que ela. Então volta até ficar pelo menos ${n(k.ficaAtras)} m mais perto do gol do que a bola, mesmo largando o seu homem.` ];
+    () => 'Acabou de pegar a bola e ainda não pode decidir. Enquanto isso, já anda com ela. Examinou as oito direções e escolheu a que rende mais, descontando o risco de ser alcançado antes de terminar o domínio.',
+    () => `A bola está a menos de ${n(k.recompoe)} m do gol, e o lugar dele na marcação ficava mais longe do gol do que ela. Então volta até ficar pelo menos ${n(k.ficaAtras)} m mais perto do gol do que a bola, mesmo largando o seu homem.`,
+    () => `Viu uma área aberta que alcança antes de qualquer adversário, e disparou para lá. Corre por até ${n(k.corridaDura)} segundos, mesmo sem garantia de passe: quem tem a bola decide se vale a pena lançar. Depois espera ${n(k.corridaPausa)} segundos para correr de novo. No máximo ${n(k.corridas)} do time correm ao mesmo tempo, e o fixo não corre.` ];
   const linhas = [`<div class="cab"><h3>${nome(sel)} (${D.vagas[sel % 5]}): ${titulos[m].toLowerCase()}${m === 7 ? ' ' + rival : ''}</h3><button id="fechar">Fechar</button></div>`];
   if (parado > 0) linhas.push(`<p><b>Parado por mais ${n(parado, 1)} s</b>, porque perdeu uma disputa. Depois segue o plano abaixo.</p>`);
   linhas.push(`<p>${textos[m]()}</p>`);

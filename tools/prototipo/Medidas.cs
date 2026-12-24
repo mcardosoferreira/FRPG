@@ -17,7 +17,7 @@ namespace FutebolRPG.Prototipo
         public static readonly (string nome, Action<Ficha, int> muda)[] Atributos =
         {
             ("Passe", (f, v) => f.Passe = v), ("Drible", (f, v) => f.Drible = v), ("Defesa", (f, v) => f.Defesa = v),
-            ("Finalização", (f, v) => f.Finalizacao = v), ("Físico", (f, v) => f.Fisico = v), ("Mentalidade", (f, v) => f.Mentalidade = v),
+            ("Finalização", (f, v) => f.Finalizacao = v), ("Físico", (f, v) => f.Fisico = v), ("Inteligência", (f, v) => f.Inteligencia = v),
             ("Reflexo", (f, v) => f.Reflexo = v), ("Posicionamento", (f, v) => f.Posicionamento = v),
         };
 
@@ -52,7 +52,7 @@ namespace FutebolRPG.Prototipo
                 for (int t = 0; t < 2; t++)
                 {
                     var s = m.Soma[t]; var x = p.Times[t];
-                    s.Gols += x.Gols; s.Chutes += x.Chutes; s.Chutoes += x.Chutoes; s.NoAlvo += x.NoAlvo; s.Defesas += x.Defesas; s.Passes += x.Passes; s.Certos += x.Certos;
+                    s.Gols += x.Gols; s.Chutes += x.Chutes; s.Chutoes += x.Chutoes; s.NoAlvo += x.NoAlvo; s.Defesas += x.Defesas; s.Passes += x.Passes; s.Certos += x.Certos; s.Enfiados += x.Enfiados; s.EnfiadosCertos += x.EnfiadosCertos; s.Corridas += x.Corridas;
                     s.Disputas += x.Disputas; s.Dribles += x.Dribles; s.Decisoes += x.Decisoes; s.Posse += x.Posse; s.Perda += x.Perda;
                 }
                 double d = p.Times[0].Gols - p.Times[1].Gols;
@@ -78,6 +78,7 @@ namespace FutebolRPG.Prototipo
         {
             Console.WriteLine($"  Por jogo: {N(m.PorJogo(x => x.Gols))} gols, {N(m.PorJogo(x => x.Chutes), 1)} chutes ({N(m.PorJogo(x => x.NoAlvo), 1)} no alvo), {N(m.PorJogo(x => x.Chutoes), 1)} chutões, "
                 + $"{N(m.PorJogo(x => x.Passes), 1)} passes ({N(100 * m.PorJogo(x => x.Certos) / m.PorJogo(x => x.Passes), 0)}% certos), "
+                + $"{N(m.PorJogo(x => x.Enfiados), 1)} enfiados ({N(100 * m.PorJogo(x => x.EnfiadosCertos) / Math.Max(0.001, m.PorJogo(x => x.Enfiados)), 0)}% certos) em {N(m.PorJogo(x => x.Corridas), 1)} corridas, "
                 + $"{N(m.PorJogo(x => x.Disputas), 1)} disputas ({N(100 * m.PorJogo(x => x.Dribles) / m.PorJogo(x => x.Disputas), 0)}% para quem tem a bola), "
                 + $"{N(m.PorJogo(x => x.Decisoes), 0)} decisões, bola com dono {N(m.PorJogo(x => x.Posse) / 3, 0)}% do tempo");
         }
@@ -107,7 +108,18 @@ namespace FutebolRPG.Prototipo
                 $"{com.proibidas} em 200 jogos (sem a regra, {sem.proibidas}); passes permitidos ao goleiro: {com.legais}");
             double firme = Trocas(a, 100), solto = Trocas(new AjustesJogo { Firmeza = 0 }, 100);
             Ver("Quem procura espaço não fica trocando de ideia", firme < solto / 2, $"muda de lugar em {N(100 * firme, 1)}% das reavaliações (sem firmeza, {N(100 * solto, 1)}%)");
+            double foge = Escapadas(a, 200, novos), fugia = Escapadas(new AjustesJogo { ChegaComABola = false, GiroNaBola = 1 }, 200, novos);
+            Ver("Quem está na linha da bola não foge dela", foge < fugia / 2, $"deixa passar {N(foge)} vez por jogo (sem a regra, {N(fugia)})");
+            var dom = Dominios(a, 200, novos);
+            Ver("Com a frente livre, dominam mais para a frente", dom[0].frente > 0.5 && dom[0].tras < 0.25, $"frente {N(100 * dom[0].frente, 0)}%, lado {N(100 * dom[0].lado, 0)}%, trás {N(100 * dom[0].tras, 0)}%; com adversário à frente: {N(100 * dom[1].frente, 0)}%, {N(100 * dom[1].lado, 0)}%, {N(100 * dom[1].tras, 0)}%");
             Ver("Chutão é exceção", igual.PorJogo(x => x.Chutoes) < 0.2 * igual.PorJogo(x => x.Passes), $"{N(igual.PorJogo(x => x.Chutoes), 1)} por jogo, contra {N(igual.PorJogo(x => x.Passes), 1)} passes");
+            var vz = FrenteVazia(a, 300, novos); var va = FrenteVazia(new AjustesJogo { GostoPelaConducao = 0, PasseVeCorrida = false, SoOMaisPerigoso = false, BordaDaConducao = 0.4 }, 300, novos);
+            Ver("Com a frente vazia, conduzem para a frente mais do que tocam", vz.conduz > vz.toca && vz.toca < va.toca, $"conduzem {N(100 * vz.conduz, 0)}%, tocam {N(100 * vz.toca, 0)}% (sem a regra, {N(100 * va.conduz, 0)}% e {N(100 * va.toca, 0)}%)");
+            var tc = Tortos(a, 1500, novos);
+            Ver("Chutão é muito menos preciso que o passe", tc.chutao > 2 * tc.passe, $"desvio típico em 10 m: {N(tc.chutao, 1)} m, contra {N(tc.passe, 1)} m do passe; {N(100 * tc.nossa, 0)}% ficam com o time, em {tc.quantos} chutões");
+            var tf = Tortos(a, 1500, novos, "Finalização");
+            Ver("Finalização não muda o chutão", Math.Abs(tf.chutao / tc.chutao - 1) < 0.2, $"{N(tf.chutao, 1)} m com Finalização 20, contra {N(tc.chutao, 1)} m com 10");
+            Ver("Cada ponto de atributo muda alguma coisa", CadaPonto(a), "os 19 aumentos, de 1 a 20, nas doze medidas");
             Ver("A bola nunca fica esquecida", igual.MaiorEspera < 15, $"maior tempo sem dono {N(igual.MaiorEspera, 1)} s");
             var um = SimuladorDeJogo.Jogar(Iguais(), a, new XorShiftRandom(Semente), true);
             Ver("Toda escolha é a maior nota vista", um.Decisoes.All(d => d.Opcoes.All(o => o.Vista <= d.Opcoes[d.Escolhida].Vista)), $"{um.Decisoes.Count} decisões registradas em um jogo");
@@ -128,8 +140,11 @@ namespace FutebolRPG.Prototipo
             // Por isso a regra compara as mesmas escolhas, mudando só o toque.
             Media m = Medir(Com("Passe", 15), new AjustesJogo { EscolheComPasse = 10 }, jogos * 2, novos);
             Ver("Com as mesmas escolhas, mais Passe acerta mais", Certos(m.Soma[0]) > Certos(m.Soma[1]), $"{N(100 * Certos(m.Soma[0]), 1)}% contra {N(100 * Certos(m.Soma[1]), 1)}%");
-            // Passe, Defesa e Reflexo pesam pouco no saldo: com poucos jogos, o efeito some no acaso.
+            // Passe, Defesa, Reflexo e Inteligência podem pesar pouco no saldo: com poucos jogos, o efeito some no acaso.
             m = Forte("Passe", 8); Console.WriteLine($"         Escolhendo cada um do seu jeito: {N(100 * Certos(m.Soma[0]), 1)}% contra {N(100 * Certos(m.Soma[1]), 1)}%"); Mostrar("Passe", m);
+            double Enf(NumerosDoTime t) => (double)t.EnfiadosCertos / Math.Max(1, t.Enfiados);
+            Ver("Mais Passe acerta mais passes enfiados", Enf(m.Soma[0]) > Enf(m.Soma[1]), $"{N(100 * Enf(m.Soma[0]), 1)}% de {N((double)m.Soma[0].Enfiados / m.Jogos, 1)} contra {N(100 * Enf(m.Soma[1]), 1)}% de {N((double)m.Soma[1].Enfiados / m.Jogos, 1)} por jogo");
+            Ver("Nem toda corrida recebe a bola", m.Soma[0].Corridas > m.Soma[0].Enfiados && m.Soma[1].Corridas > m.Soma[1].Enfiados, $"{N((double)m.Soma[0].Corridas / m.Jogos, 1)} corridas por time em cada jogo");
             double Drib(NumerosDoTime x) => (double)x.Dribles / x.Disputas;
             m = Forte("Drible"); Ver("Mais Drible ganha mais disputas", Drib(m.Soma[0]) > Drib(m.Soma[1]), $"{N(100 * Drib(m.Soma[0]), 1)}% contra {N(100 * Drib(m.Soma[1]), 1)}%"); Mostrar("Drible", m);
             m = Forte("Defesa", 6); Ver("Mais Defesa toma mais a bola", Drib(m.Soma[1]) < Drib(m.Soma[0]), $"adversário ganha {N(100 * Drib(m.Soma[1]), 1)}% em vez de {N(100 * Drib(m.Soma[0]), 1)}%"); Mostrar("Defesa", m);
@@ -138,7 +153,7 @@ namespace FutebolRPG.Prototipo
             m = Forte("Reflexo", 6); Ver("Mais Reflexo sofre menos gols", m.Saldo > 2 * m.ErroDoSaldo, $"{N((double)m.Soma[1].Gols / m.Jogos)} contra {N((double)m.Soma[0].Gols / m.Jogos)} por jogo"); Mostrar("Reflexo", m);
             m = Forte("Posicionamento"); Ver("Mais Posicionamento sofre menos gols", m.Saldo > 2 * m.ErroDoSaldo, $"{N((double)m.Soma[1].Gols / m.Jogos)} contra {N((double)m.Soma[0].Gols / m.Jogos)} por jogo"); Mostrar("Posicionamento", m);
             double Perda(NumerosDoTime x) => 1000 * x.Perda / x.Decisoes;
-            m = Forte("Mentalidade"); Ver("Mais Mentalidade escolhe melhor", Perda(m.Soma[0]) < Perda(m.Soma[1]), $"perde {N(Perda(m.Soma[0]), 1)} contra {N(Perda(m.Soma[1]), 1)} milésimos de nota por decisão"); Mostrar("Mentalidade", m);
+            m = Forte("Inteligência", 6); Ver("Mais Inteligência escolhe melhor", Perda(m.Soma[0]) < Perda(m.Soma[1]), $"perde {N(Perda(m.Soma[0]), 1)} contra {N(Perda(m.Soma[1]), 1)} milésimos de nota por decisão"); Mostrar("Inteligência", m);
             m = Forte("Físico"); Ver("Mais Físico melhora o saldo", m.Saldo > 2 * m.ErroDoSaldo, $"{N(m.Saldo)} gol por jogo"); Mostrar("Físico", m);
             var ritmos = new[] { 1, 5, 10, 15, 20 }.Select(a.RitmoComBola).ToArray();
             Ver("Com a bola corre menos, e mais Drible corre mais", ritmos.All(r => r < 1) && ritmos.Zip(ritmos.Skip(1), (x, y) => x < y).All(x => x), string.Join(" ", ritmos.Select(r => N(100 * r, 0) + "%")) + " da velocidade sem a bola");
@@ -150,6 +165,64 @@ namespace FutebolRPG.Prototipo
 
             Console.WriteLine(falhas == 0 ? "Todas as regras passaram." : $"{falhas} regra(s) falharam.");
             return falhas == 0 ? 0 : 1;
+        }
+
+        public static void Chutao()
+        {
+            foreach (var com in new[] { null, "Finalização", "Passe" }) { var t = Tortos(new AjustesJogo(), 1500, 100000, com); Console.WriteLine($"{com ?? "todos 10"}{(com == null ? "" : " 20")}: chutão {N(t.chutao)} m em 10, passe {N(t.passe)} m, com o time {N(100 * t.nossa, 0)}%, {t.quantos} chutões"); }
+        }
+
+        // Frente vazia: nenhum adversário de 0 a 10 m à frente, numa faixa de 4 m para cada lado, e o gol a mais de 13 m.
+        static (double conduz, double toca) FrenteVazia(AjustesJogo a, int jogos, ulong desde)
+        {
+            int todas = 0, conduz = 0, toca = 0; object trava = new object();
+            Parallel.For(0, jogos, new ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount / 2) }, i =>
+            {
+                var p = SimuladorDeJogo.Jogar(Iguais(), a, new XorShiftRandom(Semente + desde + (ulong)i), true); int n = 0, c = 0, t = 0;
+                foreach (var d in p.Decisoes)
+                {
+                    int time = d.Jogador / 5, s = Avaliador.Frente(time); if (d.Jogador % 5 == 0) continue;
+                    var f = p.Fotos[(int)Math.Round(d.Tempo / a.Pensar)]; var eu = f.Jogadores[d.Jogador];
+                    if ((new Vetor(time == 0 ? a.CampoX : 0, a.CampoY / 2) - eu).Tamanho < 13) continue;
+                    if (!Enumerable.Range(0, 10).Where(q => q / 5 != time).All(q => { var v = f.Jogadores[q] - eu; return v.X * s < 0 || v.X * s > 10 || Math.Abs(v.Y) > 4; })) continue;
+                    var o = d.Opcoes[d.Escolhida]; n++;
+                    if (o.Acao == Acao.Passar) t++; else if (o.Acao == Acao.Conduzir && (o.Ponto.X - eu.X) * s > a.Conducao / 2) c++;
+                }
+                lock (trava) { todas += n; conduz += c; toca += t; }
+            });
+            return ((double)conduz / Math.Max(1, todas), (double)toca / Math.Max(1, todas));
+        }
+
+        // Quanto a bola sai torta de um chutão e de um passe, em metros a cada 10, e quantos chutões ficam com o time.
+        static (double chutao, double passe, double nossa, int quantos) Tortos(AjustesJogo a, int jogos, ulong desde, string com = null)
+        {
+            double sc = 0, sp = 0; int nc = 0, np = 0, nossas = 0;
+            object trava = new object();
+            Parallel.For(0, jogos, new ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount / 2) }, i =>
+            {
+                var fichas = Iguais(); if (com != null) foreach (var f in fichas) Atributos.First(x => x.nome == com).muda(f, 20);
+                var p = SimuladorDeJogo.Jogar(fichas, a, new XorShiftRandom(Semente + desde + (ulong)i), true);
+                foreach (var d in p.Decisoes)
+                {
+                    var o = d.Opcoes[d.Escolhida]; if (o.Acao != Acao.Afastar && o.Acao != Acao.Passar) continue;
+                    double torto = 10 * d.Torto;
+                    lock (trava)
+                    {
+                        if (o.Acao == Acao.Passar) { sp += torto * torto; np++; continue; }
+                        sc += torto * torto; nc++;
+                        var pega = p.Fotos.FirstOrDefault(f => f.Tempo > d.Tempo && f.Dono >= 0); if (pega != null && pega.Dono / 5 == d.Jogador / 5) nossas++;
+                    }
+                }
+            });
+            return (Math.Sqrt(sc / Math.Max(1, nc)), Math.Sqrt(sp / Math.Max(1, np)), (double)nossas / Math.Max(1, nc), nc);
+        }
+
+        // Todo ponto conta: de um nível para o seguinte, cada medida muda sempre para o mesmo lado.
+        static bool CadaPonto(AjustesJogo a)
+        {
+            var medidas = new Func<int, double>[] { a.Velocidade, a.Aceleracao, n => -a.Desvio(n), n => -a.ErroDeForca(n), n => -a.DesvioDoChutao(n), n => -a.ErroDoChutao(n),
+                a.RitmoComBola, n => a.PesoDaDisputa * n, n => -a.Chute(n), n => -a.ReacaoGoleiro(n), n => -a.GoleiroMal(n), n => -a.Engano(n) };
+            return medidas.All(m => Enumerable.Range(1, 19).All(n => m(n + 1) > m(n)));
         }
 
         // Passes de propósito para o goleiro, separados pela regra da devolução.
@@ -367,7 +440,7 @@ namespace FutebolRPG.Prototipo
             {
                 var partes = t.Split('=');
                 var campo = typeof(AjustesJogo).GetField(partes[0]) ?? throw new ArgumentException("Ajuste desconhecido: " + partes[0]);
-                campo.SetValue(a, campo.FieldType == typeof(bool) ? partes[1] == "1" : (object)double.Parse(partes[1], Pt));
+                campo.SetValue(a, campo.FieldType == typeof(bool) ? partes[1] == "1" : campo.FieldType == typeof(int) ? int.Parse(partes[1]) : (object)double.Parse(partes[1], Pt));
             }
             return a;
         }
@@ -377,8 +450,73 @@ namespace FutebolRPG.Prototipo
         {
             var a = Trocar(trocas);
             Console.WriteLine(string.Join(" ", trocas));
-            Resumo(Medir(Iguais(), a, 1000));
-            Console.WriteLine("  " + string.Join("  ", Atributos.Select(x => { var m = Medir(Com(x.nome, 15), a, 1000); return $"{x.nome} {(m.Saldo >= 0 ? "+" : "")}{N(m.Saldo)}"; })) + "  (± 0.06)");
+            Resumo(Medir(Iguais(), a, 4000));
+            Console.WriteLine("  " + string.Join("  ", Atributos.Select(x => { var m = Medir(Com(x.nome, 15), a, 4000); return $"{x.nome} {(m.Saldo >= 0 ? "+" : "")}{N(m.Saldo)}"; })) + "  (± 0.03)");
+        }
+
+        // Para que lado os jogadores levam a bola enquanto dominam, com e sem adversário a menos de 6 m à frente.
+        public static (double frente, double lado, double tras, double metros, int n)[] Dominios(AjustesJogo a, int jogos, int primeiro = 0)
+        {
+            var r = new (double frente, double lado, double tras, double metros, int n)[2];
+            var todos = new List<(int k, double dx, double dy)>[jogos];
+            Parallel.For(0, jogos, new ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount / 2) }, i =>
+            {
+                var l = todos[i] = new List<(int, double, double)>();
+                var f = SimuladorDeJogo.Jogar(Iguais(), a, new XorShiftRandom(Semente + (ulong)(primeiro + i)), true).Fotos;
+                for (int x = 0; x < f.Count; x++)
+                {
+                    int d = f[x].Dono; if (d < 0 || f[x].Razoes[d].Motivo != Motivo.Domina) continue;
+                    int y = x; while (y + 1 < f.Count && f[y + 1].Dono == d && f[y].Razoes[d].Motivo == Motivo.Domina) y++;
+                    int s = d < 5 ? 1 : -1; var de = f[x].Jogadores[d]; bool livre = true;
+                    for (int m = 0; m < 10; m++)
+                    {
+                        if (m / 5 == d / 5) continue;
+                        var ate = f[x].Jogadores[m] - de; double ao = ate.X * s;
+                        if (ate.Tamanho < 2.5 || (ate.Tamanho < 6 && ao > 0 && Math.Abs(ate.Y) < ao)) livre = false;
+                    }
+                    var foi = f[y].Jogadores[d] - de; l.Add((livre ? 0 : 1, foi.X * s, Math.Abs(foi.Y))); x = y;
+                }
+            });
+            foreach (var (k, dx, dy) in todos.SelectMany(l => l))
+            {
+                double h = Math.Sqrt(dx * dx + dy * dy), c = h < 0.2 ? 0 : dx / h;
+                if (c > 0.38) r[k].frente++; else if (c < -0.38) r[k].tras++; else r[k].lado++;
+                r[k].metros += dx; r[k].n++;
+            }
+            for (int k = 0; k < 2; k++) { double n = Math.Max(1, r[k].n); r[k] = (r[k].frente / n, r[k].lado / n, r[k].tras / n, r[k].metros / n, r[k].n); }
+            return r;
+        }
+
+        // Quantas vezes por jogo alguém que ia na bola já estava na linha dela, à frente, e mesmo assim a deixou passar.
+        public static double Escapadas(AjustesJogo a, int jogos, int primeiro = 0)
+        {
+            var escapou = new int[jogos];
+            Parallel.For(0, jogos, new ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount / 2) }, i =>
+            {
+                var f = SimuladorDeJogo.Jogar(Iguais(), a, new XorShiftRandom(Semente + (ulong)(primeiro + i)), true).Fotos;
+                for (int j = 0; j < 10; j++)
+                {
+                    bool naLinha = false;
+                    for (int x = 0; x + 1 < f.Count; x++)
+                    {
+                        var m = f[x].Razoes[j].Motivo;
+                        var anda = f[x + 1].Bola - f[x].Bola;
+                        if (f[x].Dono >= 0 || f[x + 1].Dono >= 0 || f[x].Corte || f[x + 1].Corte || (m != Motivo.NaBola && m != Motivo.RecebePasse) || anda.Tamanho < 0.5) { naLinha = false; continue; }
+                        var ate = f[x].Jogadores[j] - f[x].Bola;
+                        double frente = ate.Escalar(anda.Direcao), lado = Math.Abs(ate.Escalar(anda.Direcao.Lado));
+                        if (naLinha && frente < 0) { escapou[i]++; naLinha = false; }
+                        if (frente > 1.5 && lado < 0.8) naLinha = true;
+                    }
+                }
+            });
+            return (double)escapou.Sum() / jogos;
+        }
+
+        public static void MostrarDominios(string[] trocas)
+        {
+            var a = Trocar(trocas); var r = Dominios(a, 300); var m = Medir(Iguais(), a, 2000);
+            Console.WriteLine($"{string.Join(" ", trocas)}\n    deixa passar a bola que vinha nele {N(Escapadas(a, 300))} vez por jogo\n    " + string.Join(" | ", r.Select((x, k) => $"{(k == 0 ? "frente livre" : "frente ocupada")} ({x.n}): frente {N(100 * x.frente, 0)}%, lado {N(100 * x.lado, 0)}%, trás {N(100 * x.tras, 0)}%, {N(x.metros, 1)} m"))
+                + $"\n    {N(m.PorJogo(x => x.Gols))} gols, {N(m.PorJogo(x => x.Chutes), 1)} chutes, {N(m.PorJogo(x => x.Passes), 0)} passes ({N(100 * m.PorJogo(x => x.Certos) / m.PorJogo(x => x.Passes), 0)}%), {N(m.PorJogo(x => x.Disputas), 1)} disputas");
         }
 
         // Só os números do jogo, para comparar com partidas reais.
@@ -386,6 +524,7 @@ namespace FutebolRPG.Prototipo
         {
             var m = Medir(Iguais(), Trocar(trocas), 1500);
             double chutes = m.PorJogo(x => x.Chutes), alvo = m.PorJogo(x => x.NoAlvo), gols = m.PorJogo(x => x.Gols);
+            Resumo(m); Calibracao("Passe", m.Passes);
             Console.WriteLine($"  {N(gols)} gols, {N(chutes, 1)} chutes, {N(alvo, 1)} no alvo ({N(100 * alvo / chutes, 0)}%), {N(100 * gols / chutes, 1)}% dos chutes viram gol  {string.Join(" ", trocas)}");
         }
 
