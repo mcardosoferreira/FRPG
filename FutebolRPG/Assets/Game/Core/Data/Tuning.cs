@@ -37,6 +37,9 @@ namespace Game.Core
         public int FatigueRecoveryTrained { get; set; }
         // Time do usuário: quem treina cansa este tanto (não recupera)
         public int FatigueGainTrained { get; set; }
+        // Quem não jogou descansa durante a rodada: fração da fadiga que some (1 = toda)
+        public float MatchRestOut { get; set; }
+        public float MatchRestBench { get; set; }
         // Moral volta toda semana em direção à base, até este tanto de pontos (0 = desliga)
         public int MoraleBaseline { get; set; }
         public int MoraleWeeklyRecovery { get; set; }
@@ -49,6 +52,8 @@ namespace Game.Core
         public int SkillPointsPerObjective { get; set; }
         // Geração da liga
         public int SquadSize { get; set; }
+        // Vagas no banco de reservas
+        public int BenchSize { get; set; }
         public int YouthCount { get; set; }
         public int YouthPotentialLevel { get; set; }
         public int YouthStartLevel { get; set; }
@@ -80,6 +85,11 @@ namespace Game.Core
         // Partida: fadiga extra por lance de quem está pressionando
         public int PressExtraFatigue { get; set; }
         public int MaxSubstitutions { get; set; }
+        // Fora de posição: fração perdida em todos os atributos na partida (0,05 = 5%).
+        // Vizinha, distante e qualquer troca que envolva o gol. Ver PositionRules.
+        public float OutOfPositionNear { get; set; }
+        public float OutOfPositionFar { get; set; }
+        public float OutOfPositionKeeper { get; set; }
         // Abaixo disso o time não leva mais cartão vermelho (a partida não pode acabar sem time)
         public int MinPlayersOnField { get; set; }
         public int MoraleGainOnGoal { get; set; }

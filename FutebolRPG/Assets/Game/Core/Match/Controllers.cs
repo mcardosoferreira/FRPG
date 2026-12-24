@@ -55,7 +55,7 @@ namespace Game.Core
             }
         }
 
-        // Troca os mais cansados (acima do limite da IA) por reservas descansados da mesma posição.
+        // Troca os mais cansados (acima do limite da IA) por reservas descansados da posição em que atuam.
         // O goleiro não é trocado por cansaço.
         void SubstituteTired(MatchSimulation sim, Side side)
         {
@@ -65,11 +65,11 @@ namespace Game.Core
             // Empate de fadiga: troca primeiro quem está mais à frente na escalação (ataque antes da defesa).
             var field = sim.OnField(side).ToList();
             var tired = field.Select(team.Find)
-                .Where(p => p.Position != Position.GOL && p.Fatigue >= _data.Tuning.AiSubFatigueThreshold)
+                .Where(p => sim.RoleOf(side, p.Id) != Position.GOL && p.Fatigue >= _data.Tuning.AiSubFatigueThreshold)
                 .OrderByDescending(p => p.Fatigue).ThenByDescending(p => field.IndexOf(p.Id)).ToList();
             foreach (var p in tired)
             {
-                var sub = team.Squad.Where(b => b.Position == p.Position && sim.CanEnter(side, b.Id))
+                var sub = team.Squad.Where(b => b.Position == sim.RoleOf(side, p.Id) && sim.CanEnter(side, b.Id))
                     .OrderBy(b => b.Fatigue).ThenByDescending(AutoLineup.PositionScore).FirstOrDefault();
                 if (sub == null) continue;
                 var result = sim.ApplyOrder(side, order.Id, new OrderArgs { PlayerOutId = p.Id, PlayerInId = sub.Id });
@@ -95,10 +95,12 @@ namespace Game.Core
     // Escalação automática: para cada vaga da formação, o melhor jogador disponível daquela posição.
     public static class AutoLineup
     {
-        public static void Apply(Team team, FormationDef formation)
+        // Também monta o banco com quem sobrou (AiManager.ChooseBench).
+        public static void Apply(Team team, FormationDef formation, Tuning tuning)
         {
             team.FormationId = formation.Id;
             team.LineupIds = Pick(team, formation);
+            team.BenchIds = AiManager.ChooseBench(team, team.LineupIds, tuning);
         }
 
         public static List<string> Pick(Team team, FormationDef formation)

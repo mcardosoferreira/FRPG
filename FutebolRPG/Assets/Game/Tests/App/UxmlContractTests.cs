@@ -86,8 +86,9 @@ namespace Game.App.Tests
         [Test] public void Escalacao_TemCampoBancoFormacaoEBotoes()
         {
             var r = Abrir("Escalacao");
-            Tem<VisualElement>(r, "campo", "banco", "formacoes", "painel-escolha", "lista-escolha");
-            Tem<Label>(r, "avisos", "motivo", "escalacao-adversario");
+            Tem<VisualElement>(r, "campo", "banco", "formacoes", "painel-escolha", "lista-escolha", "titulos-elenco");
+            Tem<ScrollView>(r, "elenco", "lista-escolha");
+            Tem<Label>(r, "titulo-escolha", "titulo-banco", "dica", "avisos", "motivo", "escalacao-adversario");
             Tem<Button>(r, "automatico", "confirmar", "voltar");
         }
 

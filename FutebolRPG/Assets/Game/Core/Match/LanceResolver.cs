@@ -132,12 +132,13 @@ namespace Game.Core
 
         // ---------- Rendimento ----------
 
-        // Atributo com a perda por fadiga: cada ponto acima do limite tira uma fração do valor.
+        // Atributo com a perda por fadiga (cada ponto acima do limite tira uma fração do valor)
+        // e a perda por jogar fora de posição.
         internal double Eff(Player p, Attr a)
         {
             int overLimit = Math.Max(0, p.Fatigue - _t.FatigueLateThreshold);
             double factor = Math.Max(0, 1 - overLimit * _t.FatiguePenaltyPerPoint);
-            return p.GetAttr(a) * factor;
+            return p.GetAttr(a) * factor * (1 - PositionRules.Penalty(p.Position, RoleOf(p), _t));
         }
 
         double MidfieldScore(SideState s)
@@ -207,11 +208,19 @@ namespace Game.Core
             return field.OrderByDescending(p => p.GetAttr(Attr.Reflexo)).First();
         }
 
-        static List<Player> Players(SideState s, Position[] positions)
-            => s.OnField.Select(id => s.Team.Find(id)).Where(p => Array.IndexOf(positions, p.Position) >= 0).ToList();
+        // Quem atua nessas posições: vale a vaga em que o jogador está, não a posição de origem.
+        List<Player> Players(SideState s, Position[] positions)
+            => s.OnField.Where(id => Array.IndexOf(positions, _sim.RoleOf(s.Side, id)) >= 0).Select(id => s.Team.Find(id)).ToList();
 
-        static List<Player> Outfield(SideState s)
-            => s.OnField.Select(id => s.Team.Find(id)).Where(p => p.Position != Position.GOL).ToList();
+        List<Player> Outfield(SideState s)
+            => s.OnField.Where(id => _sim.RoleOf(s.Side, id) != Position.GOL).Select(id => s.Team.Find(id)).ToList();
+
+        // Em que posição o jogador atua, seja de que lado for (os ids não se repetem entre os times).
+        Position RoleOf(Player p)
+        {
+            if (_sim.State(Side.Home).Roles.TryGetValue(p.Id, out var role)) return role;
+            return _sim.State(Side.Away).Roles.TryGetValue(p.Id, out role) ? role : p.Position;
+        }
 
         // ---------- Utilitários ----------
 

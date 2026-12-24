@@ -9,11 +9,11 @@ namespace Game.Core
         const int Tiers = 4;
         const int UserTeamIndex = 0, UserTeamTier = 2;
 
-        // Composição fixa do elenco (soma 18 = SquadSize).
+        // Composição fixa do elenco (soma 23 = SquadSize).
         static readonly (Position pos, int count)[] SquadShape =
         {
-            (Position.GOL, 2), (Position.ZAG, 4), (Position.LAT, 3),
-            (Position.VOL, 3), (Position.MEI, 3), (Position.ATA, 3),
+            (Position.GOL, 3), (Position.ZAG, 4), (Position.LAT, 4),
+            (Position.VOL, 4), (Position.MEI, 4), (Position.ATA, 4),
         };
 
         // Atributos em que cada posição é mais forte (recebem PositionAttrBonus).

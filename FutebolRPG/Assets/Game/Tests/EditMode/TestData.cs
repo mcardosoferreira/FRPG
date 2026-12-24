@@ -50,8 +50,8 @@ namespace Game.Core.Tests
             var formation = data.Formations["4-4-2"];
             var setup = new MatchSetup { Home = teams[0], Away = teams[1], HomeCoach = new Coach(), AwayCoach = new Coach() };
             setupOverride?.Invoke(setup);
-            AutoLineup.Apply(setup.Home, formation);
-            AutoLineup.Apply(setup.Away, formation);
+            AutoLineup.Apply(setup.Home, formation, data.Tuning);
+            AutoLineup.Apply(setup.Away, formation, data.Tuning);
             return (new MatchSimulation(setup, data, new XorShiftRandom((ulong)seed)), data);
         }
 

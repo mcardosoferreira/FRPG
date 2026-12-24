@@ -11,7 +11,10 @@ namespace Game.Core
     public class SeasonState
     {
         // Versão do formato do save. Mudou o formato? Suba este número; o Load recusa versões que não conhece.
-        public const int CurrentSaveVersion = 1;
+        // 2: elenco de 23 e banco de reservas (BenchIds).
+        public const int CurrentSaveVersion = 3;
+        // A versão mais antiga que ainda abre. Carreiras com elenco de 18 (versão 1) não abrem mais.
+        public const int OldestSaveVersion = 2;
         // Versão gravada no arquivo (GameSession grava ao salvar; save sem versão = desconhecido).
         public int SaveVersion;
         public ulong Seed;

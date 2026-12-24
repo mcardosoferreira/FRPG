@@ -69,6 +69,11 @@ namespace Game.Core.Tests
             var ex = Assert.Throws<System.InvalidOperationException>(() => GameSession.Load(data, o.ToString()));
             StringAssert.Contains("versão", ex.Message);
 
+            // Carreira de antes do elenco de 23: não abre, e a mensagem diz o que fazer.
+            o["SaveVersion"] = SeasonState.OldestSaveVersion - 1;
+            ex = Assert.Throws<System.InvalidOperationException>(() => GameSession.Load(data, o.ToString()));
+            StringAssert.Contains("nova temporada", ex.Message);
+
             o.Remove("SaveVersion"); // save sem versão: desconhecido
             Assert.Throws<System.InvalidOperationException>(() => GameSession.Load(data, o.ToString()));
         }

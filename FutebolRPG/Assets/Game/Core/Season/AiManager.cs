@@ -21,6 +21,7 @@ namespace Game.Core
             var (formationId, ids) = ChooseLineup(t, data);
             t.FormationId = formationId;
             t.LineupIds = ids;
+            t.BenchIds = ChooseBench(t, ids, data.Tuning);
         }
 
         // Treino automático: as vagas vão para os de menor nível com maior potencial
@@ -57,7 +58,7 @@ namespace Game.Core
             int bestScore = int.MinValue;
             foreach (var f in data.Formations.Values.OrderBy(f => f.Id, StringComparer.Ordinal))
             {
-                var ids = PickRested(t, f, data.Tuning.AiLineupMaxFatigue);
+                var ids = PickRested(t, f, data.Tuning);
                 int score = Strength(t, f, ids);
                 if (score > bestScore) { bestScore = score; bestId = f.Id; bestIds = ids; }
             }
@@ -65,11 +66,25 @@ namespace Game.Core
             return (bestId, bestIds);
         }
 
+        // Banco automático: primeiro um reserva de cada posição, depois os melhores que sobrarem na linha
+        // (goleiro extra só se faltar gente). Descansados na frente dos cansados.
+        public static List<string> ChooseBench(Team t, ICollection<string> lineup, Tuning tuning)
+        {
+            var left = t.Squad.Where(p => !lineup.Contains(p.Id))
+                .OrderBy(p => p.Fatigue <= tuning.AiLineupMaxFatigue ? 0 : 1)
+                .ThenByDescending(AutoLineup.PositionScore)
+                .ThenBy(p => p.Id, StringComparer.Ordinal).ToList();
+            var first = left.GroupBy(p => p.Position).OrderBy(g => (int)g.Key).Select(g => g.First()).ToList();
+            var rest = left.Except(first).OrderBy(p => p.Position == Position.GOL ? 1 : 0); // OrderBy mantém a ordem acima
+            return first.Concat(rest).Take(tuning.BenchSize).Select(p => p.Id).ToList();
+        }
+
         // 1ª passada: só descansados (melhor da posição; na linha, se faltar, o melhor descansado de linha).
         // 2ª passada: as vagas que sobraram vão para os menos cansados dos outros (mesma posição primeiro).
         // Goleiro só vai para o gol e jogador de linha só vai para a linha, enquanto houver opção.
-        internal static List<string> PickRested(Team t, FormationDef f, int maxFatigue)
+        internal static List<string> PickRested(Team t, FormationDef f, Tuning tuning)
         {
+            int maxFatigue = tuning.AiLineupMaxFatigue;
             var slots = new string[f.Slots.Length];
             var used = new HashSet<string>();
             bool Free(Player p) => !used.Contains(p.Id);
@@ -79,8 +94,8 @@ namespace Game.Core
             {
                 var slot = f.Slots[i];
                 var rested = t.Squad.Where(p => Free(p) && p.Fatigue <= maxFatigue).ToList();
-                var best = BestByScore(rested.Where(p => p.Position == slot))
-                           ?? (slot != Position.GOL ? BestByScore(rested.Where(p => Fits(p, slot))) : null);
+                var best = BestByScore(rested.Where(p => p.Position == slot), slot, tuning)
+                           ?? (slot != Position.GOL ? BestByScore(rested.Where(p => Fits(p, slot)), slot, tuning) : null);
                 if (best != null) { slots[i] = best.Id; used.Add(best.Id); }
             }
             for (int i = 0; i < slots.Length; i++)
@@ -101,8 +116,9 @@ namespace Game.Core
             return slots.Where(id => id != null).ToList();
         }
 
-        static Player BestByScore(IEnumerable<Player> candidates)
-            => candidates.OrderByDescending(AutoLineup.PositionScore).ThenBy(p => p.Id, StringComparer.Ordinal).FirstOrDefault();
+        // O melhor para a vaga, já contando o que perde quem não é da posição.
+        static Player BestByScore(IEnumerable<Player> candidates, Position slot, Tuning tuning)
+            => candidates.OrderByDescending(p => AutoLineup.PositionScore(p) * (1 - PositionRules.Penalty(p.Position, slot, tuning))).ThenBy(p => p.Id, StringComparer.Ordinal).FirstOrDefault();
 
         // Força da escalação: soma dos atributos principais de quem joga na própria posição.
         static int Strength(Team t, FormationDef f, List<string> ids)

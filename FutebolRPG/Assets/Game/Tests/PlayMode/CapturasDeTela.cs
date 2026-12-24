@@ -86,6 +86,24 @@ namespace Game.PlayMode.Tests
 
         [UnityTest] public IEnumerator Telas_1920x1080() { yield return TodasAsTelas(1920, 1080); }
 
+        // A escalação em janelas de outras proporções: o nome continua inteiro e as outras colunas cedem espaço.
+        [UnityTest] public IEnumerator Escalacao_4x3() { yield return SoEscalacao(1200, 900); }
+        [UnityTest] public IEnumerator Escalacao_Estreita() { yield return SoEscalacao(900, 900); }
+        [UnityTest] public IEnumerator Escalacao_Larga() { yield return SoEscalacao(1680, 720); }
+
+        IEnumerator SoEscalacao(int largura, int altura)
+        {
+            yield return AbrirNoTamanho(largura, altura);
+            var app = App;
+            app.NewSeason(20261220);
+            yield return null;
+            int i = 0;
+            foreach (var p in app.Session.UserTeam.Squad) p.Fatigue = 7 * i++ % 101;
+            app.Session.UserTeam.Find(app.Session.UserTeam.LineupIds[3]).Name = "Maximiliano Bartolomeu de Vasconcelos Albuquerque";
+            app.Show(ScreenId.Escalacao);
+            yield return Foto("20-escalacao");
+        }
+
         IEnumerator TodasAsTelas(int largura, int altura)
         {
             yield return AbrirNoTamanho(largura, altura);
@@ -121,6 +139,18 @@ namespace Game.PlayMode.Tests
             app.Show(ScreenId.Semana);
             app.Show(ScreenId.Escalacao);
             yield return Foto("09-escalacao");
+            // Improvisa: troca o zagueiro com o atacante e escolhe um reserva; depois o menu de posição.
+            Clicar(app.Root.Q<Button>("slot-2"));
+            yield return null;
+            Clicar(app.Root.Q<Button>("slot-10"));
+            yield return null;
+            Clicar(app.Root.Q<Button>("banco-1"));
+            yield return Foto("09-escalacao-improviso");
+            Clicar(app.Root.Q("elenco").Query<Button>("posicao").AtIndex(2));
+            yield return Foto("09-escalacao-menu");
+            app.Escape();
+            Clicar(app.Root.Q<Button>("formacao-3-5-2"));
+            yield return Foto("09-escalacao-352");
             app.Show(ScreenId.Semana);
 
             // Um jovem a 1 XP de subir: o treino dele dá o cartão "Subiu de nível!" no pós-jogo.

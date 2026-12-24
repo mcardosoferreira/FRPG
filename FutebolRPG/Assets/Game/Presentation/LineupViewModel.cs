@@ -5,8 +5,22 @@ using Game.Core;
 
 namespace Game.Presentation
 {
-    // Escalação e formação. Mexe só no rascunho (formação + quem está em cada slot);
-    // quem confirma é a tela, com g.SetLineup(FormationId, ToIds()) dentro de Act.
+    // Onde um jogador está na escalação.
+    public enum PlaceKind { Slot, Bench, Out }
+
+    // Um lugar da escalação: vaga do campo (índice na formação), cadeira do banco ou fora da lista.
+    public struct Place
+    {
+        public PlaceKind Kind;
+        public int Index;
+
+        public static Place Slot(int index) => new Place { Kind = PlaceKind.Slot, Index = index };
+        public static Place Bench(int index) => new Place { Kind = PlaceKind.Bench, Index = index };
+        public static readonly Place Out = new Place { Kind = PlaceKind.Out };
+    }
+
+    // Escalação, banco e formação. Mexe só no rascunho; quem confirma é a tela,
+    // com g.SetLineup(FormationId, ToIds(), ToBenchIds()) dentro de Act.
     public class LineupViewModel
     {
         // Um lugar do campo: a posição que o slot pede, quem está nele (null = vazio) e o ponto no campo.
@@ -18,22 +32,46 @@ namespace Game.Presentation
             public float X, Y;
         }
 
-        // Um jogador para as listas (banco e escolha). Moral e fadiga são lidas da sessão na hora.
+        // Uma linha da lista do elenco. Tudo é lido da sessão na hora.
         public class PlayerRow
         {
             public string Id, Name, PositionShort;
             public Position Position;
-            public int Morale, Fatigue;
-            // Já está no slot que se está escolhendo (só vale em Candidates).
-            public bool IsCurrent;
+            public Place Place;
+            public string PlaceText;
+            public int Age, Level, Fatigue, FaceId;
+            public bool IsTired;
+            // Quanto perde na vaga em que está (0 = joga na posição dele ou não é titular).
+            public float Penalty;
+            // Os 8 atributos, na ordem de AllAttrs.
+            public List<int> Values = new List<int>();
         }
+
+        // Uma opção do menu de posição de um jogador.
+        public class PlaceOption
+        {
+            public Place Place;
+            public string Text;
+            public float Penalty;
+            public bool IsCurrent;
+            public bool Enabled = true;
+        }
+
+        // Todos os atributos, na ordem das colunas da lista (qualquer um pode jogar em qualquer vaga).
+        public static readonly IReadOnlyList<Attr> AllAttrs = (Attr[])Enum.GetValues(typeof(Attr));
 
         readonly GameSession g;
         string formationId;
         readonly List<Slot> slots = new List<Slot>();
+        // Uma cadeira por vaga do banco (null = livre).
+        readonly string[] bench;
 
         public string FormationId => formationId;
         public IReadOnlyList<Slot> Slots => slots;
+        public IReadOnlyList<string> BenchSeats => bench;
+        // Quem está no banco, sem as cadeiras livres.
+        public IReadOnlyList<string> Bench => bench.Where(id => id != null).ToList();
+        public int OpenBenchSeats => bench.Count(id => id == null);
 
         // Todas as formações dos dados, em ordem de id (a mesma ordem que o Core usa).
         public IReadOnlyList<FormationDef> Formations
@@ -44,12 +82,14 @@ namespace Game.Presentation
         {
             this.g = g;
             var team = g.UserTeam;
+            bench = new string[g.Data.Tuning.BenchSize];
             formationId = g.Data.Formations.ContainsKey(team.FormationId)
                 ? team.FormationId
                 : Formations[0].Id;
             BuildSlots(formationId);
             for (int i = 0; i < slots.Count && i < team.LineupIds.Count; i++)
                 slots[i].PlayerId = team.LineupIds[i];
+            FillBench(team.BenchIds);
         }
 
         void BuildSlots(string id)
@@ -61,18 +101,75 @@ namespace Game.Presentation
                 slots.Add(new Slot { Index = i, Position = positions[i], X = points[i].x, Y = points[i].y });
         }
 
-        // Quem não está em nenhum slot, na ordem do elenco. Lido do elenco a cada chamada.
-        public IReadOnlyList<string> Bench
+        void FillBench(IList<string> ids)
         {
-            get
-            {
-                var placed = new HashSet<string>(slots.Where(s => s.PlayerId != null).Select(s => s.PlayerId));
-                return g.UserTeam.Squad.Where(p => !placed.Contains(p.Id)).Select(p => p.Id).ToList();
-            }
+            for (int i = 0; i < bench.Length; i++) bench[i] = i < ids.Count ? ids[i] : null;
+        }
+
+        // ---------- Onde cada um está ----------
+
+        public Place PlaceOf(string playerId)
+        {
+            var slot = slots.FirstOrDefault(s => s.PlayerId == playerId);
+            if (slot != null) return Place.Slot(slot.Index);
+            int seat = Array.IndexOf(bench, playerId);
+            return seat >= 0 ? Place.Bench(seat) : Place.Out;
+        }
+
+        // Quem está no lugar (null = livre, lugar inexistente ou fora da lista).
+        public string PlayerAt(Place p)
+        {
+            if (!Exists(p) || p.Kind == PlaceKind.Out) return null;
+            return p.Kind == PlaceKind.Slot ? slots[p.Index].PlayerId : bench[p.Index];
+        }
+
+        bool Exists(Place p) => p.Kind == PlaceKind.Out
+            || (p.Index >= 0 && p.Index < (p.Kind == PlaceKind.Slot ? slots.Count : bench.Length));
+
+        void SetAt(Place p, string playerId)
+        {
+            if (p.Kind == PlaceKind.Slot) slots[p.Index].PlayerId = playerId;
+            else if (p.Kind == PlaceKind.Bench) bench[p.Index] = playerId;
+        }
+
+        // ---------- Mudanças ----------
+
+        // Leva o jogador ao lugar. Se estiver ocupado, os dois trocam: quem estava lá vai para onde ele estava
+        // (inclusive fora da lista). Pedido inválido não muda nada.
+        public void Move(string playerId, Place target)
+        {
+            if (playerId == null || g.UserTeam.Find(playerId) == null || !Exists(target)) return;
+            var origin = PlaceOf(playerId);
+            string other = PlayerAt(target);
+            if (other == playerId) return;
+            SetAt(origin, other); // null se o destino estava livre
+            SetAt(target, playerId);
+        }
+
+        // Os dois jogadores trocam de lugar, estejam onde estiverem (campo, banco ou fora da lista).
+        public void Swap(string a, string b)
+        {
+            if (a == null || b == null || a == b || g.UserTeam.Find(a) == null || g.UserTeam.Find(b) == null) return;
+            // "Fora" não é um lugar que se ocupa: nesse caso, quem está fora é que vai para o lugar do outro.
+            if (PlaceOf(b).Kind == PlaceKind.Out) Move(b, PlaceOf(a));
+            else Move(a, PlaceOf(b));
+        }
+
+        // Tira o jogador da vaga: vai para o banco ou, com o banco cheio, para fora da lista.
+        public void Clear(int slotIndex)
+        {
+            string id = PlayerAt(Place.Slot(slotIndex));
+            if (id != null) Move(id, FreeSeatOrOut());
+        }
+
+        Place FreeSeatOrOut()
+        {
+            int seat = Array.IndexOf(bench, null);
+            return seat >= 0 ? Place.Bench(seat) : Place.Out;
         }
 
         // Troca a formação e mantém quem ainda cabe: cada titular vai para o primeiro slot livre da
-        // mesma posição. Quem não cabe vai para o banco. Formação desconhecida não muda nada.
+        // posição em que estava jogando. Quem não cabe vai para o banco (ou para fora, com o banco cheio).
         public void SetFormation(string id)
         {
             if (id == null || !g.Data.Formations.ContainsKey(id)) return;
@@ -81,45 +178,28 @@ namespace Game.Presentation
             BuildSlots(id);
             foreach (var velho in antigos)
             {
-                var player = g.UserTeam.Find(velho.PlayerId);
-                if (player == null) continue;
-                var livre = slots.FirstOrDefault(s => s.PlayerId == null && s.Position == player.Position);
-                if (livre != null) livre.PlayerId = velho.PlayerId;
+                var livre = slots.FirstOrDefault(s => s.PlayerId == null && s.Position == velho.Position);
+                SetAt(livre != null ? Place.Slot(livre.Index) : FreeSeatOrOut(), velho.PlayerId);
             }
         }
 
-        // Põe o jogador no slot. Se ele já está em outro slot, os dois trocam de lugar;
-        // se veio do banco, quem estava no slot vai para o banco. Pedido inválido não muda nada.
-        public void Put(int slotIndex, string playerId)
-        {
-            if (slotIndex < 0 || slotIndex >= slots.Count) return;
-            if (playerId == null || g.UserTeam.Find(playerId) == null) return;
-            var alvo = slots[slotIndex];
-            var origem = slots.FirstOrDefault(s => s.PlayerId == playerId);
-            if (origem == alvo) return;
-            if (origem != null) origem.PlayerId = alvo.PlayerId; // null se o alvo estava vazio
-            alvo.PlayerId = playerId;
-        }
-
-        public void Clear(int slotIndex)
-        {
-            if (slotIndex < 0 || slotIndex >= slots.Count) return;
-            slots[slotIndex].PlayerId = null;
-        }
-
-        // Escalação automática: a mesma escolha da IA (formação e titulares).
+        // Escalação automática: a mesma escolha da IA (formação, titulares e banco).
         public void Auto()
         {
             var (id, ids) = AiManager.ChooseLineup(g.UserTeam, g.Data);
             formationId = id;
             BuildSlots(id);
             for (int i = 0; i < slots.Count && i < ids.Count; i++) slots[i].PlayerId = ids[i];
+            FillBench(AiManager.ChooseBench(g.UserTeam, ids, g.Data.Tuning));
         }
 
         // Os ids na ordem dos slots, sem os vazios: o formato que o SetLineup pede.
         public List<string> ToIds() => slots.Where(s => s.PlayerId != null).Select(s => s.PlayerId).ToList();
+        public List<string> ToBenchIds() => bench.Where(id => id != null).ToList();
 
-        // null = pode confirmar. A regra final é a do Core (LineupError); aqui só acrescentamos
+        // ---------- Validação e avisos ----------
+
+        // null = pode confirmar. A regra final é a do Core; aqui só acrescentamos
         // as mensagens que o rascunho conhece melhor (quantos faltam, repetido).
         public string Validate()
         {
@@ -127,68 +207,116 @@ namespace Game.Presentation
             if (ids.Distinct().Count() != ids.Count) return ScreenTexts.LineupDuplicate;
             int faltam = slots.Count - ids.Count;
             if (faltam > 0) return ScreenTexts.LineupMissing(faltam);
-            return GameSession.LineupError(g.UserTeam, ids);
+            return GameSession.LineupError(g.UserTeam, ids)
+                   ?? GameSession.BenchError(g.UserTeam, ids, ToBenchIds(), bench.Length);
         }
 
         // Por que não dá para confirmar (null = dá). Com a temporada acabada nada mais muda.
         public string ConfirmBlockedReason => g.IsSeasonOver ? "A temporada acabou." : Validate();
         public bool CanConfirm => ConfirmBlockedReason == null;
 
-        // Com a temporada acabada nada mexe: a tela desliga formação, slots e "Automático".
+        // Com a temporada acabada nada mexe: a tela desliga tudo.
         public bool Frozen => g.IsSeasonOver;
 
-        // Avisos de quem vai jogar: fora de posição (permitido) e cansado (fadiga >= limite do tuning).
+        // Quanto o titular deste slot perde por jogar fora de posição (0 = nada, ou slot vazio).
+        public float PenaltyAt(Slot s)
+        {
+            var p = s.PlayerId == null ? null : g.UserTeam.Find(s.PlayerId);
+            return p == null ? 0 : PositionRules.Penalty(p.Position, s.Position, g.Data.Tuning);
+        }
+
+        bool IsTired(Player p) => p.Fatigue >= g.Data.Tuning.AiLineupMaxFatigue;
+
+        // Avisos de quem vai jogar: fora de posição (com a perda) e cansado (fadiga >= limite do tuning).
         public List<string> Warnings()
         {
             var avisos = new List<string>();
-            int limite = g.Data.Tuning.AiLineupMaxFatigue;
             foreach (var s in slots)
             {
                 var p = s.PlayerId == null ? null : g.UserTeam.Find(s.PlayerId);
                 if (p == null) continue;
                 if (p.Position != s.Position)
-                    avisos.Add(ScreenTexts.LineupOutOfPosition(p.Name, p.Position, s.Position));
-                if (p.Fatigue >= limite)
-                    avisos.Add(ScreenTexts.LineupTired(p.Name, p.Fatigue));
+                    avisos.Add(ScreenTexts.LineupOutOfPosition(p.Name, p.Position, s.Position, PenaltyAt(s)));
+                if (IsTired(p)) avisos.Add(ScreenTexts.LineupTired(p.Name, p.Fatigue));
             }
             return avisos;
         }
 
-        // A linha de um jogador, com moral e fadiga de AGORA.
+        // ---------- Linhas e menu ----------
+
+        // A linha de um jogador, com os valores de AGORA.
         public PlayerRow RowOf(string playerId)
         {
-            var p = g.UserTeam.Find(playerId);
+            var p = playerId == null ? null : g.UserTeam.Find(playerId);
             if (p == null) return null;
+            var place = PlaceOf(p.Id);
+            bool starter = place.Kind == PlaceKind.Slot;
             return new PlayerRow
             {
                 Id = p.Id,
                 Name = p.Name,
                 Position = p.Position,
                 PositionShort = Texts.PositionShort(p.Position),
-                Morale = p.Morale,
+                Place = place,
+                PlaceText = starter ? Texts.PositionShort(slots[place.Index].Position)
+                          : place.Kind == PlaceKind.Bench ? ScreenTexts.PlaceBench : ScreenTexts.PlaceOut,
+                Age = p.Age,
+                Level = p.Level,
+                FaceId = p.FaceId,
                 Fatigue = p.Fatigue,
+                IsTired = IsTired(p),
+                Penalty = starter ? PenaltyAt(slots[place.Index]) : 0,
+                Values = AllAttrs.Select(p.GetAttr).ToList(),
             };
         }
 
-        public List<PlayerRow> BenchRows() => Bench.Select(RowOf).ToList();
-
-        // Quem pode ir para este slot: todo o elenco que não está em outro slot (o atual inclusive,
-        // marcado). Quem joga na posição do slot vem primeiro; fora isso vale a ordem do elenco.
-        public List<PlayerRow> Candidates(int slotIndex)
+        // Os 6 atributos do cartão na tática e no banco. Titular: os que a vaga usa (quem improvisa no gol
+        // mostra Reflexo e Posicionamento); reserva: os da posição dele.
+        public List<(Attr attr, int value)> CardAttrs(PlayerRow row)
         {
-            if (slotIndex < 0 || slotIndex >= slots.Count) return new List<PlayerRow>();
-            var slot = slots[slotIndex];
-            var outros = new HashSet<string>(slots.Where(s => s != slot && s.PlayerId != null).Select(s => s.PlayerId));
-            return g.UserTeam.Squad
-                .Where(p => !outros.Contains(p.Id))
-                .OrderBy(p => p.Position == slot.Position ? 0 : 1)
-                .Select(p =>
+            var p = g.UserTeam.Find(row.Id);
+            var role = row.Place.Kind == PlaceKind.Slot ? slots[row.Place.Index].Position : p.Position;
+            return PlayerSheetViewModel.AttrsOf(role).Select(a => (a, p.GetAttr(a))).ToList();
+        }
+
+        // O elenco todo: titulares pela posição em que jogam (GOL, ZAG, LAT, VOL, MEI, ATA), depois o banco,
+        // depois quem está fora (na ordem do elenco). OrderBy mantém a ordem do elenco nos empates.
+        public List<PlayerRow> SquadRows()
+            => g.UserTeam.Squad.Select(p => RowOf(p.Id))
+                .OrderBy(r => (int)r.Place.Kind)
+                .ThenBy(r => r.Place.Kind == PlaceKind.Slot ? (int)slots[r.Place.Index].Position : 0)
+                .ThenBy(r => r.Place.Index).ToList();
+
+        // Para onde o jogador pode ir: as vagas da formação (com quem ocupa e a perda dele em cada uma),
+        // o banco (desligado se estiver cheio) e fora da lista.
+        public List<PlaceOption> PlaceOptions(string playerId)
+        {
+            var options = new List<PlaceOption>();
+            var p = playerId == null ? null : g.UserTeam.Find(playerId);
+            if (p == null) return options;
+            var current = PlaceOf(playerId);
+            foreach (var s in slots)
+            {
+                float penalty = PositionRules.Penalty(p.Position, s.Position, g.Data.Tuning);
+                options.Add(new PlaceOption
                 {
-                    var row = RowOf(p.Id);
-                    row.IsCurrent = p.Id == slot.PlayerId;
-                    return row;
-                })
-                .ToList();
+                    Place = Place.Slot(s.Index),
+                    Penalty = penalty,
+                    IsCurrent = s.PlayerId == playerId,
+                    Text = ScreenTexts.SlotOption(s.Position, s.PlayerId == null ? null : g.UserTeam.Find(s.PlayerId)?.Name, penalty),
+                });
+            }
+            bool onBench = current.Kind == PlaceKind.Bench;
+            var seat = onBench ? current : FreeSeatOrOut();
+            options.Add(new PlaceOption
+            {
+                Place = seat,
+                IsCurrent = onBench,
+                Enabled = seat.Kind == PlaceKind.Bench,
+                Text = ScreenTexts.BenchOption(bench.Length - OpenBenchSeats, bench.Length),
+            });
+            options.Add(new PlaceOption { Place = Place.Out, IsCurrent = current.Kind == PlaceKind.Out, Text = ScreenTexts.OutOption });
+            return options;
         }
     }
 }

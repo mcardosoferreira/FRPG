@@ -149,27 +149,61 @@ namespace Game.Presentation
         public const string LineupDuplicate = "Mesmo jogador em dois lugares.";
         public const string LineupConfirmed = "Escalação confirmada.";
 
-        // "Lucas (MEI) jogando de ZAG": a posição dele e a do slot.
-        public static string LineupOutOfPosition(string name, Game.Core.Position own, Game.Core.Position slot)
-            => $"{name} ({Texts.PositionShort(own)}) jogando de {Texts.PositionShort(slot)}";
+        // Lugares fora do campo, na lista do elenco.
+        public const string PlaceBench = "Banco";
+        public const string PlaceOut = "Fora";
+        public const string OutOption = "Fora da lista";
+        public const string FreeSeat = "livre";
+
+        // Quanto o jogador perde fora de posição: "−20%".
+        public static string Penalty(float fraction) => $"−{System.Math.Round(fraction * 100)}%";
+
+        // "Lucas (MEI) jogando de ZAG: −20%": a posição dele, a do slot e a perda nos atributos.
+        public static string LineupOutOfPosition(string name, Game.Core.Position own, Game.Core.Position slot, float penalty)
+            => $"{name} ({Texts.PositionShort(own)}) jogando de {Texts.PositionShort(slot)}: {Penalty(penalty)}";
+
+        // Menu de posição: "ZAG · Caio Lima · −5%" (sem ocupante: "livre"; sem perda: nada no fim).
+        public static string SlotOption(Game.Core.Position slot, string occupant, float penalty)
+            => $"{Texts.PositionShort(slot)} · {occupant ?? FreeSeat}" + (penalty > 0 ? " · " + Penalty(penalty) : "");
+
+        public static string BenchOption(int used, int size)
+            => used >= size ? $"Banco cheio ({used} de {size})" : $"Banco ({used} de {size})";
+
+        // "Caio Lima (MEI): escolha a posição"
+        public static string ChoosePlace(LineupViewModel.PlayerRow r) => $"{r.Name} ({r.PositionShort}): escolha a posição";
+
+        public static string BenchTitle(LineupViewModel vm) => $"BANCO DE RESERVAS {vm.Bench.Count}/{vm.BenchSeats.Count}";
+
+        // Dica embaixo da tática: o que fazer agora.
+        public static string LineupHint(LineupViewModel.PlayerRow selected)
+            => selected == null ? "clique num jogador e depois no lugar dele, ou arraste"
+                                : $"{selected.Name}: clique no lugar de destino";
+
+        // Pergunta antes de confirmar com cadeira livre no banco.
+        public static string LineupOpenBench(LineupViewModel vm)
+        {
+            string livres = vm.OpenBenchSeats == 1 ? "Ainda há 1 vaga livre" : $"Ainda há {vm.OpenBenchSeats} vagas livres";
+            return $"{livres} no banco de reservas ({vm.Bench.Count} de {vm.BenchSeats.Count} ocupadas). Quer confirmar mesmo assim?";
+        }
 
         public static string LineupTired(string name, int fatigue) => $"{name} está cansado: {fatigue}";
 
         // O que o botão do slot mostra no campo: a posição do slot e o sobrenome de quem joga ("—" se vazio).
         public static string PitchSlot(LineupViewModel vm, LineupViewModel.Slot slot)
         {
-            string quem = "—";
-            if (slot.PlayerId != null)
-            {
-                var row = vm.RowOf(slot.PlayerId);
-                if (row != null) quem = row.Name.Substring(row.Name.LastIndexOf(' ') + 1);
-            }
-            return Texts.PositionShort(slot.Position) + "\n" + quem;
+            var row = vm.RowOf(slot.PlayerId);
+            return Texts.PositionShort(slot.Position) + "\n" + (row == null ? "—" : ShortName(row.Name));
         }
 
-        // "MEI · moral 70 · fadiga 12": o que as listas mostram ao lado do nome.
-        public static string LineupRowStats(LineupViewModel.PlayerRow r)
-            => $"{r.PositionShort} · moral {r.Morale} · fadiga {r.Fatigue}";
+        // Cartão da tática e do banco: o sobrenome e o nível ("Ovr 3").
+        public static string CardName(LineupViewModel.PlayerRow r) => ShortName(r.Name);
+        public static string CardLevel(LineupViewModel.PlayerRow r) => "Ovr " + r.Level;
+
+        // Cadeira do banco: a posição de origem e o sobrenome, ou "livre".
+        public static string BenchSeat(LineupViewModel.PlayerRow r)
+            => r == null ? FreeSeat : r.PositionShort + " " + ShortName(r.Name);
+
+        static string ShortName(string name) => name.Substring(name.LastIndexOf(' ') + 1);
 
         // ---- Partida: motivos de ordem desligada (além de Texts.Order) ----
 
@@ -301,9 +335,7 @@ namespace Game.Presentation
         public const string Confirm = "Confirmar";
         public const string Cancel = "Cancelar";
         public const string Buy = "Comprar";
-        public const string RemoveFromSlot = "Tirar";
         public const string CloseList = "Fechar";
-        public static string ChooseSlot(string positionShort) => "ESCOLHA O " + positionShort;
         public static string SaveOpenFailed(string detail) => "Não foi possível abrir o save: " + detail;
         public static string SetAsideFailed(string detail) => "Não foi possível guardar o save ruim à parte: " + detail;
         public static string NewSeasonFailed(string detail) => "Não foi possível começar a temporada: " + detail;

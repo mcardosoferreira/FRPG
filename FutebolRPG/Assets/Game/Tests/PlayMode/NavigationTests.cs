@@ -54,6 +54,47 @@ namespace Game.PlayMode.Tests
 
         static GameApp App => UnityEngine.Object.FindAnyObjectByType<GameApp>();
 
+        static string Sobrenome(Game.Core.GameSession g, string id) => g.UserTeam.Find(id).Name.Split(' ').Last();
+
+        // O sobrenome no cartão de uma vaga do campo ou do banco.
+        static string NoCartao(GameApp app, string vaga) => app.Root.Q<Button>(vaga).Q<Label>("nome-cartao").text;
+
+        static void PassarOMouse(VisualElement alvo)
+        {
+            using (var e = PointerEnterEvent.GetPooled()) { e.target = alvo; alvo.SendEvent(e); }
+        }
+
+        static void ClicarEm(VisualElement alvo)
+        {
+            using (var e = ClickEvent.GetPooled()) { e.target = alvo; alvo.SendEvent(e); }
+        }
+
+        // Aperta no meio de um elemento, anda até o meio do outro e solta, como o mouse faria.
+        static IEnumerator Arrastar(VisualElement de, VisualElement para)
+        {
+            Vector2 a = de.worldBound.center, b = para.worldBound.center;
+            var raiz = de.panel.visualTree;
+            void Enviar(EventType tipo, Vector2 ponto)
+            {
+                var bruto = new Event { type = tipo, mousePosition = ponto, button = 0, clickCount = 1 };
+                using (EventBase e = tipo == EventType.MouseDown ? PointerDownEvent.GetPooled(bruto)
+                                   : tipo == EventType.MouseUp ? (EventBase)PointerUpEvent.GetPooled(bruto)
+                                   : PointerMoveEvent.GetPooled(bruto))
+                {
+                    e.target = de;
+                    raiz.SendEvent(e);
+                }
+            }
+            Enviar(EventType.MouseDown, a);
+            yield return null;
+            Enviar(EventType.MouseMove, (a + b) / 2);
+            yield return null;
+            Enviar(EventType.MouseMove, b);
+            Enviar(EventType.MouseUp, b);
+            yield return null;
+            yield return null;
+        }
+
         static void Clicar(Button botao)
         {
             using (var e = ClickEvent.GetPooled())
@@ -339,19 +380,111 @@ namespace Game.PlayMode.Tests
             g.State.PendingEvents.Clear();
             string formacaoAntes = g.UserTeam.FormationId;
             var idsAntes = g.UserTeam.LineupIds.ToList();
+            g.UserTeam.Find(idsAntes[3]).Name = "Maximiliano Bartolomeu de Vasconcelos Cavalcanti Albuquerque";
 
             Clicar(app.Root.Q<Button>("escalacao"));
             yield return null;
+            yield return null;
             Assert.AreEqual(ScreenId.Escalacao, app.Current);
-            Assert.AreEqual(11, app.Root.Query<Button>(className: "slot-campo").ToList().Count);
+            Assert.AreEqual(11, app.Root.Q("campo").Query<Button>(className: "slot-campo").ToList().Count);
+            Assert.AreEqual(9, app.Root.Query<Button>(className: "slot-banco").ToList().Count);
+            Assert.AreEqual(g.UserTeam.Squad.Count, app.Root.Q("elenco").Query(className: "linha-elenco").ToList().Count);
+
+            // O valor da fadiga fica dentro da barra.
+            var valor = app.Root.Q("linha-" + idsAntes[0]).Q<Label>("fadiga-valor");
+            Assert.AreEqual(g.UserTeam.Find(idsAntes[0]).Fatigue.ToString(), valor.text);
+            Assert.IsInstanceOf<MeterBar>(valor.parent);
+
+            // Nome cortado mostra o nome inteiro ao passar o mouse; nome que cabe, não.
+            var curto = app.Root.Q("linha-" + idsAntes[0]).Q<Label>("nome");
+            var longo = app.Root.Q("linha-" + idsAntes[3]).Q<Label>("nome");
+            var completo = app.Root.Q<Label>("nome-completo");
+            PassarOMouse(curto);
+            Assert.AreEqual(DisplayStyle.None, completo.resolvedStyle.display);
+            PassarOMouse(longo);
+            yield return null;
+            Assert.AreEqual(DisplayStyle.Flex, completo.resolvedStyle.display);
+            Assert.AreEqual(g.UserTeam.Find(idsAntes[3]).Name, completo.text);
+            using (var e = PointerLeaveEvent.GetPooled()) { e.target = longo; longo.SendEvent(e); }
+            yield return null;
+            Assert.AreEqual(DisplayStyle.None, completo.resolvedStyle.display);
+
+            // Clicar no nome na lista e depois numa vaga ocupada: os dois trocam, com a marca de fora de posição.
+            string goleiro = idsAntes[0], atacante = idsAntes[10];
+            ClicarEm(app.Root.Q("linha-" + goleiro).Q("nome"));
+            yield return null;
+            Assert.IsTrue(app.Root.Q("linha-" + goleiro).ClassListContains("linha-elenco--escolhida"));
+            Clicar(app.Root.Q<Button>("slot-10"));
+            yield return null;
+            StringAssert.Contains(Sobrenome(g, goleiro), NoCartao(app, "slot-10"));
+            StringAssert.Contains(Sobrenome(g, atacante), NoCartao(app, "slot-0"));
+            Assert.IsNotNull(app.Root.Q<Button>("slot-0").Q("fora-de-posicao"));
+            Assert.IsNull(app.Root.Q<Button>("slot-1").Q("fora-de-posicao"));
+            // O cartão da vaga e o do banco: nível, fadiga e 6 atributos.
+            foreach (var (vaga, id) in new[] { ("slot-1", idsAntes[1]), ("banco-0", g.UserTeam.BenchIds[0]) })
+            {
+                var cartao = app.Root.Q<Button>(vaga);
+                Assert.AreEqual("Ovr " + g.UserTeam.Find(id).Level, cartao.Q<Label>("nivel-cartao").text);
+                Assert.AreEqual(g.UserTeam.Find(id).Fatigue.ToString(), cartao.Q<Label>("fadiga-valor").text);
+                Assert.AreEqual(6, cartao.Query(className: "cartao__atributo").ToList().Count);
+                var rosto = cartao.Q("rosto");
+                Assert.IsTrue(rosto.ClassListContains("rosto--" + g.UserTeam.Find(id).FaceId));
+                Assert.IsNotNull(rosto.resolvedStyle.backgroundImage.texture, "a imagem do jogador carrega");
+            }
+
+            // Arrastar de volta: da vaga 10 para a 0. Um arraste não conta como clique.
+            yield return Arrastar(app.Root.Q("slot-10"), app.Root.Q("slot-0"));
+            StringAssert.Contains(Sobrenome(g, goleiro), NoCartao(app, "slot-0"));
+            Assert.IsNull(app.Root.Q<Button>("slot-0").Q("fora-de-posicao"));
+            Assert.IsEmpty(app.Root.Query(className: "slot-campo--escolhido").ToList(), "ninguém fica escolhido");
+
+            // Da lista para o banco, também arrastando: troca com quem está na cadeira.
+            string reserva = g.UserTeam.BenchIds[2];
+            yield return Arrastar(app.Root.Q("linha-" + idsAntes[1]).Q("nome"), app.Root.Q("banco-2"));
+            StringAssert.Contains(Sobrenome(g, idsAntes[1]), NoCartao(app, "banco-2"));
+            StringAssert.Contains(Sobrenome(g, reserva), NoCartao(app, "slot-1"));
+
+            // Da lista para outro nome da lista: os dois trocam (e de volta).
+            yield return Arrastar(app.Root.Q("linha-" + idsAntes[0]).Q("nome"), app.Root.Q("linha-" + idsAntes[3]).Q("nome"));
+            Assert.AreEqual(Sobrenome(g, idsAntes[0]), NoCartao(app, "slot-3"));
+            Assert.AreEqual(Sobrenome(g, idsAntes[3]), NoCartao(app, "slot-0"));
+            Assert.IsEmpty(app.Root.Query(className: "linha-elenco--alvo").ToList());
+            yield return Arrastar(app.Root.Q("linha-" + idsAntes[0]).Q("nome"), app.Root.Q("linha-" + idsAntes[3]).Q("nome"));
+            Assert.AreEqual(Sobrenome(g, idsAntes[0]), NoCartao(app, "slot-0"));
+
+            // Menu de posição: Esc fecha só o menu; escolher outra vaga troca os dois.
+            Clicar(app.Root.Q("linha-" + idsAntes[2]).Q<Button>("posicao"));
+            yield return null;
+            Assert.AreEqual(14, app.Root.Q("lista-escolha").Query<Button>().ToList().Count, "11 vagas, banco, fora e fechar");
+            app.Escape();
+            yield return null;
+            Assert.AreEqual(ScreenId.Escalacao, app.Current);
+            Assert.IsEmpty(app.Root.Q("lista-escolha").Query<Button>().ToList());
+            Clicar(app.Root.Q("linha-" + idsAntes[2]).Q<Button>("posicao"));
+            yield return null;
+            Clicar(app.Root.Q<Button>("opcao-10"));
+            yield return null;
+            StringAssert.Contains(Sobrenome(g, idsAntes[2]), NoCartao(app, "slot-10"));
+
+            // Banco com vaga livre: confirmar pergunta; cancelar não grava nada.
+            Clicar(app.Root.Q("linha-" + idsAntes[1]).Q<Button>("posicao"));
+            yield return null;
+            Clicar(app.Root.Q<Button>("opcao-12")); // fora da lista
+            yield return null;
+            Clicar(app.Root.Q<Button>("confirmar"));
+            yield return null;
+            Assert.IsNotNull(app.Root.Q(className: "modal"), "vaga livre no banco: precisa perguntar");
+            Clicar(app.Root.Q(className: "modal").Q<Button>("cancelar"));
+            yield return null;
+            CollectionAssert.AreEqual(idsAntes, g.UserTeam.LineupIds);
 
             // Troca de formação e tira um jogador: só o rascunho muda.
             string outra = g.Data.Formations.Keys.First(k => k != formacaoAntes);
             Clicar(app.Root.Q<Button>("formacao-" + outra));
             yield return null;
-            Clicar(app.Root.Q<Button>("slot-0"));
+            Clicar(app.Root.Q("elenco").Query<Button>("posicao").First()); // o goleiro, primeiro da lista
             yield return null;
-            Clicar(app.Root.Q<Button>("tirar"));
+            Clicar(app.Root.Q<Button>("opcao-12"));
             yield return null;
             // A troca de formação pode já ter deixado vagas; seja quantas forem, há motivo e não confirma.
             StringAssert.Contains("jogador", app.Root.Q<Label>("motivo").text);
@@ -366,7 +499,9 @@ namespace Game.PlayMode.Tests
             Clicar(app.Root.Q<Button>("confirmar"));
             yield return null;
             var (formacaoIa, idsIa) = Game.Core.AiManager.ChooseLineup(g.UserTeam, g.Data);
+            Assert.IsNull(app.Root.Q(className: "modal"), "banco cheio: não pergunta");
             Assert.AreEqual(11, g.UserTeam.LineupIds.Count);
+            Assert.AreEqual(9, g.UserTeam.BenchIds.Count);
             Assert.AreEqual(formacaoIa, g.UserTeam.FormationId);
             Assert.AreEqual(g.Save(), File.ReadAllText(SavePath), "confirmar a escalação salva");
             Assert.AreEqual(ScreenId.Escalacao, app.Current);

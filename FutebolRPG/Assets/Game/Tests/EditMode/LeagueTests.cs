@@ -11,12 +11,12 @@ namespace Game.Core.Tests
             var tun = data.Tuning;
             var teams = LeagueGenerator.Generate(data, new XorShiftRandom(1));
             Assert.AreEqual(8, teams.Count);
-            Assert.IsTrue(teams.All(t => t.Squad.Count == tun.SquadSize && t.Squad.Count(p => p.Position == Position.GOL) == 2));
+            Assert.IsTrue(teams.All(t => t.Squad.Count == tun.SquadSize && t.Squad.Count(p => p.Position == Position.GOL) == 3));
             Assert.IsTrue(teams.All(t => t.Squad.Count(p => p.Position == Position.ZAG) == 4
-                && t.Squad.Count(p => p.Position == Position.LAT) == 3
-                && t.Squad.Count(p => p.Position == Position.VOL) == 3
-                && t.Squad.Count(p => p.Position == Position.MEI) == 3
-                && t.Squad.Count(p => p.Position == Position.ATA) == 3));
+                && t.Squad.Count(p => p.Position == Position.LAT) == 4
+                && t.Squad.Count(p => p.Position == Position.VOL) == 4
+                && t.Squad.Count(p => p.Position == Position.MEI) == 4
+                && t.Squad.Count(p => p.Position == Position.ATA) == 4));
             Assert.AreEqual(1, teams.Count(t => t.IsUserControlled));
             Assert.IsTrue(teams[0].IsUserControlled);
             Assert.AreEqual(2, teams[0].StrengthTier);
