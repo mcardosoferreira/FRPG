@@ -1,0 +1,14 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <!-- Novo jogo, passo 1: o time. Os nomes (name) são o contrato com EscolhaTimeScreen.cs. -->
+    <ui:VisualElement class="tela tela--com-fundo">
+        <ui:VisualElement class="painel painel--abertura">
+            <ui:Label text="Escolha seu time" class="titulo-tela" />
+            <ui:Label text="Com um time mais forte, a temporada é mais fácil." class="anotacao" />
+            <ui:ScrollView name="times" class="lista lista--times" />
+            <ui:VisualElement class="linha-botoes">
+                <ui:Button name="voltar" text="Voltar" class="botao" />
+                <ui:Button name="escolher" text="Escolher este time" class="botao botao--primario" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

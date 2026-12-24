@@ -1,13 +1,18 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements">
-    <!-- Tela inicial: começar ou continuar a temporada. Os nomes (name) são o contrato com InicioScreen.cs. -->
-    <ui:VisualElement class="tela tela--centro">
-        <ui:Label text="Futebol RPG" class="titulo fonte-placar" />
-        <ui:Label text="a prancheta do técnico" class="anotacao" />
-        <ui:Label name="erro-save" class="erro" />
-        <ui:VisualElement class="coluna-botoes">
-            <ui:Button name="continuar" text="Continuar" class="botao botao--primario" />
-            <ui:Label name="motivo-continuar" class="motivo" />
-            <ui:Button name="nova-temporada" text="Nova temporada" class="botao" />
+    <!-- Tela inicial. Os nomes (name) são o contrato com InicioScreen.cs. A imagem de fundo é Fundos/tela-inicial.png. -->
+    <ui:VisualElement class="inicio">
+        <ui:VisualElement class="inicio__menu">
+            <ui:Label text="Futebol RPG" class="inicio__titulo" />
+            <ui:Label text="a prancheta do técnico" class="anotacao inicio__subtitulo" />
+            <ui:Button name="continuar" class="botao botao--primario inicio__botao inicio__continuar">
+                <ui:Label text="Continuar" class="inicio__continuar-titulo" />
+                <ui:Label name="carreira-time" class="inicio__carreira-time" />
+                <ui:Label name="carreira-momento" class="inicio__carreira-momento" />
+            </ui:Button>
+            <ui:Label name="motivo-continuar" class="motivo inicio__motivo" />
+            <ui:Button name="carregar-jogo" text="Carregar Jogo" class="botao inicio__botao" />
+            <ui:Button name="novo-jogo" text="Iniciar novo jogo" class="botao inicio__botao" />
         </ui:VisualElement>
+        <ui:Label name="versao" class="inicio__versao" />
     </ui:VisualElement>
 </ui:UXML>

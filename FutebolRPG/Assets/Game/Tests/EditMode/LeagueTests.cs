@@ -5,6 +5,22 @@ namespace Game.Core.Tests
 {
     public class LeagueTests
     {
+        // O time escolhido é o do usuário, e cada time tem a força de names.json.
+        [Test] public void TimeEscolhido_EDoUsuario_ECadaTimeTemASuaForca()
+        {
+            var data = TestData.Load();
+            foreach (string nome in data.Names.TeamNames)
+            {
+                var g = GameSession.NewSeason(data, 5, nome);
+                Assert.AreEqual(nome, g.UserTeam.Name);
+                Assert.AreEqual(1, g.State.Teams.Count(t => t.IsUserControlled));
+                CollectionAssert.AreEquivalent(data.Names.TeamNames, g.State.Teams.Select(t => t.Name));
+                foreach (var t in g.State.Teams)
+                    Assert.AreEqual(data.Names.TeamTiers[System.Array.IndexOf(data.Names.TeamNames, t.Name)], t.StrengthTier, t.Name);
+            }
+            Assert.Throws<System.ArgumentException>(() => GameSession.NewSeason(data, 5, "Time que não existe"));
+        }
+
         [Test] public void Gera8TimesCompletos()
         {
             var data = TestData.Load();

@@ -17,6 +17,9 @@ namespace Game.Core
         public const int OldestSaveVersion = 2;
         // Versão gravada no arquivo (GameSession grava ao salvar; save sem versão = desconhecido).
         public int SaveVersion;
+        // Ano da temporada. Saves de antes deste campo também são do primeiro ano.
+        public const int FirstYear = 2026;
+        public int Year = FirstYear;
         public ulong Seed;
         // Estado do gerador aleatório no momento do save (GameSession grava antes de salvar).
         public RandomState Rng = new RandomState();

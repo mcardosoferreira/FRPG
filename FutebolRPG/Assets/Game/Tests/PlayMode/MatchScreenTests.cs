@@ -119,7 +119,7 @@ namespace Game.PlayMode.Tests
             CollectionAssert.IsEmpty(excecoes);
         }
 
-        string SavePath => Path.Combine(pasta, SaveStore.FileName);
+        string SavePath => Path.Combine(pasta, SaveStore.FileName(0));
 
         [UnityTest] public IEnumerator Partida_PulaEContinuaEmCadaPausa_ChegaAoFim_E_FechaARodada()
         {
@@ -137,6 +137,7 @@ namespace Game.PlayMode.Tests
             var jogar = app.Root.Q<Button>("jogar");
             Assert.IsTrue(jogar.enabledSelf, "com os eventos resolvidos, a partida libera");
             Assert.AreEqual("Jogar partida", jogar.text);
+            Assert.IsTrue(app.Save());
             string saveAntes = File.ReadAllText(SavePath);
 
             Clicar(jogar);
@@ -226,12 +227,13 @@ namespace Game.PlayMode.Tests
             Assert.AreEqual(0, g.State.CurrentRound, "a rodada só fecha no \"Ver pós-jogo\"");
             Assert.AreEqual(saveAntes, File.ReadAllText(SavePath), "durante a partida nada é salvo");
 
-            // "Ver pós-jogo": fecha a rodada, salva e abre o pós-jogo.
+            // "Ver pós-jogo": fecha a rodada e abre o pós-jogo.
             Clicar(verPosJogo);
             yield return null;
             Assert.AreEqual(1, g.State.CurrentRound);
             Assert.AreEqual(WeekPhase.Semana, g.State.Phase);
-            Assert.AreEqual(g.Save(), File.ReadAllText(SavePath), "fechar a rodada salva");
+            Assert.AreEqual(saveAntes, File.ReadAllText(SavePath), "fechar a rodada também não grava");
+            Assert.IsTrue(app.HasUnsavedProgress);
             Assert.IsTrue(conferiuRitmo, "o teste precisa conferir o ritmo do relato");
             Assert.AreEqual(ScreenId.PosJogo, app.Current);
 

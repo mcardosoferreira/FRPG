@@ -42,7 +42,7 @@ namespace Game.PlayMode.Tests
             if (Directory.Exists(pasta)) Directory.Delete(pasta, true);
         }
 
-        string SavePath => Path.Combine(pasta, SaveStore.FileName);
+        string SavePath => Path.Combine(pasta, SaveStore.FileName(0));
 
         // Carrega a cena Main e espera o GameApp montar a primeira tela.
         static IEnumerator AbrirJogo()
@@ -113,7 +113,7 @@ namespace Game.PlayMode.Tests
             app.NewSeason();
             yield return null;
             Assert.AreEqual(ScreenId.Semana, app.Current);
-            Assert.IsTrue(File.Exists(SavePath), "nova temporada já salva");
+            Assert.IsFalse(File.Exists(SavePath), "a carreira nova só é gravada quando o jogador salva");
             Assert.AreEqual(11, app.Root.Query(className: "titular").ToList().Count, "os titulares no campo");
             Assert.IsTrue(TelasDeTeste.Visivel(app.Root.Q("topo")));
 
@@ -151,87 +151,235 @@ namespace Game.PlayMode.Tests
             CollectionAssert.IsEmpty(excecoes, "não pode haver exceção na navegação");
         }
 
-        [UnityTest] public IEnumerator SaveRuim_TelaInicialMostraErro_NovaTemporadaFunciona()
+        // Save corrompido, vazio ou de uma versão mais nova: "Continuar" desliga, o slot mostra o motivo,
+        // e um novo jogo no mesmo slot guarda o arquivo à parte quando o jogador salva.
+        [UnityTest] public IEnumerator SaveCorrompido_NaoAbre_NovoJogoGuardaOArquivo()
         {
-            const string ruim = "{ isto não é json";
-            File.WriteAllText(SavePath, ruim);
-
-            yield return AbrirJogo();
-            var app = App;
-            Assert.AreEqual(ScreenId.Inicio, app.Current);
-            var erro = app.Root.Q<Label>("erro-save");
-            Assert.AreEqual("O arquivo de save está corrompido e não pôde ser lido.", erro.text);
-            Assert.IsFalse(app.Root.Q<Button>("continuar").enabledSelf, "com save ruim não dá para continuar");
-
-            Clicar(app.Root.Q<Button>("nova-temporada"));
-            yield return null;
-
-            Assert.AreEqual(ScreenId.Semana, app.Current);
-            Assert.AreEqual(ruim, File.ReadAllText(SavePath + ".corrompido"), "o save ruim é guardado, não apagado");
-            var carregado = new SaveStore(pasta).TryLoad(app.Data);
-            Assert.IsNull(carregado.Error, "o save novo precisa abrir");
-            CollectionAssert.IsEmpty(excecoes);
+            yield return SaveRuim("{ isto não é json", "corrompido");
         }
 
-        // Review Focus 2: save vazio ou de uma versão mais nova do jogo. Mesmo caminho do save
-        // corrompido: a tela inicial mostra a mensagem, e a nova temporada guarda o arquivo à parte.
-        [UnityTest] public IEnumerator SaveVazio_TelaInicialMostraErro_NovaTemporadaGuardaOArquivo()
+        [UnityTest] public IEnumerator SaveVazio_NaoAbre_NovoJogoGuardaOArquivo()
         {
-            yield return SaveRuimNaoAbre_NovaTemporadaGuarda("", "save");
+            yield return SaveRuim("", "vazio");
         }
 
-        [UnityTest] public IEnumerator SaveDeVersaoMaisNova_TelaInicialMostraErro_NovaTemporadaGuardaOArquivo()
+        [UnityTest] public IEnumerator SaveDeVersaoMaisNova_NaoAbre_NovoJogoGuardaOArquivo()
         {
             string atual = Game.Core.GameSession.NewSeason(GameDataProvider.Load(), 7).Save();
             string versao99 = System.Text.RegularExpressions.Regex.Replace(atual, "\"SaveVersion\"\\s*:\\s*\\d+", "\"SaveVersion\": 99");
             Assert.AreNotEqual(atual, versao99, "o teste precisa achar a versão no save");
-            yield return SaveRuimNaoAbre_NovaTemporadaGuarda(versao99, "versão desconhecida (99)");
+            yield return SaveRuim(versao99, "versão desconhecida (99)");
         }
 
-        IEnumerator SaveRuimNaoAbre_NovaTemporadaGuarda(string conteudo, string trechoDaMensagem)
+        IEnumerator SaveRuim(string conteudo, string trechoDaMensagem)
         {
             File.WriteAllText(SavePath, conteudo);
 
             yield return AbrirJogo();
             var app = App;
             Assert.AreEqual(ScreenId.Inicio, app.Current, "o jogo abre na tela inicial, sem fechar");
-            StringAssert.Contains(trechoDaMensagem, app.Root.Q<Label>("erro-save").text);
             Assert.IsFalse(app.Root.Q<Button>("continuar").enabledSelf);
+            Assert.AreEqual(ScreenTexts.NoCareerOpens, app.Root.Q<Label>("motivo-continuar").text);
 
-            Clicar(app.Root.Q<Button>("nova-temporada"));
+            Clicar(app.Root.Q<Button>("carregar-jogo"));
+            yield return null;
+            StringAssert.Contains(trechoDaMensagem, app.Root.Q("slot-1").Q<Label>("detalhe-slot").text);
+            Assert.IsFalse(app.Root.Q("slot-1").Q<Button>("carregar").enabledSelf);
+            app.Back();
+
+            yield return EscolherTime(app, "time-0");
+            Clicar(app.Root.Q("slot-1").Q<Button>("usar"));
+            yield return null;
+            Clicar(app.Root.Q<Button>("confirmar"));
             yield return null;
             Assert.AreEqual(ScreenId.Semana, app.Current);
+            Assert.AreEqual(conteudo, File.ReadAllText(SavePath), "até salvar, o arquivo fica como estava");
+            yield return TelasDeTeste.SalvarPelasConfiguracoes(app);
             Assert.AreEqual(conteudo, File.ReadAllText(SavePath + ".corrompido"), "o arquivo ruim é guardado, não apagado");
             Assert.IsNull(new SaveStore(pasta).TryLoad(app.Data).Error, "o save novo abre");
             CollectionAssert.IsEmpty(excecoes);
         }
 
-        [UnityTest] public IEnumerator SaveValido_NovaTemporadaPedeConfirmacao_ContinuarAbreSemana()
+        // Da tela inicial até a escolha do slot.
+        static IEnumerator EscolherTime(GameApp app, string linha)
+        {
+            Clicar(app.Root.Q<Button>("novo-jogo"));
+            yield return null;
+            Assert.AreEqual(ScreenId.EscolhaTime, app.Current);
+            Clicar(app.Root.Q<Button>(linha));
+            Clicar(app.Root.Q<Button>("escolher"));
+            yield return null;
+            Assert.AreEqual(ScreenId.Carreiras, app.Current);
+        }
+
+        // O caminho inteiro: sem carreira, novo jogo com o time escolhido em dois slots, "Continuar" abre
+        // o usado por último, "Carregar Jogo" abre o outro, substituir pede confirmação, e apagar também.
+        [UnityTest] public IEnumerator Slots_NovoJogo_Continuar_Carregar_Substituir_Apagar()
         {
             yield return AbrirJogo();
-            App.NewSeason();
-            string primeiroSave = File.ReadAllText(SavePath);
-
-            // Reabre o jogo: agora existe um save válido.
-            yield return AbrirJogo();
             var app = App;
-            Assert.AreEqual(ScreenId.Inicio, app.Current);
-            Assert.IsTrue(app.Root.Q<Button>("continuar").enabledSelf);
+            Assert.IsFalse(app.Root.Q<Button>("continuar").enabledSelf, "sem carreira, Continuar fica desligado");
+            Assert.AreEqual(ScreenTexts.NoCareer, app.Root.Q<Label>("motivo-continuar").text);
+            Assert.AreEqual(ScreenTexts.Version, app.Root.Q<Label>("versao").text);
 
-            // Nova temporada com save válido pede confirmação; Cancelar não muda nada.
-            Clicar(app.Root.Q<Button>("nova-temporada"));
+            Clicar(app.Root.Q<Button>("novo-jogo"));
             yield return null;
-            Assert.IsNotNull(app.Root.Q<Button>("confirmar"), "precisa abrir a confirmação");
+            Assert.AreEqual(8, app.Root.Q("times").Query<Button>().ToList().Count);
+            Assert.IsFalse(app.Root.Q<Button>("escolher").enabledSelf, "falta escolher o time");
+            app.Back();
+
+            var times = TeamChoiceViewModel.From(app.Data).Rows;
+            yield return EscolherTime(app, "time-0");
+            Clicar(app.Root.Q("slot-2").Q<Button>("usar")); // slot vazio: sem pergunta
+            yield return null;
+            Assert.AreEqual(ScreenId.Semana, app.Current);
+            Assert.AreEqual(times[0].Name, app.Session.UserTeam.Name);
+            Assert.AreEqual(times[0].Strength, app.Session.UserTeam.StrengthTier);
+            yield return TelasDeTeste.SalvarPelasConfiguracoes(app);
+            Assert.IsTrue(File.Exists(Path.Combine(pasta, SaveStore.FileName(1))));
+
+            // Tudo salvo: volta ao início sem perguntar.
+            Clicar(app.Root.Q<Button>("menu-configuracoes"));
+            yield return null;
+            Clicar(app.Root.Q<Button>("voltar-inicio"));
+            yield return null;
+            Assert.AreEqual(ScreenId.Inicio, app.Current);
+            Assert.IsNull(app.Session);
+            Assert.IsFalse(TelasDeTeste.Visivel(app.Root.Q("topo")));
+            Assert.AreEqual(times[0].Name, app.Root.Q<Label>("carreira-time").text);
+            Assert.AreEqual("Temporada 2026, rodada 1 de 14", app.Root.Q<Label>("carreira-momento").text);
+
+            // Segunda carreira, no slot 1, com outro time: salvar ao sair a deixa como a mais recente.
+            yield return EscolherTime(app, "time-7");
+            Clicar(app.Root.Q("slot-1").Q<Button>("usar"));
+            yield return null;
+            Clicar(app.Root.Q<Button>("menu-configuracoes"));
+            yield return null;
+            Clicar(app.Root.Q<Button>("voltar-inicio"));
+            yield return null;
+            Clicar(app.Root.Q<Button>("salvar-e-sair"));
+            yield return null;
+            Assert.AreEqual(times[7].Name, app.Root.Q<Label>("carreira-time").text);
+
+            // Carregar o slot 2 faz dele o mais recente, mesmo sem salvar.
+            Clicar(app.Root.Q<Button>("carregar-jogo"));
+            yield return null;
+            Assert.IsNull(app.Root.Q("slot-3").Q<Button>("carregar"), "slot vazio não tem o que carregar");
+            Clicar(app.Root.Q("slot-2").Q<Button>("carregar"));
+            yield return null;
+            Assert.AreEqual(times[0].Name, app.Session.UserTeam.Name);
+            Assert.IsFalse(app.HasUnsavedProgress, "acabou de abrir");
+            yield return AbrirJogo();
+            app = App;
+            Assert.AreEqual(times[0].Name, app.Root.Q<Label>("carreira-time").text);
+
+            // Novo jogo em slot ocupado: cancelar fica na tela; confirmar não toca o arquivo até salvar.
+            string slot2 = Path.Combine(pasta, SaveStore.FileName(1));
+            string antes = File.ReadAllText(slot2);
+            yield return EscolherTime(app, "time-3");
+            Clicar(app.Root.Q("slot-2").Q<Button>("usar"));
+            yield return null;
             Clicar(app.Root.Q<Button>("cancelar"));
             yield return null;
-            Assert.IsNull(app.Root.Q<Button>("confirmar"), "a confirmação fecha");
-            Assert.AreEqual(ScreenId.Inicio, app.Current);
-            Assert.AreEqual(primeiroSave, File.ReadAllText(SavePath));
+            Assert.AreEqual(ScreenId.Carreiras, app.Current);
+            Clicar(app.Root.Q("slot-2").Q<Button>("usar"));
+            yield return null;
+            Clicar(app.Root.Q<Button>("confirmar"));
+            yield return null;
+            Assert.AreEqual(ScreenId.Semana, app.Current);
+            Assert.AreEqual(antes, File.ReadAllText(slot2));
+            Clicar(app.Root.Q<Button>("menu-configuracoes"));
+            yield return null;
+            Clicar(app.Root.Q<Button>("voltar-inicio"));
+            yield return null;
+            Clicar(app.Root.Q<Button>("sair-sem-salvar"));
+            yield return null;
+            Assert.AreEqual(antes, File.ReadAllText(slot2), "sair sem salvar mantém a carreira antiga");
 
+            // Apagar pede confirmação e só mexe no slot dele.
+            Clicar(app.Root.Q<Button>("carregar-jogo"));
+            yield return null;
+            Clicar(app.Root.Q("slot-2").Q<Button>("apagar"));
+            yield return null;
+            Clicar(app.Root.Q<Button>("cancelar"));
+            Assert.IsTrue(File.Exists(slot2));
+            Clicar(app.Root.Q("slot-2").Q<Button>("apagar"));
+            yield return null;
+            Clicar(app.Root.Q<Button>("confirmar"));
+            yield return null;
+            Assert.IsFalse(File.Exists(slot2));
+            Assert.IsTrue(File.Exists(SavePath), "o slot 1 fica");
+            Assert.AreEqual(ScreenTexts.SlotEmpty, app.Root.Q("slot-2").Q<Label>("titulo-slot").text);
+            app.Back();
+            yield return null;
+            Assert.AreEqual(times[7].Name, app.Root.Q<Label>("carreira-time").text);
+            CollectionAssert.IsEmpty(excecoes);
+        }
+
+        // O save único de antes dos slots vai para o slot 1 ao abrir o jogo, e o original fica guardado.
+        [UnityTest] public IEnumerator SaveAntigo_VaiParaOSlot1()
+        {
+            string antigo = Game.Core.GameSession.NewSeason(GameDataProvider.Load(), 7).Save();
+            File.WriteAllText(Path.Combine(pasta, SaveSlots.OldFileName), antigo);
+
+            yield return AbrirJogo();
+            var app = App;
+            Assert.AreEqual(antigo, File.ReadAllText(SavePath));
+            Assert.AreEqual(antigo, File.ReadAllText(Path.Combine(pasta, SaveSlots.OldFileKeptName)));
             Clicar(app.Root.Q<Button>("continuar"));
             yield return null;
             Assert.AreEqual(ScreenId.Semana, app.Current);
-            Assert.AreEqual(primeiroSave, app.Session.Save(), "continuar abre a temporada salva");
+            Assert.AreEqual(antigo, app.Session.Save());
+            CollectionAssert.IsEmpty(excecoes);
+        }
+
+        // Salvar com um rascunho aberto avisa que o rascunho ficou de fora, e não o perde.
+        [UnityTest] public IEnumerator Salvar_ComRascunhoAberto_AvisaEMantemORascunho()
+        {
+            yield return AbrirJogo();
+            var app = App;
+            app.NewSeason();
+            yield return null;
+            string linha = "linha-" + app.Session.UserTeam.Squad[0].Id;
+            Clicar(app.Root.Q<Button>("menu-treino"));
+            yield return null;
+            ClicarEm(app.Root.Q(linha));
+            yield return null;
+            Clicar(app.Root.Q<Button>("menu-configuracoes"));
+            yield return null;
+            Clicar(app.Root.Q<Button>("salvar"));
+            yield return null;
+            CollectionAssert.Contains(TelasDeTeste.Avisos(app), ScreenTexts.SavedWithoutDraft);
+            Assert.IsTrue(File.Exists(SavePath));
+            Assert.IsTrue(app.Root.Q(linha).ClassListContains("linha-treino--escolhida"));
+            CollectionAssert.IsEmpty(excecoes);
+        }
+
+        // Fechar a janela do jogo: só segura com progresso não salvo, e na partida não oferece salvar.
+        [UnityTest] public IEnumerator FecharOJogo_ComProgressoNaoSalvo_PerguntaAntes()
+        {
+            yield return TelasDeTeste.AbrirJogo();
+            Assert.IsTrue(App.OnWantsToQuit(), "na tela inicial fecha direto");
+            yield return TelasDeTeste.HubPronto();
+            var app = App;
+            Assert.IsFalse(app.OnWantsToQuit());
+            Clicar(app.Root.Q<Button>("cancelar"));
+            Assert.IsFalse(app.OnWantsToQuit(), "cancelar não libera o próximo pedido");
+            app.Escape();
+
+            Clicar(app.Root.Q<Button>("jogar"));
+            yield return null;
+            Assert.IsFalse(app.OnWantsToQuit());
+            Assert.IsNull(app.Root.Q<Button>("salvar-e-sair"), "a partida não pode ser salva");
+            Clicar(app.Root.Q<Button>("cancelar"));
+            Assert.AreEqual(ScreenId.Partida, app.Current);
+
+            yield return TelasDeTeste.HubPronto();
+            app = App;
+            Assert.IsFalse(app.OnWantsToQuit());
+            Clicar(app.Root.Q<Button>("salvar-e-sair"));
+            Assert.IsTrue(File.Exists(SavePath));
+            Assert.IsTrue(app.OnWantsToQuit(), "salvo: fecha");
             CollectionAssert.IsEmpty(excecoes);
         }
 
@@ -246,8 +394,10 @@ namespace Game.PlayMode.Tests
             var app = App;
             app.NewSeason();
             yield return null;
+            Assert.IsFalse(app.Save());
 
             Assert.AreEqual(ScreenId.Semana, app.Current, "o jogo segue mesmo sem salvar");
+            Assert.IsTrue(app.HasUnsavedProgress);
             var avisos = app.Root.Query<Label>(className: "aviso").ToList().Select(l => l.text).ToList();
             Assert.IsTrue(avisos.Any(t => t.StartsWith("Não foi possível salvar")), "aviso de falha: " + string.Join(" | ", avisos));
             CollectionAssert.IsEmpty(excecoes);
@@ -295,9 +445,8 @@ namespace Game.PlayMode.Tests
             yield return null;
             Assert.AreEqual(ScreenId.Semana, app.Current);
             Assert.AreEqual(0, g.State.PendingEvents.Count);
-            Assert.AreEqual(g.Save(), File.ReadAllText(SavePath), "resolver evento salva");
 
-            // Treino: automático enche as vagas; confirmar aplica e salva.
+            // Treino: automático enche as vagas; confirmar aplica.
             Clicar(app.Root.Q<Button>("menu-treino"));
             yield return null;
             Assert.AreEqual(ScreenId.Treino, app.Current);
@@ -344,7 +493,6 @@ namespace Game.PlayMode.Tests
             Assert.IsFalse(app.Root.Q<Button>("confirmar").enabledSelf);
             Assert.IsTrue(app.Root.Query<Button>(className: "chip").ToList().All(c => !c.enabledSelf), "treino feito: nenhum foco clicável");
             Assert.AreEqual("O treino desta semana já foi feito.", app.Root.Q<Label>("motivo").text);
-            Assert.AreEqual(g.Save(), File.ReadAllText(SavePath), "treinar salva");
             app.Back();
             yield return null;
             Assert.AreEqual(ScreenId.Semana, app.Current, "treino confirmado: volta sem perguntar");
@@ -433,8 +581,8 @@ namespace Game.PlayMode.Tests
             CollectionAssert.IsEmpty(excecoes);
         }
 
-        // Escalação: o rascunho não toca a sessão até "Confirmar"; confirmar grava no Core e salva.
-        [UnityTest] public IEnumerator Escalacao_Rascunho_Confirmar_Salva()
+        // Escalação: o rascunho não toca a sessão até "Confirmar"; confirmar grava no Core.
+        [UnityTest] public IEnumerator Escalacao_Rascunho_Confirmar()
         {
             yield return AbrirJogo();
             var app = App;
@@ -556,7 +704,7 @@ namespace Game.PlayMode.Tests
             Assert.AreEqual(formacaoAntes, g.UserTeam.FormationId);
             CollectionAssert.AreEqual(idsAntes, g.UserTeam.LineupIds);
 
-            // Automático completa; confirmar grava no Core e salva o arquivo.
+            // Automático completa; confirmar grava no Core.
             Clicar(app.Root.Q<Button>("automatico"));
             yield return null;
             Assert.IsTrue(app.Root.Q<Button>("confirmar").enabledSelf);
@@ -567,7 +715,6 @@ namespace Game.PlayMode.Tests
             Assert.AreEqual(11, g.UserTeam.LineupIds.Count);
             Assert.AreEqual(9, g.UserTeam.BenchIds.Count);
             Assert.AreEqual(formacaoIa, g.UserTeam.FormationId);
-            Assert.AreEqual(g.Save(), File.ReadAllText(SavePath), "confirmar a escalação salva");
             Assert.AreEqual(ScreenId.Escalacao, app.Current);
 
             // Esc/Voltar leva ao hub.

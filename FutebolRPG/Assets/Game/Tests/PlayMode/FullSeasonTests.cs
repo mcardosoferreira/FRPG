@@ -52,7 +52,7 @@ namespace Game.PlayMode.Tests
             if (Directory.Exists(pasta)) Directory.Delete(pasta, true);
         }
 
-        string SavePath => Path.Combine(pasta, SaveStore.FileName);
+        string SavePath => Path.Combine(pasta, SaveStore.FileName(0));
 
         static void Acelerar(GameApp app)
         {
@@ -220,16 +220,21 @@ namespace Game.PlayMode.Tests
             Assert.IsTrue(g.IsSeasonOver);
             Assert.AreEqual(g.State.Teams.Count, app.Root.Q("tabela").childCount, "a tabela final tem todos os times");
             Assert.Greater(ordensDadas, 0, "o teste deu ordens nas pausas");
-            Assert.IsTrue(File.Exists(SavePath));
+            Assert.IsFalse(File.Exists(SavePath), "sem o jogador pedir, nada é gravado");
+            Assert.IsTrue(app.Save());
             var carregado = new SaveStore(pasta).TryLoad(app.Data);
             Assert.IsNull(carregado.Error, "o save do fim da temporada abre");
             Assert.IsTrue(carregado.Session.IsSeasonOver);
             Assert.AreEqual(g.Save(), File.ReadAllText(SavePath));
 
-            // "Nova temporada" (com confirmação) volta à rodada 1.
-            Clicar(app.Root.Q<Button>("nova-temporada"));
+            // "Iniciar novo jogo" (com tudo salvo, sem perguntar) leva à escolha de time e volta à rodada 1.
+            Clicar(app.Root.Q<Button>("novo-jogo"));
             yield return null;
-            Clicar(app.Root.Q<Button>("confirmar"));
+            Assert.AreEqual(ScreenId.EscolhaTime, app.Current);
+            Clicar(app.Root.Q<Button>("time-0"));
+            Clicar(app.Root.Q<Button>("escolher"));
+            yield return null;
+            Clicar(app.Root.Q("slot-2").Q<Button>("usar"));
             yield return null;
             Assert.AreEqual(ScreenId.Semana, app.Current);
             Assert.AreEqual(0, app.Session.State.CurrentRound);
@@ -248,6 +253,7 @@ namespace Game.PlayMode.Tests
             yield return AutomaticoEConfirmar(app, "menu-escalacao", ScreenId.Escalacao);
             int rodada = g.State.CurrentRound;
             string semanaAntes = g.Save();
+            yield return SalvarPelasConfiguracoes(app);
             string arquivoAntes = File.ReadAllText(SavePath);
             Assert.AreEqual(semanaAntes, arquivoAntes, "o save está em dia antes do jogo");
             var escalacao = g.UserTeam.LineupIds.ToList();
@@ -268,7 +274,6 @@ namespace Game.PlayMode.Tests
             var novo = App;
             Assert.AreNotSame(app, novo, "é outro GameApp");
             Assert.AreEqual(ScreenId.Inicio, novo.Current);
-            Assert.IsNull(novo.LoadError);
             Assert.IsTrue(novo.Root.Q<Button>("continuar").enabledSelf);
 
             Clicar(novo.Root.Q<Button>("continuar"));

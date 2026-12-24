@@ -26,8 +26,23 @@ namespace Game.App.Tests
         [Test] public void Inicio_TemBotoesEMensagens()
         {
             var r = Abrir("Inicio");
-            Tem<Button>(r, "nova-temporada", "continuar");
-            Tem<Label>(r, "motivo-continuar", "erro-save");
+            Tem<Button>(r, "continuar", "carregar-jogo", "novo-jogo");
+            Tem<Label>(r, "motivo-continuar", "carreira-time", "carreira-momento", "versao");
+        }
+
+        [Test] public void EscolhaTime_TemListaEBotoes()
+        {
+            var r = Abrir("EscolhaTime");
+            Tem<ScrollView>(r, "times");
+            Tem<Button>(r, "voltar", "escolher");
+        }
+
+        [Test] public void Carreiras_TemSlotsEVoltar()
+        {
+            var r = Abrir("Carreiras");
+            Tem<Label>(r, "titulo", "dica");
+            Tem<VisualElement>(r, "slots");
+            Tem<Button>(r, "voltar");
         }
 
         [Test] public void Semana_TemCampoTarefasECampeonato()
@@ -123,7 +138,7 @@ namespace Game.App.Tests
             var r = Abrir("FimDeTemporada");
             Tem<Label>(r, "campeao", "posicao", "objetivo", "pendentes");
             Tem<VisualElement>(r, "tabela", "historia");
-            Tem<Button>(r, "nova-temporada", "menu", "escolher-traco");
+            Tem<Button>(r, "novo-jogo", "configuracoes", "escolher-traco");
         }
     }
 }

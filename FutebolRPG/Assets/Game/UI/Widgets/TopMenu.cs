@@ -6,7 +6,7 @@ using UnityEngine.UIElements;
 
 namespace Game.UI
 {
-    // O topo das telas da semana: time, próxima partida, "Jogar partida" e um bloco por tela.
+    // O topo das telas da semana: time, Configurações, próxima partida, "Jogar partida" e um bloco por tela.
     // Quem decide quando ele aparece é o GameApp (AppFlow.ShowsMenu); aqui só se desenha e se avisa o clique.
     public class TopMenu : VisualElement
     {
@@ -22,7 +22,7 @@ namespace Game.UI
         readonly Label team, round, blocked;
         readonly Button play;
 
-        public TopMenu(Action<ScreenId> onGo, Action onPlay)
+        public TopMenu(Action<ScreenId> onGo, Action onPlay, Action onSettings)
         {
             name = "topo";
             AddToClassList("topo");
@@ -33,10 +33,10 @@ namespace Game.UI
             linha.Add(new ShieldIcon());
             team = UiKit.Named(UiKit.NewLabel("", "topo__time"), "nome-time");
             linha.Add(team);
-            var inicio = new Button { name = "menu-inicio", text = ScreenTexts.StartMenu };
-            inicio.AddToClassList("topo__inicio");
-            UiKit.OnClick(inicio, () => onGo(ScreenId.Inicio));
-            linha.Add(inicio);
+            var configuracoes = new Button { name = "menu-configuracoes", text = ScreenTexts.Settings };
+            configuracoes.AddToClassList("topo__configuracoes");
+            UiKit.OnClick(configuracoes, onSettings);
+            linha.Add(configuracoes);
 
             var partida = new VisualElement();
             partida.AddToClassList("topo__partida");

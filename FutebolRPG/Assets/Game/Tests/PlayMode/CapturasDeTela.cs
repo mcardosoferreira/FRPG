@@ -109,6 +109,25 @@ namespace Game.PlayMode.Tests
             yield return AbrirNoTamanho(largura, altura);
             var app = App;
             yield return Foto("01-inicio");
+            // Duas carreiras e um arquivo com problema, para a tela inicial e os slots com conteúdo.
+            app.NewGame(app.Data.Names.TeamNames[2], 0);
+            app.Save();
+            app.Show(ScreenId.Inicio);
+            app.NewGame(app.Data.Names.TeamNames[6], 1);
+            for (int i = 0; i < 4; i++) SeasonAutoPilot.PlayWeek(app.Session);
+            app.Save();
+            File.WriteAllText(Path.Combine(pastaSave, Game.Unity.SaveStore.FileName(2)), "ruim");
+            app.Show(ScreenId.Inicio);
+            yield return Foto("01-inicio-continuar");
+            app.Show(ScreenId.Carreiras);
+            yield return Foto("01-carregar");
+            app.Back();
+            app.Show(ScreenId.EscolhaTime);
+            Clicar(app.Root.Q<Button>("time-2"));
+            yield return Foto("01-times");
+            Clicar(app.Root.Q<Button>("escolher"));
+            yield return Foto("01-slot-novo");
+            app.Show(ScreenId.Inicio);
 
             app.NewSeason(20261220);
             yield return null;
@@ -167,6 +186,11 @@ namespace Game.PlayMode.Tests
             app.Act(() => g.ApplyTraining());
             app.Show(ScreenId.Semana);
             yield return Foto("11-semana-pronta");
+            app.OpenSettings();
+            yield return Foto("11-configuracoes");
+            Clicar(app.Root.Q<Button>("voltar-inicio"));
+            yield return Foto("11-sair-sem-salvar");
+            app.Escape();
 
             // Partida: primeira pausa, com uma ordem dada e o relato em dia.
             Clicar(app.Root.Q<Button>("jogar"));
@@ -215,7 +239,7 @@ namespace Game.PlayMode.Tests
             app.Act(() => { });
             app.Continue();
             yield return Foto("18-fim-de-temporada");
-            Clicar(app.Root.Q<Button>("nova-temporada"));
+            Clicar(app.Root.Q<Button>("novo-jogo"));
             yield return Foto("19-confirmacao");
         }
     }

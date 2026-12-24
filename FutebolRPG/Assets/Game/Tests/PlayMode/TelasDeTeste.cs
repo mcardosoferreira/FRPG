@@ -38,6 +38,17 @@ namespace Game.PlayMode.Tests
             Assert.IsTrue(app.Root.Q<Button>("jogar").enabledSelf, "com os eventos resolvidos, a partida libera");
         }
 
+        // Salva pelo caminho do jogador: Configurações, Salvar.
+        public static IEnumerator SalvarPelasConfiguracoes(GameApp app)
+        {
+            Clicar(app.Root.Q<Button>("menu-configuracoes"));
+            yield return null;
+            Clicar(app.Root.Q<Button>("salvar"));
+            yield return null;
+            CollectionAssert.Contains(Avisos(app), ScreenTexts.Saved);
+            Assert.IsFalse(app.HasUnsavedProgress);
+        }
+
         // Clica como o mouse clicaria: o mesmo evento que o botão recebe no jogo.
         public static void Clicar(Button botao)
         {

@@ -15,7 +15,7 @@ using UnityEngine.UIElements;
 
 namespace Game.PlayMode.Tests
 {
-    // GameApp.Act (quando salva, erro vira aviso, tela atualizada) e Show com tela que falha.
+    // GameApp.Act (erro vira aviso, tela atualizada), Save (quando grava) e Show com tela que falha.
     public class GameAppTests
     {
         readonly List<string> excecoes = new List<string>();
@@ -43,7 +43,7 @@ namespace Game.PlayMode.Tests
             if (Directory.Exists(pasta)) Directory.Delete(pasta, true);
         }
 
-        string SavePath => Path.Combine(pasta, SaveStore.FileName);
+        string SavePath => Path.Combine(pasta, SaveStore.FileName(0));
 
         // Abre o jogo e começa uma temporada (já no hub).
         IEnumerator AbrirNoHub()
@@ -61,20 +61,24 @@ namespace Game.PlayMode.Tests
         static List<string> Avisos(GameApp app)
             => app.Root.Query<Label>(className: "aviso").ToList().Select(l => l.text).ToList();
 
-        [UnityTest] public IEnumerator Act_NaSemana_Salva()
+        [UnityTest] public IEnumerator Act_NaoGrava_SoOSalvarGrava()
         {
             yield return AbrirNoHub();
             var app = App;
-            File.Delete(SavePath);
+            Assert.IsTrue(app.HasUnsavedProgress, "a carreira nova ainda não foi salva");
 
             app.Act(() => app.Session.State.Coach.SkillPoints = 7);
+            Assert.IsFalse(File.Exists(SavePath), "nada é gravado sem o jogador pedir");
 
-            Assert.IsTrue(File.Exists(SavePath), "ação na Semana precisa salvar");
+            Assert.IsTrue(app.Save());
             Assert.AreEqual(7, new SaveStore(pasta).TryLoad(app.Data).Session.State.Coach.SkillPoints);
+            Assert.IsFalse(app.HasUnsavedProgress);
+            app.Act(() => app.Session.State.Coach.SkillPoints = 6);
+            Assert.IsTrue(app.HasUnsavedProgress);
             CollectionAssert.IsEmpty(excecoes);
         }
 
-        [UnityTest] public IEnumerator Act_NoFimDaTemporada_Salva()
+        [UnityTest] public IEnumerator Salvar_NoFimDaTemporada()
         {
             yield return AbrirNoHub();
             var app = App;
@@ -85,6 +89,7 @@ namespace Game.PlayMode.Tests
             });
 
             Assert.AreEqual(WeekPhase.FimDeTemporada, app.Session.State.Phase);
+            Assert.IsTrue(app.Save());
             var salvo = new SaveStore(pasta).TryLoad(app.Data);
             Assert.IsNull(salvo.Error);
             Assert.IsTrue(salvo.Session.IsSeasonOver, "o fim da temporada fica salvo");
@@ -92,11 +97,10 @@ namespace Game.PlayMode.Tests
             CollectionAssert.IsEmpty(excecoes);
         }
 
-        [UnityTest] public IEnumerator Act_DuranteAPartida_NaoSalva()
+        [UnityTest] public IEnumerator Salvar_DuranteAPartida_NaoGrava()
         {
             yield return AbrirNoHub();
             var app = App;
-            File.Delete(SavePath);
 
             app.Act(() =>
             {
@@ -105,8 +109,9 @@ namespace Game.PlayMode.Tests
             });
 
             Assert.AreEqual(WeekPhase.Partida, app.Session.State.Phase);
+            Assert.IsFalse(app.Save());
             Assert.IsFalse(File.Exists(SavePath), "na Partida não salva");
-            Assert.IsFalse(Avisos(app).Any(t => t.StartsWith("Não foi possível salvar")), "e não reclama de não salvar");
+            Assert.IsTrue(app.HasUnsavedProgress);
             CollectionAssert.IsEmpty(excecoes);
         }
 
@@ -131,7 +136,6 @@ namespace Game.PlayMode.Tests
         {
             yield return AbrirNoHub();
             var app = App;
-            File.Delete(SavePath);
 
             app.Act(() => throw new InvalidOperationException("Ação de teste recusada."));
             app.Act(() => throw new ArgumentException("Argumento de teste recusado."));
@@ -145,7 +149,6 @@ namespace Game.PlayMode.Tests
         {
             yield return AbrirNoHub();
             var app = App;
-            File.Delete(SavePath);
             LogAssert.Expect(LogType.Exception, new System.Text.RegularExpressions.Regex("segredo interno"));
 
             app.Act(() => throw new NullReferenceException("segredo interno em inglês"));

@@ -23,7 +23,7 @@ namespace Game.App.Tests
             if (Directory.Exists(dir)) Directory.Delete(dir, true);
         }
 
-        string SavePath => Path.Combine(dir, SaveStore.FileName);
+        string SavePath => Path.Combine(dir, SaveStore.FileName(0));
 
         [Test] public void Gravar_E_Carregar_DevolveAMesmaTemporada()
         {
@@ -53,7 +53,7 @@ namespace Game.App.Tests
         {
             var sub = Path.Combine(dir, "nova");
             new SaveStore(sub).Write("{}");
-            Assert.IsTrue(File.Exists(Path.Combine(sub, SaveStore.FileName)));
+            Assert.IsTrue(File.Exists(Path.Combine(sub, SaveStore.FileName(0))));
         }
 
         [Test] public void ArquivoCorrompido_DevolveErroEmPortugues_SemExcecao()

@@ -10,7 +10,7 @@ using UnityEngine.UIElements;
 namespace Game.UI
 {
     // Ponto de entrada do jogo na cena Main. Carrega os dados, guarda a sessão, troca de tela
-    // (com uma pilha para o Esc/Voltar), salva depois de cada mudança e mostra avisos.
+    // (com uma pilha para o Esc/Voltar), salva quando o jogador pede e mostra avisos.
     // Nunca fecha o jogo por causa de um erro: o erro vira um aviso na tela.
     [RequireComponent(typeof(UIDocument))]
     public class GameApp : MonoBehaviour
@@ -34,8 +34,8 @@ namespace Game.UI
         public GameData Data { get; private set; }
         public UiSettings Ui { get; private set; }
 
-        // Mensagem do save que não abriu (null se abriu ou se não há save). A tela inicial mostra.
-        public string LoadError { get; private set; }
+        // Slot da carreira aberta (-1 = nenhuma).
+        public int Slot { get; private set; } = -1;
 
         // Tela que está na frente e o elemento raiz da interface (os testes consultam os dois).
         public ScreenId Current => stack.Count > 0 ? stack[stack.Count - 1].Id : ScreenId.Inicio;
@@ -53,7 +53,13 @@ namespace Game.UI
         readonly Dictionary<ScreenId, (IScreen screen, VisualElement element)> built =
             new Dictionary<ScreenId, (IScreen, VisualElement)>();
 
-        SaveStore store;
+        SaveSlots slots;
+        // A carreira como está no arquivo (null = ainda não foi salva).
+        string savedJson;
+        // O arquivo do slot não abre: ao salvar por cima, ele é guardado à parte.
+        bool slotIsBroken;
+        // O jogador já respondeu que quer fechar o jogo.
+        bool quitAllowed;
         VisualElement screenHost, toastHost, confirmation;
         TopMenu menu;
         // Altura (na escala da interface) abaixo da qual o menu do topo fica mais baixo.
@@ -86,7 +92,7 @@ namespace Game.UI
                 return;
             }
 
-            menu = new TopMenu(id => GoTo(id), PlayMatch);
+            menu = new TopMenu(id => GoTo(id), PlayMatch, OpenSettings);
             UiKit.SetShown(menu, false);
             app.Add(menu);
             app.RegisterCallback<GeometryChangedEvent>(e => app.EnableInClassList("app--baixa", e.newRect.height < LowWindowHeight));
@@ -97,32 +103,23 @@ namespace Game.UI
             toastHost.AddToClassList("avisos");
             app.Add(toastHost);
 
-            // Abrir o save não pode deixar a interface pela metade: qualquer falha aqui
-            // vira a mensagem de erro da tela inicial.
+            slots = new SaveSlots(SaveDirectoryOverride ?? Application.persistentDataPath);
+            // Não conseguir levar o save antigo para o slot 1 não impede de jogar: o arquivo fica onde está.
             try
             {
-                store = new SaveStore(SaveDirectoryOverride ?? Application.persistentDataPath);
-                LoadSave();
+                slots.ImportOldSave();
             }
             catch (Exception e)
             {
-                Debug.LogWarning("Falha ao abrir o save: " + e);
-                Session = null;
-                LoadError = ScreenTexts.SaveOpenFailed(e.Message);
+                Debug.LogWarning("Falha ao levar o save antigo para o slot 1: " + e);
+                Toast(ScreenTexts.SlotsFailed(e.Message), true);
             }
+            quitAllowed = false;
+            Application.wantsToQuit += OnWantsToQuit;
             Show(ScreenId.Inicio);
         }
 
-        // Abre o save, se houver. Save ruim não é erro fatal: vira LoadError para a tela inicial.
-        void LoadSave()
-        {
-            Session = null;
-            LoadError = null;
-            if (!store.HasSave) return;
-            var result = store.TryLoad(Data);
-            Session = result.Session;
-            LoadError = result.Error;
-        }
+        void OnDisable() => Application.wantsToQuit -= OnWantsToQuit;
 
         // Esc volta à tela anterior; com a confirmação aberta, Esc é "Cancelar".
         void Update()
@@ -162,6 +159,7 @@ namespace Game.UI
                 return;
             }
             if (AppFlow.IsRoot(id)) stack.Clear();
+            if (id == ScreenId.Inicio) CloseCareer();
             stack.Add(new Entry { Id = id, Arg = arg });
             RefreshMenu();
         }
@@ -308,24 +306,37 @@ namespace Game.UI
                 case ScreenId.PosJogo: return new PosJogoScreen();
                 case ScreenId.EscolhaTraco: return new EscolhaTracoScreen();
                 case ScreenId.FimDeTemporada: return new FimDeTemporadaScreen();
+                case ScreenId.EscolhaTime: return new EscolhaTimeScreen();
+                case ScreenId.Carreiras: return new CarreirasScreen();
                 default: return null;
             }
         }
 
-        // ---- Temporada ----
+        // ---- Carreira ----
 
-        // Começa uma temporada nova, salva e abre o hub. Um save ruim é guardado à parte antes.
-        // A semente vem do relógio aqui, na camada Unity; o Core só recebe o número.
-        public void NewSeason() => NewSeason((ulong)DateTime.UtcNow.Ticks);
-
-        // Só para testes: a mesma temporada nova, com uma semente fixa (sempre a mesma temporada).
-        internal void NewSeason(ulong seed)
+        // O que há em cada slot agora, lido do disco, e qual foi usado por último (-1 = nenhum).
+        public IReadOnlyList<SlotViewModel> ReadSlots(out int mostRecent)
         {
-            if (LoadError != null) SetAsideBrokenSave();
+            var all = slots.ReadAll(Data);
+            mostRecent = slots.MostRecent(all);
+            return all.Select(s => SlotViewModel.From(s.Slot, s.Session, s.Error)).ToList();
+        }
+
+        // Começa uma carreira com o time escolhido. Nada é gravado até o jogador salvar:
+        // a carreira que estava no slot continua no disco até lá.
+        // A semente vem do relógio aqui, na camada Unity; o Core só recebe o número.
+        public void NewGame(string teamName, int slot) => StartCareer((ulong)DateTime.UtcNow.Ticks, teamName, slot);
+
+        // Só para testes: uma carreira no slot 1, com o time sorteado (e uma semente fixa, se vier).
+        internal void NewSeason() => NewSeason((ulong)DateTime.UtcNow.Ticks);
+        internal void NewSeason(ulong seed) => StartCareer(seed, null, 0);
+
+        void StartCareer(ulong seed, string teamName, int slot)
+        {
+            GameSession created;
             try
             {
-                Session = GameSession.NewSeason(Data, seed);
-                LoadError = null;
+                created = GameSession.NewSeason(Data, seed, teamName);
             }
             catch (Exception e)
             {
@@ -333,73 +344,161 @@ namespace Game.UI
                 Toast(ScreenTexts.NewSeasonFailed(e.Message), true);
                 return;
             }
-            SaveNow();
+            var store = slots[slot];
+            slotIsBroken = store.HasSave && store.TryLoad(Data).Error != null;
+            Session = created;
+            Slot = slot;
+            savedJson = null;
             Show(ScreenId.Semana);
         }
 
-        // Se não der para guardar o save ruim à parte, avisa e segue: a próxima gravação o
-        // transforma em temporada.json.bak (o SaveStore não apaga a versão anterior).
-        void SetAsideBrokenSave()
+        // Abre a carreira de um slot, na tela certa para o momento dela.
+        public void LoadGame(int slot)
+        {
+            var r = slots[slot].TryLoad(Data);
+            if (r.Session == null)
+            {
+                Toast(r.Error, true);
+                RefreshCurrent();
+                return;
+            }
+            slots[slot].MarkUsed();
+            Session = r.Session;
+            Slot = slot;
+            slotIsBroken = false;
+            // Não o texto do arquivo: um save de versão anterior muda ao ser regravado, sem o jogador ter feito nada.
+            savedJson = Session.Save();
+            Continue();
+        }
+
+        public void DeleteSave(int slot)
         {
             try
             {
-                store?.SetAsideBroken();
+                slots[slot].Delete();
             }
             catch (Exception e)
             {
-                Debug.LogWarning("Falha ao guardar o save ruim: " + e);
-                Toast(ScreenTexts.SetAsideFailed(e.Message), true);
+                Debug.LogWarning("Falha ao apagar a carreira: " + e);
+                Toast(ScreenTexts.DeleteFailed(e.Message), true);
+            }
+            RefreshCurrent();
+        }
+
+        void CloseCareer()
+        {
+            Session = null;
+            Slot = -1;
+            savedJson = null;
+            slotIsBroken = false;
+        }
+
+        // Há progresso que se perde ao fechar a carreira? No meio da partida sempre há.
+        public bool HasUnsavedProgress
+            => Session != null && (Session.State.Phase == WeekPhase.Partida || Session.Save() != savedJson);
+
+        // Grava a carreira no slot dela. O jogo só grava aqui, quando o jogador pede.
+        // Na partida o Core recusa salvar. Devolve false se não gravou (a falha já virou aviso).
+        public bool Save()
+        {
+            if (Session == null || Session.State.Phase == WeekPhase.Partida) return false;
+            try
+            {
+                if (slotIsBroken)
+                {
+                    slots[Slot].SetAsideBroken();
+                    slotIsBroken = false;
+                }
+                string json = Session.Save();
+                slots[Slot].Write(json);
+                slots[Slot].MarkUsed();
+                savedJson = json;
+                return true;
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning("Falha ao salvar: " + e);
+                Toast(ScreenTexts.SaveFailed(e.Message), true);
+                return false;
             }
         }
 
+        // A janela "Configurações".
+        public void OpenSettings()
+        {
+            Dialog(ScreenTexts.Settings, null, true,
+                new DialogButton("salvar", ScreenTexts.SaveGame, SaveAndTell, true),
+                new DialogButton("voltar-inicio", ScreenTexts.BackToStart, () => LeaveCareer(() => Show(ScreenId.Inicio))),
+                new DialogButton("fechar", ScreenTexts.Close));
+        }
+
+        void SaveAndTell()
+        {
+            bool draft = CurrentScreen is IHasDraft d && d.HasUnsavedChanges;
+            if (Save()) Toast(draft ? ScreenTexts.SavedWithoutDraft : ScreenTexts.Saved);
+        }
+
+        // Sai da carreira. Pergunta pelo rascunho da tela e depois pelo progresso não salvo.
+        public void LeaveCareer(Action leave)
+        {
+            LeaveScreen(() =>
+            {
+                if (HasUnsavedProgress) AskToSave(leave);
+                else leave();
+            });
+        }
+
+        void AskToSave(Action leave)
+        {
+            Dialog(null, ScreenTexts.UnsavedLeave, false,
+                new DialogButton("salvar-e-sair", ScreenTexts.SaveAndLeave, () => { if (Save()) leave(); }, true),
+                new DialogButton("sair-sem-salvar", ScreenTexts.LeaveWithoutSaving, leave),
+                new DialogButton("cancelar", ScreenTexts.Cancel));
+        }
+
+        // Fechar a janela do jogo com progresso não salvo pergunta antes. Devolver false segura o fechamento.
+        internal bool OnWantsToQuit()
+        {
+            if (quitAllowed || !HasUnsavedProgress) return true;
+            Action quit = () =>
+            {
+                quitAllowed = true;
+                Application.Quit();
+            };
+            if (Session.State.Phase == WeekPhase.Partida)
+                Confirm(ScreenTexts.UnsavedQuitInMatch, quit, ScreenTexts.LeaveWithoutSaving);
+            else AskToSave(quit);
+            return false;
+        }
+
         // Desfaz uma partida que deu erro: a sessão volta a ser a da semana logo antes dela
-        // (weekSnapshot = Session.Save() feito antes de começar), como se o jogo tivesse fechado
-        // no meio da partida. Salva de novo para o arquivo ficar igual. Não troca de tela.
-        // Se nem isso der certo, recarrega o save do disco (que nunca é gravado durante a partida).
+        // (weekSnapshot = Session.Save() feito antes de começar). Não troca de tela nem grava.
+        // Se nem isso der certo, a carreira fecha, e o jogador volta ao último jogo salvo pela tela inicial.
         public void RestoreWeekBeforeMatch(string weekSnapshot)
         {
             try
             {
                 Session = GameSession.Load(Data, weekSnapshot);
-                LoadError = null;
             }
             catch (Exception e)
             {
-                Debug.LogWarning("Falha ao desfazer a partida; recarregando o save: " + e);
-                try { LoadSave(); }
-                catch (Exception e2)
-                {
-                    Debug.LogWarning("Falha ao recarregar o save: " + e2);
-                    Session = null;
-                    LoadError = ScreenTexts.SaveOpenFailed(e2.Message);
-                }
+                Debug.LogWarning("Falha ao desfazer a partida: " + e);
+                CloseCareer();
             }
-            SaveNow();
         }
 
-        // Volta para a temporada salva, na tela certa para o momento dela (sem sessão: a tela inicial).
-        public void Continue()
-        {
-            if (Session == null)
-            {
-                Show(ScreenId.Inicio);
-                return;
-            }
-            Show(AppFlow.OnOpen(Session));
-        }
+        // Mostra a tela certa para o momento da carreira aberta (sem carreira: a tela inicial).
+        public void Continue() => Show(AppFlow.OnOpen(Session));
 
-        // Roda uma mudança na sessão. Se der erro, mostra o aviso e o jogo continua.
-        // Depois salva (fora da partida) e atualiza a tela atual.
+        // Roda uma mudança na sessão. Se der erro, mostra o aviso e o jogo continua. Depois atualiza a tela atual.
         public void Act(Action change)
         {
-            bool deu = true;
             try
             {
                 change();
             }
             catch (Exception e)
             {
-                deu = false;
                 if (e is InvalidOperationException || e is ArgumentException)
                 {
                     // Recusa do Core: a mensagem já é para o jogador.
@@ -412,25 +511,7 @@ namespace Game.UI
                     Toast(ScreenTexts.ActionFailed, true);
                 }
             }
-            if (deu) SaveNow(); // mudança que lançou pode ter ficado pela metade: não grava
             RefreshCurrent();
-        }
-
-        // Regra do save: grava em toda fase menos a Partida. Na Semana, para guardar cada ação;
-        // no FimDeTemporada, para o "Continuar" abrir o fim da temporada. Na Partida o Core
-        // recusa salvar (a partida recomeça do zero se o jogo fechar). Falha ao gravar vira aviso.
-        void SaveNow()
-        {
-            if (Session == null || Session.State.Phase == WeekPhase.Partida) return;
-            try
-            {
-                store.Write(Session.Save());
-            }
-            catch (Exception e)
-            {
-                Debug.LogWarning("Falha ao salvar: " + e);
-                Toast(ScreenTexts.SaveFailed(e.Message), true);
-            }
         }
 
         void RefreshCurrent()
@@ -459,6 +540,26 @@ namespace Game.UI
         // Janela simples com "Confirmar" e "Cancelar" (ou outros textos). Confirmar fecha a janela e roda onConfirm.
         public void Confirm(string message, Action onConfirm,
                             string confirmText = ScreenTexts.Confirm, string cancelText = ScreenTexts.Cancel)
+            => Dialog(null, message, false,
+                new DialogButton("confirmar", confirmText, onConfirm, true),
+                new DialogButton("cancelar", cancelText));
+
+        class DialogButton
+        {
+            public readonly string Name, Text;
+            public readonly Action OnClick; // null: só fecha a janela
+            public readonly bool Primary;
+            public DialogButton(string name, string text, Action onClick = null, bool primary = false)
+            {
+                Name = name;
+                Text = text;
+                OnClick = onClick;
+                Primary = primary;
+            }
+        }
+
+        // Uma janela por vez, por cima de tudo. Qualquer botão fecha a janela antes de agir; o Esc só fecha.
+        void Dialog(string title, string message, bool vertical, params DialogButton[] buttons)
         {
             CloseConfirmation();
             confirmation = new VisualElement();
@@ -467,24 +568,24 @@ namespace Game.UI
             var box = new VisualElement();
             box.AddToClassList("painel");
             box.AddToClassList("modal");
-            box.Add(Game.UI.UiKit.NewLabel(message, "texto"));
+            if (title != null) box.Add(UiKit.NewLabel(title, "titulo-painel"));
+            if (message != null) box.Add(UiKit.NewLabel(message, "texto"));
 
-            var buttons = new VisualElement();
-            buttons.AddToClassList("linha-botoes");
-            var confirm = new Button { name = "confirmar", text = confirmText };
-            confirm.AddToClassList("botao");
-            confirm.AddToClassList("botao--primario");
-            var cancel = new Button { name = "cancelar", text = cancelText };
-            cancel.AddToClassList("botao");
-            Game.UI.UiKit.OnClick(confirm, () =>
+            var row = new VisualElement();
+            row.AddToClassList(vertical ? "coluna-botoes" : "linha-botoes");
+            foreach (var b in buttons)
             {
-                CloseConfirmation();
-                onConfirm();
-            });
-            Game.UI.UiKit.OnClick(cancel, CloseConfirmation);
-            buttons.Add(confirm);
-            buttons.Add(cancel);
-            box.Add(buttons);
+                var button = new Button { name = b.Name, text = b.Text };
+                button.AddToClassList("botao");
+                if (b.Primary) button.AddToClassList("botao--primario");
+                UiKit.OnClick(button, () =>
+                {
+                    CloseConfirmation();
+                    b.OnClick?.Invoke();
+                });
+                row.Add(button);
+            }
+            box.Add(row);
 
             confirmation.Add(box);
             Root.Q(className: "app").Add(confirmation);

@@ -111,6 +111,8 @@ namespace Game.Core
                 throw new GameDataException("FirstNames/LastNames ausentes em names.json");
             if (n.TeamNames == null || n.TeamNames.Length != 8)
                 throw new GameDataException("names.json precisa de exatamente 8 TeamNames");
+            if (n.TeamTiers == null || n.TeamTiers.Length != n.TeamNames.Length || n.TeamTiers.Any(x => x < 1 || x > 4))
+                throw new GameDataException("names.json precisa de TeamTiers com um valor de 1 a 4 para cada time");
         }
 
         static void ValidateSkills(GameData d)

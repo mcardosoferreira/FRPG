@@ -1,5 +1,6 @@
 {
   "FirstNames": ["Arlindo","Baltazar","Caetano","Dionísio","Edmilson","Fabrício","Genivaldo","Heraldo","Itamar","Josias","Kleber","Lourival","Maurício","Nivaldo","Orestes","Pascoal","Querino","Rodrigo","Salomão","Tarcísio","Ulisses","Valdemar","Wilson","Xavier","Zacarias","Abelardo","Benedito","Cláudio","Domingos","Eustáquio","Florêncio","Gumercindo","Hilário","Ildefonso","Januário","Lindolfo","Milton","Napoleão","Olavo","Perseu","Quintino","Raimundo","Sebastião","Teodoro"],
   "LastNames": ["Albuquerque","Bandeira","Cavalcanti","Dornelas","Esteves","Falcão","Guimarães","Holanda","Iglesias","Junqueira","Lacerda","Mourão","Nogueira","Ornelas","Paranhos","Quadros","Rangel","Sampaio","Tavares","Uchôa","Vasconcelos","Werneck","Ximenes","Yamamoto","Zanetti","Arantes","Bezerra","Castelo","Dutra","Escobar","Fontoura","Gusmão","Honorato","Itapema","Jaguaribe","Karam","Lemos","Marinho","Novaes","Orfeu","Pontes","Queiroz","Ribeiro","Siqueira"],
-  "TeamNames": ["Atlético Vale Verde","Esporte Clube Pedra Azul","Real Serra Alta","Sport Clube Rio Manso","União Campo Belo","Associação Mar Doce","Grêmio Ponte Nova","Independente Costa Sol"]
+  "TeamNames": ["Atlético Vale Verde","Esporte Clube Pedra Azul","Real Serra Alta","Sport Clube Rio Manso","União Campo Belo","Associação Mar Doce","Grêmio Ponte Nova","Independente Costa Sol"],
+  "TeamTiers": [3, 4, 3, 1, 2, 1, 4, 2]
 }

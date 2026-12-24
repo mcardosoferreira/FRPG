@@ -7,7 +7,8 @@ namespace Game.Presentation
     // As telas do jogo (seção 8 do spec).
     public enum ScreenId { Inicio, Semana, Elenco, Jogador, Treino, Evento, Escalacao, Partida, PosJogo, Tabela, Tecnico, FimDeTemporada,
                           // No fim para não mudar o número das telas que já estão ligadas na cena.
-                          EscolhaTraco }
+                          EscolhaTraco,
+                          EscolhaTime, Carreiras }
 
     // Pedido de partida nova: o hub manda um objeto novo a cada clique em "Jogar partida".
     // A tela da partida só começa uma partida quando recebe um pedido que ainda não atendeu.
