@@ -78,7 +78,7 @@ namespace Game.Core.Tests
             var (sim, data) = TestFactory.Match(seed: 4, tuningOverride: t => t.BaseActionPoints = 20);
             var team = sim.TeamOf(Side.Home);
             sim.Advance(); // Inicio
-            var bench = team.Squad.Select(p => p.Id).Where(id => !sim.OnField(Side.Home).Contains(id)).ToList();
+            var bench = team.BenchIds;
             var field = sim.OnField(Side.Home).ToList();
 
             // Sem argumentos, reserva inexistente, jogador fora de campo como PlayerOut.
@@ -116,7 +116,7 @@ namespace Game.Core.Tests
                     if (sentOff == null) continue;
                     var team = sim.TeamOf(side);
                     var result = sim.ToResult();
-                    var benchId = team.Squad.Select(p => p.Id).First(id => !result.Stats.ContainsKey(id));
+                    var benchId = team.BenchIds.First(id => !result.Stats.ContainsKey(id));
                     var before = sim.OnField(side).ToList();
                     int pa = sim.ActionPoints(side);
                     Assert.AreEqual(OrderResult.InvalidArgs, sim.ApplyOrder(side, "substituicao",
@@ -136,7 +136,7 @@ namespace Game.Core.Tests
             var team = sim.TeamOf(Side.Home);
             sim.Advance();
             var outId = sim.OnField(Side.Home)[5];
-            var inId = team.Squad.Select(p => p.Id).First(id => !sim.OnField(Side.Home).Contains(id));
+            var inId = team.BenchIds[0];
             int pa = sim.ActionPoints(Side.Home);
             Assert.AreEqual(OrderResult.Ok, sim.ApplyOrder(Side.Home, "substituicao", new OrderArgs { PlayerOutId = outId, PlayerInId = inId }));
             Assert.Contains(inId, sim.OnField(Side.Home).ToList());
@@ -160,7 +160,7 @@ namespace Game.Core.Tests
             Assert.IsNull(sim.ActiveTactic(Side.Away));
 
             var outId = sim.OnField(Side.Home)[5];
-            var inId = team.Squad.Select(p => p.Id).First(id => !sim.OnField(Side.Home).Contains(id));
+            var inId = team.BenchIds[0];
             Assert.AreEqual(OrderResult.Ok, sim.ApplyOrder(Side.Home, "substituicao", new OrderArgs { PlayerOutId = outId, PlayerInId = inId }));
             Assert.AreEqual(1, sim.SubstitutionsUsed(Side.Home));
             Assert.AreEqual(0, sim.SubstitutionsUsed(Side.Away));

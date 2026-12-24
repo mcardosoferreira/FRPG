@@ -67,6 +67,8 @@ namespace Game.Core
         public int Saves;
         public bool SentOff;
         public float Rating;
+        // Fadiga com que entrou em campo (o descanso de quem veio do banco conta sobre ela).
+        public int FatigueAtEntry;
     }
 
     public class MatchResult
@@ -116,6 +118,8 @@ namespace Game.Core
         public Team Team;
         public Coach Coach;
         public List<string> OnField = new List<string>();
+        // Em que posição cada um joga nesta partida: a da vaga na formação, não a de origem.
+        public Dictionary<string, Position> Roles = new Dictionary<string, Position>();
         // Todos que já entraram em campo (titulares e reservas que entraram).
         public HashSet<string> Played = new HashSet<string>();
         public Dictionary<string, int> EnteredAt = new Dictionary<string, int>();

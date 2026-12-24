@@ -34,8 +34,8 @@ namespace FutebolRPG.EditorTools
             var teams = LeagueGenerator.Generate(data, new XorShiftRandom((ulong)seed));
             var formation = data.Formations["4-4-2"];
             var setup = new MatchSetup { Home = teams[0], Away = teams[1], HomeCoach = new Coach(), AwayCoach = new Coach() };
-            AutoLineup.Apply(setup.Home, formation);
-            AutoLineup.Apply(setup.Away, formation);
+            AutoLineup.Apply(setup.Home, formation, data.Tuning);
+            AutoLineup.Apply(setup.Away, formation, data.Tuning);
             if (withTraits) GiveDemoTraits(data, setup.Home, setup.Away);
 
             var sim = new MatchSimulation(setup, data, new XorShiftRandom((ulong)seed));

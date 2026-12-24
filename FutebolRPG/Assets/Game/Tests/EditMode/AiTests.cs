@@ -68,9 +68,10 @@ namespace Game.Core.Tests
             var pool = filler.Position == slot ? samePos : others;
             Assert.IsTrue(pool.All(p => p.Fatigue >= filler.Fatigue), "completou com alguém mais cansado que outra opção");
 
-            // Os dois goleiros cansados (o resto descansado): entra o goleiro menos cansado.
+            // Todos os goleiros cansados (o resto descansado): entra o goleiro menos cansado.
             foreach (var p in team.Squad) p.Fatigue = 0;
             var keepers = team.Squad.Where(p => p.Position == Position.GOL).ToList();
+            foreach (var p in keepers) p.Fatigue = max + 9;
             keepers[0].Fatigue = max + 5;
             keepers[1].Fatigue = max + 2;
             (formationId, ids) = AiManager.ChooseLineup(team, data);

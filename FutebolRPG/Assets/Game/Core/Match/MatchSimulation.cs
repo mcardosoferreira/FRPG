@@ -48,7 +48,14 @@ namespace Game.Core
             if (team.LineupIds == null || team.LineupIds.Count == 0 || team.LineupIds.Any(id => team.Find(id) == null))
                 throw new ArgumentException($"Escalação inválida para o time {team.Name}.");
             var s = new SideState { Side = side, Team = team, Coach = coach, ActionPoints = CoachService.ActionPointsFor(coach, _data) };
-            foreach (var id in team.LineupIds) EnterField(s, id, 0);
+            // O id de índice i joga na vaga i da formação. Sem formação que combine, cada um na sua posição.
+            _data.Formations.TryGetValue(team.FormationId ?? "", out var formation);
+            bool fits = formation != null && formation.Slots.Length == team.LineupIds.Count;
+            for (int i = 0; i < team.LineupIds.Count; i++)
+            {
+                string id = team.LineupIds[i];
+                EnterField(s, id, 0, fits ? formation.Slots[i] : team.Find(id).Position);
+            }
             s.StartingCount = s.OnField.Count;
             return s;
         }
@@ -58,8 +65,13 @@ namespace Game.Core
         public Team TeamOf(Side s) => State(s).Team;
         public int Minute => _minute;
         public int Goals(Side s) => State(s).Goals;
-        // Reserva do elenco que ainda não entrou em campo nesta partida.
-        public bool CanEnter(Side s, string playerId) => State(s).Team.Find(playerId) != null && !State(s).Played.Contains(playerId);
+        // Quem está no banco de reservas e ainda não entrou em campo nesta partida.
+        public bool CanEnter(Side s, string playerId)
+            => playerId != null && State(s).Team.BenchIds.Contains(playerId)
+               && State(s).Team.Find(playerId) != null && !State(s).Played.Contains(playerId);
+        // Em que posição o jogador atua nesta partida (quem entra herda a vaga de quem saiu).
+        public Position RoleOf(Side s, string playerId)
+            => State(s).Roles.TryGetValue(playerId, out var role) ? role : State(s).Team.Find(playerId).Position;
         // Só leitura, para a tela: a ordem tática ativa (null = nenhuma) e quantas trocas o lado já fez.
         public OrderType? ActiveTactic(Side s) => State(s).TacticType;
         public int SubstitutionsUsed(Side s) => State(s).SubsUsed;
@@ -182,9 +194,7 @@ namespace Game.Core
             if (args == null || args.PlayerOutId == null || args.PlayerInId == null) return false;
             if (side.SubsUsed >= _t.MaxSubstitutions) return false;
             if (!side.OnField.Contains(args.PlayerOutId)) return false;
-            if (side.Team.Find(args.PlayerInId) == null) return false;
-            if (side.Played.Contains(args.PlayerInId)) return false;
-            return true;
+            return CanEnter(side.Side, args.PlayerInId);
         }
 
         void Substitute(SideState side, string outId, string inId)
@@ -192,18 +202,19 @@ namespace Game.Core
             int slot = side.OnField.IndexOf(outId);
             side.OnField.RemoveAt(slot);
             side.LeftAt[outId] = _minute;
-            EnterField(side, inId, _minute, slot); // o reserva ocupa o lugar de quem saiu na lista
+            EnterField(side, inId, _minute, RoleOf(side.Side, outId), slot); // o reserva ocupa a vaga de quem saiu
             side.SubsUsed++;
             AddLog(_minute, LogKind.Substituicao, side.Side, inId,
                 $"{_minute}' 🔄 {side.Team.Name}: sai {side.Team.Find(outId).Name}, entra {side.Team.Find(inId).Name}.");
         }
 
-        void EnterField(SideState s, string id, int minute, int slot = -1)
+        void EnterField(SideState s, string id, int minute, Position role, int slot = -1)
         {
+            s.Roles[id] = role;
             if (slot < 0) s.OnField.Add(id); else s.OnField.Insert(slot, id);
             s.Played.Add(id);
             s.EnteredAt[id] = minute;
-            Stats(id);
+            Stats(id).FatigueAtEntry = s.Team.Find(id).Fatigue;
         }
 
         // ---------- Usados pelo LanceResolver ----------
@@ -288,7 +299,7 @@ namespace Game.Core
                 {
                     var src = Stats(id);
                     int left = side.LeftAt.TryGetValue(id, out var l) ? l : _minute;
-                    var st = new PlayerMatchStats { Minutes = left - side.EnteredAt[id], Goals = src.Goals, Tackles = src.Tackles,
+                    var st = new PlayerMatchStats { Minutes = left - side.EnteredAt[id], FatigueAtEntry = src.FatigueAtEntry, Goals = src.Goals, Tackles = src.Tackles,
                                                     Saves = src.Saves, SentOff = src.SentOff };
                     st.Rating = Rating(st);
                     r.Stats[id] = st;

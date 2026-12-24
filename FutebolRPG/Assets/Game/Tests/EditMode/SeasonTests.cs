@@ -61,12 +61,6 @@ namespace Game.Core.Tests
 
             // 10 ids
             Assert.Throws<ArgumentException>(() => g.SetLineup(formationId, valid.Take(10).ToList()));
-            // 2 goleiros: troca um jogador de linha pelo goleiro reserva
-            var reserveKeeper = user.Squad.First(p => p.Position == Position.GOL && !valid.Contains(p.Id));
-            var twoKeepers = valid.Where(id => user.Find(id).Position != Position.GOL).Skip(1)
-                .Concat(valid.Where(id => user.Find(id).Position == Position.GOL)).Concat(new[] { reserveKeeper.Id }).ToList();
-            Assert.AreEqual(11, twoKeepers.Count);
-            Assert.Throws<ArgumentException>(() => g.SetLineup(formationId, twoKeepers));
             // id repetido
             var repeated = valid.Take(10).Concat(new[] { valid[1] }).ToList();
             Assert.Throws<ArgumentException>(() => g.SetLineup(formationId, repeated));
@@ -77,9 +71,29 @@ namespace Game.Core.Tests
             // formação inexistente
             Assert.Throws<ArgumentException>(() => g.SetLineup("formacao-que-nao-existe", valid));
 
+            // banco: gente demais, repetido, titular ou de outro time
+            var rest = user.Squad.Select(p => p.Id).Where(id => !valid.Contains(id)).ToList();
+            var benchBefore = new List<string>(user.BenchIds);
+            Assert.Throws<ArgumentException>(() => g.SetLineup(formationId, valid, rest.Take(data.Tuning.BenchSize + 1).ToList()));
+            Assert.Throws<ArgumentException>(() => g.SetLineup(formationId, valid, new List<string> { rest[0], rest[0] }));
+            Assert.Throws<ArgumentException>(() => g.SetLineup(formationId, valid, new List<string> { valid[3] }));
+            Assert.Throws<ArgumentException>(() => g.SetLineup(formationId, valid, new List<string> { other.Squad[0].Id }));
+
             CollectionAssert.AreEqual(before, user.LineupIds, "escalação recusada não muda nada");
+            CollectionAssert.AreEqual(benchBefore, user.BenchIds, "nem o banco");
             g.SetLineup(formationId, valid);
             CollectionAssert.AreEqual(valid, user.LineupIds);
+            Assert.AreEqual(data.Tuning.BenchSize, user.BenchIds.Count, "sem banco informado, o jogo monta um");
+            g.SetLineup(formationId, valid, new List<string> { rest[2] });
+            CollectionAssert.AreEqual(new[] { rest[2] }, user.BenchIds, "banco com vagas livres é permitido");
+        }
+
+        [Test] public void Escalacao_QualquerUmPodeIrParaOGol()
+        {
+            var g = GameSession.NewSeason(TestData.Load(), 5);
+            var ids = new List<string>(g.UserTeam.LineupIds);
+            (ids[0], ids[10]) = (ids[10], ids[0]); // o goleiro vai para a linha e o atacante para o gol
+            Assert.DoesNotThrow(() => g.SetLineup(g.UserTeam.FormationId, ids));
         }
 
         [Test] public void FinishRound_ExigePartidaTerminada()
@@ -92,6 +106,39 @@ namespace Game.Core.Tests
             Assert.Throws<InvalidOperationException>(() => g.FinishRound(sim));
             Assert.AreEqual(0, g.State.CurrentRound);
             Assert.IsTrue(g.State.Table.Standings().All(r => r.Played == 0));
+        }
+
+        [Test] public void DescansoDaRodada_ForaTudo_Banco70_QuemEntrouSomaOTempoJogado()
+        {
+            var g = GameSession.NewSeason(TestData.Load(), 4);
+            while (g.State.PendingEvents.Count > 0) g.ResolveEvent(0, 0);
+            var team = g.UserTeam;
+            var sim = g.StartUserMatch();
+            var side = sim.TeamOf(Side.Home) == team ? Side.Home : Side.Away;
+            var fora = team.Squad.First(p => !team.LineupIds.Contains(p.Id) && !team.BenchIds.Contains(p.Id));
+            Player entra = team.Find(team.BenchIds[1]), fica = team.Find(team.BenchIds[2]);
+            var titular = team.Find(team.LineupIds[1]);
+            foreach (var p in new[] { fora, entra, fica }) p.Fatigue = 50;
+
+            sim.Advance();
+            while (sim.PendingDecision == null || sim.Minute == 0 || !sim.PendingDecision.Sides.Contains(side))
+            {
+                if (sim.PendingDecision != null) sim.ContinueAfterDecision();
+                sim.Advance();
+            }
+            Assert.AreEqual(OrderResult.Ok, sim.ApplyOrder(side, "substituicao",
+                new OrderArgs { PlayerOutId = team.LineupIds[5], PlayerInId = entra.Id }));
+            sim.ContinueAfterDecision();
+            MatchRunner.RunToEnd(sim, new PassiveController(), new PassiveController());
+            int ganhouEmCampo = entra.Fatigue - 50, doTitular = titular.Fatigue;
+            Assert.Greater(ganhouEmCampo, 0);
+            Assert.Less(ganhouEmCampo, doTitular, "jogou menos tempo, cansou menos");
+
+            g.FinishRound(sim);
+            Assert.AreEqual(0, fora.Fatigue, "fora da partida descansa tudo");
+            Assert.AreEqual(15, fica.Fatigue, "o banco descansa 70%");
+            Assert.AreEqual(15 + ganhouEmCampo, entra.Fatigue, "descansa 70% e soma o que cansou em campo");
+            Assert.AreEqual(doTitular, titular.Fatigue, "titular não descansa na rodada");
         }
 
         [Test] public void Treino_RecuperaFadigaUmaVezSoPorSemana_SemMexerNaMoral()

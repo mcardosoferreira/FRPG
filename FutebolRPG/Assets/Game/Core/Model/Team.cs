@@ -11,7 +11,10 @@ namespace Game.Core
         public int StrengthTier;
         public List<Player> Squad = new List<Player>();
         public string FormationId;
+        // Titulares: o id de índice i joga na vaga i da formação.
         public List<string> LineupIds = new List<string>();
+        // Banco de reservas: só estes podem entrar durante a partida (até Tuning.BenchSize).
+        public List<string> BenchIds = new List<string>();
         public bool IsUserControlled;
         // Jogos em que dois jogadores atuaram juntos. Chave: ver PartnershipKey.
         public Dictionary<string, int> PartnershipGames = new Dictionary<string, int>();

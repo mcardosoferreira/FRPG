@@ -8,8 +8,8 @@ namespace Game.UI
 {
     // O campo visto de cima. Desenha as linhas (contorno, meio-campo, círculo central e as duas
     // grandes áreas), a bola (na partida) e põe um botão por slot (na escalação).
-    // As áreas ficam nas pontas do lado mais comprido do elemento:
-    // - campo em pé (escalação): gol adversário no topo, o nosso no fundo;
+    // As áreas ficam nas duas pontas do campo:
+    // - campo em pé (escalação, Upright): gol adversário no topo, o nosso no fundo;
     // - campo deitado (partida): gol do mandante à esquerda, o do visitante à direita.
     public class PitchElement : VisualElement
     {
@@ -28,6 +28,9 @@ namespace Game.UI
         readonly List<Button> slotButtons = new List<Button>();
         // Posição da bola de 0 a 1 (ao longo, de lado a lado); null = sem bola (escalação).
         (float along, float across)? ball;
+
+        // Campo em pé: áreas em cima e embaixo, seja qual for a proporção do elemento.
+        public bool Upright { get; set; }
 
         // Avisa qual slot (índice na lista dada ao SetSlots) foi clicado.
         public event Action<int> SlotClicked;
@@ -84,7 +87,7 @@ namespace Game.UI
             float shortSide = Mathf.Min(area.width, area.height);
             float m = Margin * shortSide;
             var field = new Rect(area.xMin + m, area.yMin + m, area.width - 2 * m, area.height - 2 * m);
-            bool lying = area.width > area.height;
+            bool lying = !Upright;
 
             // Converte (ao longo, de lado a lado), de 0 a 1, para um ponto na tela.
             // Deitado: ao longo = x da esquerda para a direita. Em pé: ao longo = y de baixo para cima.

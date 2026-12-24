@@ -12,6 +12,8 @@ namespace Game.Core
         public string Name;
         public int Age;
         public Position Position;
+        // Qual imagem (cabeça) é a do jogador, de 1 a FaceAssigner.FaceCount. 0 = ainda sem imagem (save antigo).
+        public int FaceId;
         public Dictionary<Attr, int> Attributes = new Dictionary<Attr, int>();
         public int Level = 1;
         public int Xp;

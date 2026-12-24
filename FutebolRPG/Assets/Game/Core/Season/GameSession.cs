@@ -60,6 +60,7 @@ namespace Game.Core
         {
             var rng = new XorShiftRandom(seed);
             var teams = LeagueGenerator.Generate(data, rng);
+            FaceAssigner.FillMissing(teams, seed);
             var user = teams.Single(t => t.IsUserControlled);
             var ids = teams.Select(t => t.Id).ToList();
             var state = new SeasonState
@@ -84,6 +85,7 @@ namespace Game.Core
             var (formationId, lineup) = AiManager.ChooseLineup(user, data);
             user.FormationId = formationId;
             user.LineupIds = lineup;
+            user.BenchIds = AiManager.ChooseBench(user, lineup, data.Tuning);
             state.PendingEvents = EventDeck.Draw(state, data, rng);
             return g;
         }
@@ -101,10 +103,13 @@ namespace Game.Core
         public static GameSession Load(GameData data, string json)
         {
             var state = SeasonSerializer.FromJson(json);
+            if (state.SaveVersion >= 1 && state.SaveVersion < SeasonState.OldestSaveVersion)
+                throw new InvalidOperationException("Esta carreira é de uma versão antiga do jogo e não abre mais. Comece uma nova temporada.");
             if (state.SaveVersion < 1 || state.SaveVersion > SeasonState.CurrentSaveVersion)
                 throw new InvalidOperationException($"Save de versão desconhecida ({state.SaveVersion}): " +
-                                                    $"este jogo lê saves da versão 1 até a {SeasonState.CurrentSaveVersion}.");
+                                                    $"este jogo lê saves da versão {SeasonState.OldestSaveVersion} até a {SeasonState.CurrentSaveVersion}.");
             ValidateLoaded(state);
+            FaceAssigner.FillMissing(state.Teams, state.Seed); // save anterior às imagens
             var rng = new XorShiftRandom(state.Seed);
             rng.SetState(state.Rng);
             return new GameSession(data, state, rng);
@@ -121,6 +126,7 @@ namespace Game.Core
             Require(s.Rng != null && (s.Rng.S0 != 0 || s.Rng.S1 != 0), "estado do gerador aleatório ausente");
             Require(s.Teams != null && s.Teams.All(t => t != null), "lista de times ausente");
             Require(s.UserTeam != null, "time do usuário não encontrado");
+            Require(s.Teams.All(t => t.LineupIds != null && t.BenchIds != null), "escalação ausente");
             Require(s.Schedule != null && s.Schedule.All(r => r != null), "calendário ausente");
             Require(s.Table != null && s.Table.Rows != null, "tabela ausente");
             Require(s.Coach != null, "técnico ausente");
@@ -164,25 +170,42 @@ namespace Game.Core
             State.PendingTraining = new TrainingPlan { Assignments = new Dictionary<string, Attr>(assignments) };
         }
 
-        public void SetLineup(string formationId, List<string> playerIds)
+        // benchIds: o banco de reservas (pode ter vagas livres). null = o jogo monta o banco sozinho.
+        public void SetLineup(string formationId, List<string> playerIds, List<string> benchIds = null)
         {
             RequirePhase(WeekPhase.Semana);
             if (formationId == null || !_data.Formations.ContainsKey(formationId))
                 throw new ArgumentException("Formação inexistente: " + formationId);
-            string error = LineupError(UserTeam, playerIds);
+            string error = LineupError(UserTeam, playerIds)
+                           ?? (benchIds == null ? null : BenchError(UserTeam, playerIds, benchIds, _data.Tuning.BenchSize));
             if (error != null) throw new ArgumentException(error);
             UserTeam.FormationId = formationId;
             UserTeam.LineupIds = new List<string>(playerIds);
+            UserTeam.BenchIds = benchIds != null ? new List<string>(benchIds)
+                                                 : AiManager.ChooseBench(UserTeam, playerIds, _data.Tuning);
         }
 
-        // Escalação válida = 11 ids distintos do elenco, com exatamente 1 goleiro. null = válida.
+        // Banco válido = até size ids distintos do elenco, nenhum deles titular. null = válido.
+        public static string BenchError(Team team, IList<string> lineup, IList<string> bench, int size)
+        {
+            if (bench.Count > size) return $"O banco tem só {size} vagas.";
+            if (bench.Distinct().Count() != bench.Count) return "Jogador repetido no banco.";
+            foreach (var id in bench)
+            {
+                if (team.Find(id) == null) return "Jogador fora do elenco: " + id;
+                if (lineup.Contains(id)) return "Titular também no banco: " + team.Find(id).Name;
+            }
+            return null;
+        }
+
+        // Escalação válida = 11 ids distintos do elenco. Qualquer um pode jogar em qualquer vaga, até no gol:
+        // fora de posição ele rende menos (PositionRules). null = válida.
         public static string LineupError(Team team, IList<string> ids)
         {
             if (ids == null || ids.Count != 11) return "A escalação precisa de 11 jogadores.";
             if (ids.Distinct().Count() != ids.Count) return "Jogador repetido na escalação.";
             foreach (var id in ids)
                 if (team.Find(id) == null) return "Jogador fora do elenco: " + id;
-            if (ids.Count(id => team.Find(id).Position == Position.GOL) != 1) return "A escalação precisa de exatamente 1 goleiro.";
             return null;
         }
 
@@ -352,6 +375,7 @@ namespace Game.Core
                     // Não entrou em campo: sente o resultado e mais a falta de minutos.
                     p.AddMorale(resultMorale + t.MoraleNoMinutes);
                 }
+                RestAfterMatch(team, p, st);
             }
             foreach (var (a, b) in r.PartnershipsPlayed)
             {
@@ -360,6 +384,18 @@ namespace Game.Core
                 team.PartnershipGames[key] = (team.PartnershipGames.TryGetValue(key, out var n) ? n : 0) + 1;
             }
             return ups;
+        }
+
+        // Descanso de quem não começou jogando: fora da lista perde toda a fadiga; no banco, só uma parte.
+        // O reserva que entrou tem o mesmo descanso do banco sobre a fadiga que trazia, e fica com a que
+        // ganhou em campo (ela sobe a cada lance, então já é proporcional ao tempo jogado).
+        void RestAfterMatch(Team team, Player p, PlayerMatchStats stats)
+        {
+            if (team.LineupIds.Contains(p.Id)) return;
+            bool bench = team.BenchIds.Contains(p.Id);
+            int before = stats?.FatigueAtEntry ?? p.Fatigue;
+            float share = bench ? _data.Tuning.MatchRestBench : _data.Tuning.MatchRestOut;
+            p.AddFatigue(-(int)Math.Round(before * share));
         }
 
         void UpdateUserStreaks(MatchResult r)

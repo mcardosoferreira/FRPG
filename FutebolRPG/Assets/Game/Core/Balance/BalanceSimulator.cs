@@ -72,6 +72,7 @@ namespace Game.Core
                 var (formationId, lineup) = AiManager.ChooseLineup(baseTeam, _data);
                 baseTeam.FormationId = formationId;
                 baseTeam.LineupIds = lineup;
+                baseTeam.BenchIds = AiManager.ChooseBench(baseTeam, lineup, _data.Tuning);
                 for (int i = 0; i < t.PaMatchesPerSeason; i++)
                 {
                     int r = MirrorMatch.Play(MirrorMatch.Copy(baseTeam, "A"), MirrorMatch.Copy(baseTeam, "B"), aHome: i % 2 == 0,

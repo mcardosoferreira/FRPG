@@ -206,8 +206,9 @@ namespace Game.App.Tests
             }
             CollectionAssert.AreEqual(mp.Sim.OnField(mp.UserSide), mp.SubstitutionOutCandidates());
             var team = mp.Sim.TeamOf(mp.UserSide);
-            CollectionAssert.AreEqual(team.Squad.Where(p => !team.LineupIds.Contains(p.Id)).Select(p => p.Id),
-                                      mp.SubstitutionInCandidates());
+            // Só o banco pode entrar; quem ficou fora da lista, não.
+            Assert.AreEqual(g.Data.Tuning.BenchSize, team.BenchIds.Count);
+            CollectionAssert.AreEquivalent(team.BenchIds, mp.SubstitutionInCandidates());
         }
 
         [Test] public void Ordem_SemPA_DesligadaComMotivo_E_NaoGasta()

@@ -20,6 +20,7 @@ namespace Game.Core
             var (formationId, lineup) = AiManager.ChooseLineup(baseTeam, data);
             baseTeam.FormationId = formationId;
             baseTeam.LineupIds = lineup;
+            baseTeam.BenchIds = AiManager.ChooseBench(baseTeam, lineup, data.Tuning);
 
             var seeds = new ulong[matchesPerTrait];
             for (int i = 0; i < seeds.Length; i++) seeds[i] = (ulong)rng.Next(1, int.MaxValue);

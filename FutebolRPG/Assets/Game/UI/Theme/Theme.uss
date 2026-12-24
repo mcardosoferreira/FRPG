@@ -451,15 +451,50 @@
 
 /* ---------- Escalação (Task 6) ---------- */
 
-/* O campo: o PitchElement desenha as linhas; os botões dos slots ficam por cima. */
-.campo-host {
-    width: 640px;
+.cabecalho--escalacao {
+    margin-bottom: 0;
+}
+
+.linha-escalacao-topo {
+    margin-top: 8px;
+}
+
+.linha-formacoes {
+    flex-direction: row;
+    margin-right: auto;
+}
+
+/* Deixa a lista rolar dentro da tela em vez de empurrar o que vem abaixo. */
+.linha-paineis--escalacao {
+    flex-shrink: 1;
+    flex-basis: 0;
+    min-height: 0;
+}
+
+/* Tática: o campo (o PitchElement desenha as linhas) e o banco logo abaixo. */
+.coluna-tatica {
+    width: 780px;
+    min-width: 730px;
+    /* Em janela estreita a tática encolhe antes da lista. */
+    flex-shrink: 100;
     margin-right: 24px;
 }
 
 .campo {
     width: 640px;
     height: 760px;
+}
+
+/* Em janela baixa o campo encolhe até os cartões se encostarem; depois disso, o banco rola. */
+.campo-host--escalacao {
+    height: 500px;
+    min-height: 484px;
+    flex-shrink: 100;
+}
+
+.campo--escalacao {
+    width: 100%;
+    height: 100%;
 }
 
 .slot-campo {
@@ -470,18 +505,19 @@
     border-width: 2px;
     border-color: var(--cal);
     border-radius: 6px;
-    padding: 4px 8px;
+    padding: 0;
     margin: 0;
-    width: 112px;
+    width: 180px;
+    height: 96px;
     -unity-text-align: middle-center;
-    white-space: normal;
+    white-space: nowrap;
 }
 
 .slot-campo:hover {
     background-color: var(--cal);
 }
 
-/* Slot que está sendo escolhido: ordem do técnico, então estratégia. */
+/* Jogador escolhido para mover: ordem do técnico, então estratégia. */
 .slot-campo--escolhido {
     border-color: var(--estrategia);
     color: var(--estrategia);
@@ -491,21 +527,290 @@
     opacity: 0.4;
 }
 
+/* Cartão do jogador na tática e no banco: imagem, nome, nível e posição; os 6 atributos; a fadiga. */
+.cartao {
+    position: absolute;
+    left: 5px;
+    right: 5px;
+    top: 2px;
+    bottom: 3px;
+    justify-content: space-between;
+    color: var(--giz);
+}
+
+.cartao Label { margin: 0; padding: 0; }
+.cartao__topo { flex-direction: row; align-items: center; height: 39px; }
+.cartao__textos { flex-grow: 1; flex-shrink: 1; flex-basis: 0; margin-left: 6px; }
+.cartao__linha { flex-direction: row; align-items: center; justify-content: space-between; }
+.cartao__posicao { font-size: 13px; opacity: 0.8; flex-shrink: 0; }
+.cartao .cartao__nome {
+    -unity-font-definition: url("../Fonts/InstrumentSans-Bold.ttf");
+    font-size: 16px;
+    height: 20px;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    -unity-text-align: middle-left;
+}
+.cartao .cartao__nivel {
+    -unity-font-definition: url("../Fonts/InstrumentSans-Bold.ttf");
+    font-size: 14px;
+    height: 18px;
+    padding: 0 5px;
+    flex-shrink: 0;
+    border-radius: 3px;
+    color: var(--lousa);
+    background-color: var(--giz);
+}
+.cartao__atributos { flex-direction: row; }
+/* Cada atributo no seu quadrado: a sigla em cima, o valor embaixo. */
+.cartao__atributo {
+    flex-grow: 1;
+    flex-basis: 0;
+    height: 30px;
+    margin-left: 3px;
+    align-items: center;
+    justify-content: center;
+    border-radius: 4px;
+    background-color: #22382F;
+}
+.cartao__atributo:first-child { margin-left: 0; }
+.cartao__sigla { font-size: 12px; height: 13px; opacity: 0.85; }
+.cartao__valor {
+    -unity-font-definition: url("../Fonts/InstrumentSans-Bold.ttf");
+    font-size: 15px;
+    height: 16px;
+}
+.cartao .cartao__fadiga { flex-grow: 0; flex-shrink: 0; height: 14px; border-radius: 3px; }
+.cartao__fadiga .medidor__valor { font-size: 13px; }
+.slot-campo--escolhido .cartao__nome { color: var(--estrategia); }
+
+/* No banco: a imagem à esquerda e o resto ao lado, em três linhas. */
+.cartao--banco { flex-direction: row; align-items: center; top: 1px; bottom: 2px; }
+.cartao__corpo { flex-grow: 1; flex-shrink: 1; flex-basis: 0; height: 100%; margin-left: 7px; justify-content: space-between; }
+.cartao--banco .cartao__topo { height: 19px; }
+.cartao--banco .cartao__nome { flex-grow: 1; flex-shrink: 1; flex-basis: 0; font-size: 15px; margin: 0 4px 0 6px; }
+.cartao--banco .rosto { width: 54px; height: 54px; }
+
+/* Imagem do jogador (Player.FaceId). Os arquivos já vêm redondos, com a borda clara. */
+.rosto { width: 39px; height: 39px; flex-shrink: 0; }
+.rosto--1 { background-image: url("../Faces/rosto-01.png"); }
+.rosto--2 { background-image: url("../Faces/rosto-02.png"); }
+.rosto--3 { background-image: url("../Faces/rosto-03.png"); }
+.rosto--4 { background-image: url("../Faces/rosto-04.png"); }
+.rosto--5 { background-image: url("../Faces/rosto-05.png"); }
+.rosto--6 { background-image: url("../Faces/rosto-06.png"); }
+.rosto--7 { background-image: url("../Faces/rosto-07.png"); }
+.rosto--8 { background-image: url("../Faces/rosto-08.png"); }
+.rosto--9 { background-image: url("../Faces/rosto-09.png"); }
+.rosto--10 { background-image: url("../Faces/rosto-10.png"); }
+.rosto--11 { background-image: url("../Faces/rosto-11.png"); }
+.rosto--12 { background-image: url("../Faces/rosto-12.png"); }
+.rosto--13 { background-image: url("../Faces/rosto-13.png"); }
+.rosto--14 { background-image: url("../Faces/rosto-14.png"); }
+.rosto--15 { background-image: url("../Faces/rosto-15.png"); }
+.rosto--16 { background-image: url("../Faces/rosto-16.png"); }
+.rosto--17 { background-image: url("../Faces/rosto-17.png"); }
+.rosto--18 { background-image: url("../Faces/rosto-18.png"); }
+.rosto--19 { background-image: url("../Faces/rosto-19.png"); }
+.rosto--20 { background-image: url("../Faces/rosto-20.png"); }
+.rosto--21 { background-image: url("../Faces/rosto-21.png"); }
+.rosto--22 { background-image: url("../Faces/rosto-22.png"); }
+.rosto--23 { background-image: url("../Faces/rosto-23.png"); }
+
+/* Fadiga no limite em que a escalação automática deixa o jogador fora. */
+.medidor--cansado .medidor__preenchimento {
+    background-color: var(--tensao);
+}
+
+/* Fora de posição: o jogador rende menos na partida. */
+.marca-fora {
+    position: absolute;
+    left: -13px;
+    top: -13px;
+    width: 24px;
+    height: 24px;
+    border-radius: 12px;
+    padding: 0;
+    margin: 0;
+    font-size: 17px;
+    -unity-text-align: middle-center;
+    color: var(--giz);
+    background-color: var(--tensao);
+}
+
+.banco {
+    flex-shrink: 1;
+    min-height: 76px;
+}
+
+.banco .unity-scroll-view__content-container {
+    flex-direction: row;
+    flex-wrap: wrap;
+}
+
+.slot-banco {
+    width: 32%;
+    height: 71px;
+    margin: 3px 1% 0 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* Nome que acompanha o mouse durante o arraste. */
+.fantasma {
+    position: absolute;
+    font-size: 20px;
+    padding: 6px 12px;
+    border-width: 2px;
+    border-color: var(--estrategia);
+    border-radius: 6px;
+    color: var(--estrategia);
+    background-color: var(--lousa);
+}
+
+.nome-completo {
+    position: absolute;
+    font-size: 20px;
+    padding: 6px 8px;
+    border-width: 1px;
+    border-color: var(--giz);
+    border-radius: 6px;
+    color: var(--giz);
+    background-color: var(--lousa);
+    white-space: nowrap;
+}
+
+.anotacao--pequena {
+    font-size: 20px;
+    margin-top: 6px;
+}
+
 .coluna-escalacao {
     flex-grow: 1;
-    min-width: 560px;
+    flex-shrink: 1;
+    flex-basis: 1000px;
+    min-width: 0;
+    min-height: 0;
 }
 
-.painel--escolha {
-    margin-bottom: 12px;
-    margin-right: 0;
-    max-height: 420px;
+/* Lista do elenco: titulares, banco e quem está fora. */
+.linha-elenco {
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+    height: 44px;
+    padding: 0 8px;
+    border-bottom-width: 1px;
+    border-color: var(--cal);
+    font-size: 20px;
+    overflow: hidden;
 }
 
-.painel--banco {
+.linha-elenco:hover {
+    background-color: rgba(44, 74, 63, 0.6);
+}
+
+/* Os títulos param antes da barra de rolagem da lista, para as colunas baterem. */
+.linha-elenco--titulos {
+    height: 32px;
+    padding-right: 24px;
+}
+
+.linha-elenco--titulos:hover {
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.linha-elenco--titulos .rotulo {
+    margin-top: 0;
+}
+
+.linha-elenco--titular {
+    background-color: rgba(44, 74, 63, 0.35);
+}
+
+.linha-elenco--fora {
+    opacity: 0.6;
+}
+
+.linha-elenco--escolhida {
+    background-color: rgba(134, 174, 189, 0.25);
+}
+
+/* Durante o arraste: com quem o jogador vai trocar de lugar. */
+.linha-elenco--alvo {
+    background-color: rgba(134, 174, 189, 0.4);
+}
+
+.linha-elenco .chip {
+    padding: 2px 4px;
+    margin: 0 8px 0 0;
+    -unity-text-align: middle-center;
+}
+
+.chip--fora {
+    border-color: var(--tensao);
+    color: var(--tensao);
+}
+
+.col-lugar { width: 92px; margin-right: 8px; flex-shrink: 0; }
+.linha-elenco > Label { margin-left: 0; margin-right: 0; }
+.col-origem { width: 58px; flex-shrink: 0; }
+/* O nome é o mais importante: quando falta espaço, quem encolhe são as outras colunas (até o mínimo de
+   dois algarismos; depois disso as da direita somem inteiras, ver EscalacaoScreen.AjustarColunas). Só um nome muito longo termina em "...". */
+.col-jogador { flex-grow: 1; flex-shrink: 0; flex-basis: 240px; max-width: 420px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.col-valor { width: 50px; min-width: 32px; flex-shrink: 1; -unity-text-align: middle-right; padding: 0 1px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.col-fadiga { width: 130px; min-width: 76px; flex-shrink: 1; flex-direction: row; align-items: center; padding-left: 12px; overflow: hidden; white-space: nowrap; }
+
+/* Barra com o número dentro: mais alta, e com cores em que o giz se lê cheia ou vazia. */
+.medidor--com-valor {
     flex-grow: 1;
-    margin-right: 0;
-    margin-bottom: 8px;
+    height: 24px;
+    margin: 0;
+    border-radius: 4px;
+    background-color: rgba(44, 74, 63, 0.55);
+}
+
+.medidor--com-valor .medidor__preenchimento {
+    border-radius: 0;
+    background-color: #4B7A68;
+}
+
+.medidor--com-valor.medidor--cansado .medidor__preenchimento {
+    background-color: var(--tensao);
+}
+
+.medidor__valor {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    margin: 0;
+    padding: 0;
+    font-size: 18px;
+    color: var(--giz);
+    -unity-text-align: middle-center;
+}
+
+.avisos-escalacao {
+    font-size: 20px;
+    margin: 6px 0 0 0;
+    max-height: 56px;
+    overflow: hidden;
+}
+
+/* Menu de posição: por cima da lista, ao lado da coluna de posição. */
+.painel--escolha {
+    position: absolute;
+    left: 116px;
+    top: 0;
+    width: 520px;
+    max-height: 100%;
+    margin: 0;
+    padding: 8px 16px 12px 16px;
+    background-color: var(--lousa);
+    border-color: var(--estrategia);
 }
 
 .linha-jogador {
@@ -526,15 +831,17 @@
     background-color: var(--cal);
 }
 
+/* Vaga em que o jogador perde rendimento. */
+.linha-jogador--fora {
+    color: var(--tensao);
+}
+
 .linha-jogador--atual {
     color: var(--estrategia);
 }
 
-.linha-jogador-banco {
-    font-size: 20px;
-    padding: 8px 12px;
-    border-bottom-width: 1px;
-    border-color: var(--cal);
+.linha-jogador:disabled {
+    opacity: 0.4;
 }
 
 /* ---------- Partida (Task 8) ---------- */

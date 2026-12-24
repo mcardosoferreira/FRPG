@@ -19,6 +19,7 @@ namespace Game.Core
             copy.IsUserControlled = false;
             foreach (var p in copy.Squad) p.Id = Map(p.Id);
             copy.LineupIds = source.LineupIds.Select(Map).ToList();
+            copy.BenchIds = source.BenchIds.Select(Map).ToList();
             copy.PartnershipGames = new Dictionary<string, int>();
             return copy;
         }

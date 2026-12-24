@@ -10,17 +10,17 @@ namespace Game.Presentation
     public static class PitchLayout
     {
         // A altura (y) de cada posição: o goleiro é o mais fundo e o atacante o mais à frente.
-        // O lateral fica um pouco mais à frente do zagueiro.
+        // O lateral fica na linha do volante: são cinco linhas iguais, para caber o cartão com os atributos.
         public static float LineY(Position p)
         {
             switch (p)
             {
                 case Position.GOL: return 0.90f;
-                case Position.ZAG: return 0.74f;
-                case Position.LAT: return 0.66f;
-                case Position.VOL: return 0.54f;
-                case Position.MEI: return 0.38f;
-                case Position.ATA: return 0.16f;
+                case Position.ZAG: return 0.70f;
+                case Position.LAT: return 0.50f;
+                case Position.VOL: return 0.50f;
+                case Position.MEI: return 0.30f;
+                case Position.ATA: return 0.10f;
                 default: return 0.5f;
             }
         }
@@ -62,7 +62,9 @@ namespace Game.Presentation
 
         static float X(Position pos, int order, int total)
         {
-            if (pos == Position.LAT && total == 2) return order == 0 ? 0.10f : 0.90f;
+            if (pos == Position.LAT && total == 2) return order == 0 ? 0.12f : 0.88f;
+            // Dois volantes ficam entre os laterais, sem encostar neles.
+            if (pos == Position.VOL && total == 2) return order == 0 ? 0.373f : 0.627f;
             return (order + 1f) / (total + 1f);
         }
     }

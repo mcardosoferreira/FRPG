@@ -1,29 +1,32 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements">
     <!-- Escalação e formação. Os nomes (name) são o contrato com EscalacaoScreen.cs. -->
     <ui:VisualElement class="tela">
-        <ui:VisualElement class="cabecalho">
+        <ui:VisualElement class="cabecalho cabecalho--escalacao">
             <ui:Label text="Escalação" class="titulo-placar" />
             <ui:Button name="voltar" text="Voltar" class="botao botao--pequeno" />
         </ui:VisualElement>
-        <ui:VisualElement class="linha-botoes linha-treino-topo">
-            <ui:VisualElement name="formacoes" class="linha-botoes" />
+        <ui:VisualElement class="linha-botoes linha-treino-topo linha-escalacao-topo">
+            <ui:VisualElement name="formacoes" class="linha-formacoes" />
             <ui:Label name="motivo" class="motivo" />
             <ui:Button name="automatico" text="Automático" class="botao" />
             <ui:Button name="confirmar" text="Confirmar escalação" class="botao botao--primario" />
         </ui:VisualElement>
-        <ui:VisualElement class="linha-paineis">
-            <ui:VisualElement name="campo" class="campo-host" />
+        <ui:VisualElement class="linha-paineis linha-paineis--escalacao">
+            <ui:VisualElement class="coluna-tatica">
+                <ui:VisualElement name="campo" class="campo-host--escalacao" />
+                <ui:Label name="titulo-banco" text="BANCO DE RESERVAS" class="rotulo" />
+                <ui:ScrollView name="banco" class="banco" />
+                <ui:Label name="dica" class="anotacao anotacao--pequena" />
+            </ui:VisualElement>
             <ui:VisualElement class="coluna-escalacao">
+                <ui:VisualElement name="titulos-elenco" class="linha-elenco linha-elenco--titulos" />
+                <ui:ScrollView name="elenco" class="lista" />
+                <ui:Label name="avisos" class="motivo acento-tensao avisos-escalacao" />
+                <ui:Label name="escalacao-adversario" class="anotacao anotacao--pequena acento-estrategia" />
                 <ui:VisualElement name="painel-escolha" class="painel painel--escolha">
-                    <ui:Label name="titulo-escolha" text="ESCOLHA O JOGADOR" class="rotulo" />
+                    <ui:Label name="titulo-escolha" class="rotulo" />
                     <ui:ScrollView name="lista-escolha" class="lista" />
                 </ui:VisualElement>
-                <ui:VisualElement class="painel painel--banco">
-                    <ui:Label text="BANCO" class="rotulo" />
-                    <ui:ScrollView name="banco" class="lista" />
-                </ui:VisualElement>
-                <ui:Label name="avisos" class="motivo acento-tensao" />
-                <ui:Label name="escalacao-adversario" class="anotacao acento-estrategia" />
             </ui:VisualElement>
         </ui:VisualElement>
     </ui:VisualElement>
