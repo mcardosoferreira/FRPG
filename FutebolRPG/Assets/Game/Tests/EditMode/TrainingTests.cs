@@ -70,6 +70,34 @@ namespace Game.Core.Tests
             Assert.LessOrEqual(rested.Fatigue, trained.Fatigue);
         }
 
+        [Test] public void TreinoQueCansa_AumentaFadigaDeQuemTreina_ERecuperaQuemDescansa()
+        {
+            var t = data.Tuning;
+            Assert.Greater(t.FatigueGainTrained, 0, "treinar tem que cansar");
+            var team = TwoPlayerTeam();
+            foreach (var p in team.Squad) p.Fatigue = 50;
+            Training.Apply(team, Plan(("a", Attr.Drible)), t.TrainingSlots, data, prog, new XorShiftRandom(1), trainingTires: true);
+            Assert.AreEqual(Math.Min(Player.MaxMeter, 50 + t.FatigueGainTrained), team.Squad[0].Fatigue);
+            Assert.AreEqual(Math.Max(Player.MinMeter, 50 - t.FatigueRecoveryRest), team.Squad[1].Fatigue);
+
+            // Não passa do máximo.
+            team.Squad[0].Fatigue = Player.MaxMeter;
+            Training.Apply(team, Plan(("a", Attr.Drible)), t.TrainingSlots, data, prog, new XorShiftRandom(1), trainingTires: true);
+            Assert.AreEqual(Player.MaxMeter, team.Squad[0].Fatigue);
+        }
+
+        [Test] public void TimeDoComputador_ContinuaRecuperandoAoTreinar()
+        {
+            var team = TwoPlayerTeam();
+            foreach (var p in team.Squad) p.Level = 1;
+            // Os dois cabem nas vagas, então os dois treinam.
+            var ids = AiManager.AutoTrainingPlan(team, data.Tuning.TrainingSlots).Assignments.Keys;
+            CollectionAssert.AreEquivalent(new[] { "a", "b" }, ids);
+            Training.Apply(team, AiManager.AutoTrainingPlan(team, data.Tuning.TrainingSlots), data.Tuning.TrainingSlots,
+                           data, prog, new XorShiftRandom(1));
+            foreach (var p in team.Squad) Assert.AreEqual(Recovered(data.Tuning.FatigueRecoveryTrained), p.Fatigue);
+        }
+
         [Test] public void JovemGanhaMaisXpNoTreino()
         {
             var t = data.Tuning;

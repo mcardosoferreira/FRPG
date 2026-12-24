@@ -34,6 +34,13 @@ namespace Game.Core
             return Round(xp);
         }
 
+        // XP-base de uma sessão de treino. Jovem ganha mais.
+        public int TrainingXp(bool isYouth)
+            => Round(data.Tuning.XpTrainingSession * (isYouth ? data.Tuning.YouthXpMultiplier : 1f));
+
+        // O XP que o treino realmente dá ao jogador (o mesmo que AwardXp soma); a interface usa na previsão.
+        public int AwardedTrainingXp(Player p) => AwardedXp(p, TrainingXp(p.IsYouth));
+
         // O XP que a partida realmente dá ao jogador: o XP-base (MatchXp) já com o bônus de "Aprendiz rápido".
         // É exatamente o que AwardXp soma; a interface usa este método para mostrar o mesmo número.
         public int AwardedMatchXp(Player p, PlayerMatchStats s) => AwardedXp(p, MatchXp(s, p.IsYouth));

@@ -128,6 +128,9 @@ namespace Game.PlayMode.Tests
             var jovem = g.UserTeam.Squad.First(x => x.IsYouth && x.Level < x.PotentialLevel);
             jovem.Xp = prog.XpForLevel(jovem.Level + 1) - 1;
             app.Show(ScreenId.Treino);
+            Clicar(app.Root.Q<Button>("confirmar"));
+            yield return Foto("10-treino-vagas-livres");
+            app.Escape(); // fecha a pergunta sem treinar
             Clicar(app.Root.Q<Button>("automatico"));
             yield return Foto("10-treino");
             app.Act(() => g.SetTraining(new TrainingPlan { Assignments = { [jovem.Id] = Attr.Passe } }));

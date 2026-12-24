@@ -20,7 +20,7 @@ namespace Game.Core
             if (!keepTraitOffersPending) PickFirstTraits(g);
             SpendSkillPoints(g);
 
-            g.SetTraining(AiManager.AutoTrainingPlan(user, CoachService.TrainingSlotsFor(g.State.Coach, data)));
+            g.SetTraining(AiManager.UserAutoTrainingPlan(user, CoachService.TrainingSlotsFor(g.State.Coach, data), data.Tuning));
             // Treina (e recupera a fadiga) antes de escalar, como os times do computador.
             g.ApplyTraining();
             var (formationId, ids) = AiManager.ChooseLineup(user, data);

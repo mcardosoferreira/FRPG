@@ -34,7 +34,7 @@ namespace Game.UI
                 vm.Auto();
                 Desenhar();
             });
-            UiKit.OnClick(confirmar, Confirmar);
+            UiKit.OnClick(confirmar, PedirConfirmacao);
             return root;
         }
 
@@ -44,6 +44,13 @@ namespace Game.UI
             if (!manterRascunho || vm == null) vm = new TrainingViewModel(app.Session);
             manterRascunho = false;
             Desenhar();
+        }
+
+        // Com vaga livre, pergunta antes (cancelar mantém o rascunho); com tudo cheio, confirma direto.
+        void PedirConfirmacao()
+        {
+            if (vm.OpenSlots > 0) app.Confirm(ScreenTexts.TrainingOpenSlots(vm), Confirmar);
+            else Confirmar();
         }
 
         void Confirmar()
@@ -84,19 +91,33 @@ namespace Game.UI
                 linha.AddToClassList("linha-treino");
                 if (escolhido) linha.AddToClassList("linha-treino--escolhida");
 
+                // Clicar em qualquer ponto da linha liga e desliga o jogador; os chips tratam o próprio clique (foco).
+                linha.RegisterCallback<ClickEvent>(e =>
+                {
+                    if (e.target is Button) return;
+                    vm.Toggle(row.Id);
+                    Desenhar();
+                });
+
                 linha.Add(UiKit.NewLabel(row.PositionShort, "col-pos", "fonte-rotulo"));
-                linha.Add(UiKit.NewLabel(row.Name, "col-nome"));
+                linha.Add(UiKit.Named(UiKit.NewLabel(row.Name, "col-nome"), "nome"));
                 linha.Add(UiKit.NewLabel(row.Level.ToString(), "col-num", "fonte-rotulo"));
-                var fadiga = new MeterBar();
+                var xp = new MeterBar { name = "xp" };
+                xp.AddToClassList("col-barra");
+                xp.AddToClassList("medidor--traco");
+                xp.SetFractions(row.XpProgress, row.XpForecast);
+                linha.Add(xp);
+                var fadiga = new MeterBar { name = "fadiga" };
                 fadiga.AddToClassList("col-barra");
-                fadiga.Set(row.Fatigue, Player.MaxMeter);
+                fadiga.AddToClassList("medidor--fadiga");
+                fadiga.SetFractions((float)row.Fatigue / Player.MaxMeter, (float)row.FatigueForecast / Player.MaxMeter);
                 linha.Add(fadiga);
 
                 foreach (var attr in row.Options)
                 {
                     var atual = attr;
                     bool ativo = escolhido && foco == attr;
-                    var chip = new Button { name = "foco-" + attr, text = Texts.AttrShort(attr) };
+                    var chip = new Button { name = "foco-" + attr, text = ScreenTexts.TrainingFocus(attr, row.Values[attr]) };
                     chip.AddToClassList("chip");
                     if (ativo) chip.AddToClassList("chip--ativo");
                     // Sem vaga: só desliga quem não está no treino (o motivo aparece no topo).

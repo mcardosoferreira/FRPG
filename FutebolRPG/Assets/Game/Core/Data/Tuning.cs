@@ -33,7 +33,10 @@ namespace Game.Core
         // Treino e recuperação
         public int TrainingSlots { get; set; }
         public int FatigueRecoveryRest { get; set; }
+        // Times do computador: quem treina ainda recupera este tanto
         public int FatigueRecoveryTrained { get; set; }
+        // Time do usuário: quem treina cansa este tanto (não recupera)
+        public int FatigueGainTrained { get; set; }
         // Moral volta toda semana em direção à base, até este tanto de pontos (0 = desliga)
         public int MoraleBaseline { get; set; }
         public int MoraleWeeklyRecovery { get; set; }

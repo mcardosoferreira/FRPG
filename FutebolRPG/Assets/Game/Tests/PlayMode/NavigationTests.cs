@@ -258,12 +258,45 @@ namespace Game.PlayMode.Tests
             Clicar(app.Root.Q<Button>("treino"));
             yield return null;
             Assert.AreEqual(ScreenId.Treino, app.Current);
+            // Clicar na linha (em qualquer parte dela) põe no treino; clicar de novo tira.
+            string linhaId = "linha-" + g.UserTeam.Squad[0].Id;
+            foreach (string parte in new[] { "nome", "xp", "fadiga", null })
+                foreach (bool dentro in new[] { true, false })
+                {
+                    var linha = app.Root.Q(linhaId);
+                    var alvo = parte == null ? linha : linha.Q(parte);
+                    using (var e = ClickEvent.GetPooled()) { e.target = alvo; alvo.SendEvent(e); }
+                    yield return null;
+                    Assert.AreEqual(dentro, app.Root.Q(linhaId).ClassListContains("linha-treino--escolhida"), parte ?? "linha");
+                }
+            // O chip só escolhe o foco: o clique dele não conta também como clique na linha.
+            foreach (bool dentro in new[] { true, false })
+            {
+                Clicar(app.Root.Q(linhaId).Query<Button>(className: "chip").First());
+                yield return null;
+                Assert.AreEqual(dentro, app.Root.Q(linhaId).ClassListContains("linha-treino--escolhida"), "chip");
+            }
+            // Com vaga livre, confirmar pergunta antes; cancelar não treina e mantém os escolhidos.
+            Clicar(app.Root.Q(linhaId).Query<Button>(className: "chip").First());
+            yield return null;
+            Clicar(app.Root.Q<Button>("confirmar"));
+            yield return null;
+            Assert.IsNotNull(app.Root.Q(className: "modal"), "vaga livre: precisa perguntar");
+            Assert.IsFalse(g.State.TrainingDoneThisWeek);
+            Clicar(app.Root.Q(className: "modal").Q<Button>("cancelar"));
+            yield return null;
+            Assert.IsNull(app.Root.Q(className: "modal"));
+            Assert.IsFalse(g.State.TrainingDoneThisWeek);
+            Assert.IsTrue(app.Root.Q(linhaId).ClassListContains("linha-treino--escolhida"), "cancelar mantém o rascunho");
+
+            // Vagas cheias: confirma direto, sem pergunta.
             Clicar(app.Root.Q<Button>("automatico"));
             yield return null;
             int vagas = new TrainingViewModel(g).Slots;
             Assert.AreEqual($"{vagas}/{vagas} vagas", app.Root.Q<Label>("vagas").text);
             Clicar(app.Root.Q<Button>("confirmar"));
             yield return null;
+            Assert.IsNull(app.Root.Q(className: "modal"), "vagas cheias: não pergunta");
             Assert.IsTrue(g.State.TrainingDoneThisWeek);
             Assert.IsFalse(app.Root.Q<Button>("confirmar").enabledSelf);
             Assert.IsTrue(app.Root.Query<Button>(className: "chip").ToList().All(c => !c.enabledSelf), "treino feito: nenhum foco clicável");

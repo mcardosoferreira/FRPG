@@ -9,12 +9,13 @@ namespace Game.Core
         public Dictionary<string, Attr> Assignments = new Dictionary<string, Attr>();
     }
 
-    // Treino semanal: quem treina ganha XP e foco; todos recuperam fadiga (treinar recupera menos que descansar).
-    // Igual para o usuário e a IA. A moral não é do treino: ela volta à base no pós-jogo (WeeklyMorale).
+    // Treino semanal: quem treina ganha XP e foco; quem fica de fora descansa e recupera fadiga.
+    // No time do usuário treinar cansa (trainingTires); nos do computador só recupera menos que descansar.
+    // A moral não é do treino: ela volta à base no pós-jogo (WeeklyMorale).
     public static class Training
     {
         public static List<LevelUp> Apply(Team team, TrainingPlan plan, int slots, GameData data,
-                                          ProgressionService prog, IRandom rng)
+                                          ProgressionService prog, IRandom rng, bool trainingTires = false)
         {
             var assignments = plan?.Assignments ?? new Dictionary<string, Attr>();
             // Valida tudo antes de mexer em qualquer jogador.
@@ -31,9 +32,8 @@ namespace Game.Core
                 if (assignments.TryGetValue(p.Id, out var focus))
                 {
                     p.TrainingFocus = focus;
-                    p.AddFatigue(-t.FatigueRecoveryTrained);
-                    int xp = (int)Math.Round(t.XpTrainingSession * (p.IsYouth ? t.YouthXpMultiplier : 1f), MidpointRounding.AwayFromZero);
-                    ups.AddRange(prog.AwardXp(p, xp, rng));
+                    p.AddFatigue(trainingTires ? t.FatigueGainTrained : -t.FatigueRecoveryTrained);
+                    ups.AddRange(prog.AwardXp(p, prog.TrainingXp(p.IsYouth), rng));
                 }
                 else
                 {

@@ -95,6 +95,15 @@ namespace Game.PlayMode.Tests
             Assert.IsTrue(confirmar.enabledSelf, tela + ": depois do automático dá para confirmar. Motivo: " + app.Root.Q<Label>("motivo").text);
             Clicar(confirmar);
             yield return null;
+            // O automático poupa os cansados: com vaga livre, o treino pergunta antes de confirmar.
+            var pergunta = app.Root.Q(className: "modal");
+            if (pergunta != null)
+            {
+                Assert.AreEqual(ScreenId.Treino, tela, "só o treino pergunta");
+                Clicar(pergunta.Q<Button>("confirmar"));
+                yield return null;
+                Assert.IsTrue(app.Session.State.TrainingDoneThisWeek);
+            }
             Clicar(app.Root.Q<Button>("voltar"));
             yield return null;
             Assert.AreEqual(ScreenId.Semana, app.Current);

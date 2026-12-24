@@ -225,7 +225,7 @@ namespace Game.Core
         // Usa o gerador da sessão, para o save continuar a mesma sequência.
         public IMatchController CreateAiController() => new SmartController(_data, _rng);
 
-        // Aplica o treino da semana com a recuperação semanal de fadiga, uma vez só por semana.
+        // Aplica o treino da semana (quem treina cansa, quem descansa recupera fadiga), uma vez só por semana.
         // Chamar antes de escalar permite escolher o time já descansado, como a IA faz.
         // Se não for chamado, StartUserMatch aplica. (A moral volta à base no pós-jogo, não aqui.)
         public List<LevelUp> ApplyTraining()
@@ -234,7 +234,7 @@ namespace Game.Core
             if (State.TrainingDoneThisWeek)
                 throw new InvalidOperationException("O treino desta semana já foi feito.");
             var ups = Training.Apply(UserTeam, State.PendingTraining, CoachService.TrainingSlotsFor(State.Coach, _data),
-                                     _data, _prog, _rng);
+                                     _data, _prog, _rng, trainingTires: true);
             State.WeekLevelUps.AddRange(ups);
             State.PendingTraining = null;
             State.TrainingDoneThisWeek = true;
