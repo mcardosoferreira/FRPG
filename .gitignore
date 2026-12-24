@@ -14,3 +14,6 @@ tools/painel/status.json
 !tools/engine/Engine.csproj
 tools/engine/bin/
 tools/engine/obj/
+!tools/prototipo/Prototipo.csproj
+tools/prototipo/bin/
+tools/prototipo/obj/

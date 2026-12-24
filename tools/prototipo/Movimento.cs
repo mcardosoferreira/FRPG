@@ -1,0 +1,63 @@
+using System;
+
+namespace FutebolRPG.Prototipo
+{
+    public class Corredor
+    {
+        public Vetor Posicao, Velocidade;
+        public readonly double Maxima, Aceleracao;
+
+        public Corredor(Vetor posicao, int fisico, Ajustes a)
+        {
+            Posicao = posicao; Maxima = a.Velocidade(fisico); Aceleracao = a.Aceleracao(fisico);
+        }
+
+        // Muda a velocidade na direção do alvo, até onde a aceleração deixa, e anda um passo.
+        public void Andar(Vetor alvo, double passo)
+        {
+            var falta = alvo - Posicao;
+            var desejada = falta.Tamanho < 0.05 ? new Vetor(0, 0) : falta.Direcao * Maxima;
+            var mudanca = desejada - Velocidade;
+            double limite = Aceleracao * passo;
+            var nova = mudanca.Tamanho <= limite ? desejada : Velocidade + mudanca.Direcao * limite;
+            Posicao += (Velocidade + nova) * (passo / 2);
+            Velocidade = nova;
+        }
+
+        // Tempo previsto para chegar a menos de "folga" metros do ponto: acelera até a máxima e mantém.
+        // Só conta a velocidade na direção do ponto; quem corre para o outro lado precisa frear antes.
+        public double TempoAte(Vetor ponto, double folga)
+        {
+            var falta = ponto - Posicao;
+            double d = falta.Tamanho - folga;
+            if (d <= 0) return 0;
+            double v = Velocidade.Escalar(falta.Direcao);
+            double acelerando = (Maxima * Maxima - v * v) / (2 * Aceleracao);
+            if (d <= acelerando) return (Math.Sqrt(v * v + 2 * Aceleracao * d) - v) / Aceleracao;
+            return (Maxima - v) / Aceleracao + (d - acelerando) / Maxima;
+        }
+    }
+
+    // Bola rasteira: anda em linha reta e perde velocidade até parar.
+    public class Bola
+    {
+        readonly Vetor _origem, _direcao;
+        readonly double _forca, _freio;
+
+        public Bola(Vetor origem, Vetor direcao, double forca, double freio)
+        {
+            _origem = origem; _direcao = direcao; _forca = forca; _freio = freio;
+        }
+
+        public double Parada => _forca / _freio; // segundos até parar
+
+        public Vetor Em(double t)
+        {
+            if (t > Parada) t = Parada;
+            return _origem + _direcao * (_forca * t - _freio * t * t / 2);
+        }
+
+        public static double ForcaPara(double distancia, double chegada, double freio)
+            => Math.Sqrt(chegada * chegada + 2 * freio * distancia);
+    }
+}

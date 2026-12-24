@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Protótipo da engine espacial. Não faz parte do jogo: da engine atual, usa só o gerador de números sorteados. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>Prototipo</AssemblyName>
+    <RootNamespace>FutebolRPG.Prototipo</RootNamespace>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <Core>$(MSBuildThisFileDirectory)../../FutebolRPG/Assets/Game/Core/</Core>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(Core)**/IRandom.cs;$(Core)**/RandomState.cs;$(Core)**/XorShiftRandom.cs" LinkBase="Core" />
+    <None Include="pagina.html" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>
