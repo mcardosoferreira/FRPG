@@ -42,11 +42,14 @@ namespace FutebolRPG.Prototipo
         public double LinhaDePressao = 28, DistanciaDoCerco = 5;
         // Marcação individual: colada perto do gol; mais longe do que ColaAte, afrouxa um pouco a cada metro.
         public double MarcaA = 1.5, ColaAte = 14, Afrouxa = 0.2;
+        // Com a bola a menos de Recompoe metros do gol, quem defende volta para trás da linha dela:
+        // fica pelo menos FicaAtras metros mais perto do gol do que a bola, mesmo largando o seu homem.
+        public double Recompoe = 25, FicaAtras = 1;
         public double Cobertura = 4;          // metros entre a bola e o defensor que faz a cobertura
         public double AreaDaCobertura = 22;   // distância do gol em que a cobertura começa
 
         // Disputa: chance de o marcador tomar a bola, com Defesa e Drible iguais.
-        public double Desarme = 0.55, PesoDaDisputa = 0.02;
+        public double Desarme = 0.55, PesoDaDisputa = 0.03;
         public double AlcanceDoDesarme = 1.2;
         public double PerdeuADisputa = 1.0;   // segundos parado
         public double BolaProtegida = 0.5;    // depois de ganhar a bola, ninguém disputa por este tempo
@@ -62,6 +65,9 @@ namespace FutebolRPG.Prototipo
         public double SaiNosPes = 6;             // com o adversário conduzindo a menos disso do gol, o goleiro sai para disputar
         public double GoleiroAdiantado = 3;      // metros à frente do gol, para fechar o ângulo
         public double ChanceMinimaDeChute = 0.005; // abaixo disso, é só para afastar a bola
+        // A menos disto do gol, chutar é sempre uma opção, mesmo que o jogador veja chance quase zero.
+        // Sem isto, o chute de longe nem entrava na lista e o gosto pelo chute não tinha efeito.
+        public double ArriscaDe = 13;
         public double AlcanceDoBloqueio = 0.7;
 
         // Mentalidade: erro (desvio padrão) na nota que o jogador dá a cada opção.
@@ -96,14 +102,14 @@ namespace FutebolRPG.Prototipo
     public class Crencas
     {
         // Receber um passe naquele ponto, com espaço e com adversário perto.
-        public double[] Recebe = { 0.364, 0.122, 0.040, 0.016, -0.000, -0.011, -0.015, -0.022, -0.029 };
-        public double[] RecebeMarcado = { 0.345, 0.107, 0.037, 0.013, 0.000, -0.008, -0.015, -0.021, -0.023 };
+        public double[] Recebe = { 0.330, 0.097, 0.019, 0.008, -0.002, -0.010, -0.015, -0.020, -0.027 };
+        public double[] RecebeMarcado = { 0.324, 0.069, 0.013, 0.003, -0.002, -0.007, -0.012, -0.024, -0.014 };
         // Chegar conduzindo.
-        public double[] Conduz = { 0.365, 0.090, 0.050, 0.020, 0.004, -0.009, -0.017, -0.028, -0.032 };
-        public double[] ConduzMarcado = { 0.257, 0.057, 0.038, 0.018, 0.004, -0.012, -0.010, -0.009, -0.004 };
+        public double[] Conduz = { 0.345, 0.067, 0.027, 0.013, -0.002, -0.011, -0.014, -0.027, -0.033 };
+        public double[] ConduzMarcado = { 0.341, 0.066, 0.022, 0.012, -0.001, -0.005, -0.013, -0.014, -0.013 };
         // Tomar a bola do adversário.
-        public double[] Rouba = { 0.367, 0.133, 0.047, 0.030, 0.008, -0.007, -0.010, -0.017, -0.024 };
-        public double GoleiroRecebe = -0.021, ChuteErrado = 0.029, Chutao = 0.010;
+        public double[] Rouba = { 0.363, 0.136, 0.026, 0.016, 0.001, -0.008, -0.011, -0.025, -0.027 };
+        public double GoleiroRecebe = -0.021, ChuteErrado = 0.025, Chutao = 0.007;
     }
 
     public class Ficha

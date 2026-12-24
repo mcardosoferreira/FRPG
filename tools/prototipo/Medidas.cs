@@ -128,14 +128,14 @@ namespace FutebolRPG.Prototipo
             // Por isso a regra compara as mesmas escolhas, mudando só o toque.
             Media m = Medir(Com("Passe", 15), new AjustesJogo { EscolheComPasse = 10 }, jogos * 2, novos);
             Ver("Com as mesmas escolhas, mais Passe acerta mais", Certos(m.Soma[0]) > Certos(m.Soma[1]), $"{N(100 * Certos(m.Soma[0]), 1)}% contra {N(100 * Certos(m.Soma[1]), 1)}%");
-            // Passe é o que menos pesa no saldo: com poucos jogos, o efeito some no acaso.
+            // Passe, Defesa e Reflexo pesam pouco no saldo: com poucos jogos, o efeito some no acaso.
             m = Forte("Passe", 8); Console.WriteLine($"         Escolhendo cada um do seu jeito: {N(100 * Certos(m.Soma[0]), 1)}% contra {N(100 * Certos(m.Soma[1]), 1)}%"); Mostrar("Passe", m);
             double Drib(NumerosDoTime x) => (double)x.Dribles / x.Disputas;
             m = Forte("Drible"); Ver("Mais Drible ganha mais disputas", Drib(m.Soma[0]) > Drib(m.Soma[1]), $"{N(100 * Drib(m.Soma[0]), 1)}% contra {N(100 * Drib(m.Soma[1]), 1)}%"); Mostrar("Drible", m);
-            m = Forte("Defesa"); Ver("Mais Defesa toma mais a bola", Drib(m.Soma[1]) < Drib(m.Soma[0]), $"adversário ganha {N(100 * Drib(m.Soma[1]), 1)}% em vez de {N(100 * Drib(m.Soma[0]), 1)}%"); Mostrar("Defesa", m);
+            m = Forte("Defesa", 6); Ver("Mais Defesa toma mais a bola", Drib(m.Soma[1]) < Drib(m.Soma[0]), $"adversário ganha {N(100 * Drib(m.Soma[1]), 1)}% em vez de {N(100 * Drib(m.Soma[0]), 1)}%"); Mostrar("Defesa", m);
             double Conv(NumerosDoTime x) => (double)x.Gols / x.Chutes;
             m = Forte("Finalização"); Ver("Mais Finalização converte mais", Conv(m.Soma[0]) > Conv(m.Soma[1]), $"{N(100 * Conv(m.Soma[0]), 1)}% contra {N(100 * Conv(m.Soma[1]), 1)}%"); Mostrar("Finalização", m);
-            m = Forte("Reflexo"); Ver("Mais Reflexo sofre menos gols", m.Saldo > 2 * m.ErroDoSaldo, $"{N((double)m.Soma[1].Gols / m.Jogos)} contra {N((double)m.Soma[0].Gols / m.Jogos)} por jogo"); Mostrar("Reflexo", m);
+            m = Forte("Reflexo", 6); Ver("Mais Reflexo sofre menos gols", m.Saldo > 2 * m.ErroDoSaldo, $"{N((double)m.Soma[1].Gols / m.Jogos)} contra {N((double)m.Soma[0].Gols / m.Jogos)} por jogo"); Mostrar("Reflexo", m);
             m = Forte("Posicionamento"); Ver("Mais Posicionamento sofre menos gols", m.Saldo > 2 * m.ErroDoSaldo, $"{N((double)m.Soma[1].Gols / m.Jogos)} contra {N((double)m.Soma[0].Gols / m.Jogos)} por jogo"); Mostrar("Posicionamento", m);
             double Perda(NumerosDoTime x) => 1000 * x.Perda / x.Decisoes;
             m = Forte("Mentalidade"); Ver("Mais Mentalidade escolhe melhor", Perda(m.Soma[0]) < Perda(m.Soma[1]), $"perde {N(Perda(m.Soma[0]), 1)} contra {N(Perda(m.Soma[1]), 1)} milésimos de nota por decisão"); Mostrar("Mentalidade", m);

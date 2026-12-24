@@ -71,7 +71,7 @@ namespace FutebolRPG.Prototipo
                 if (_detalhar)
                 {
                     if (fora > 0) d.Fora.Add(fora == 1 ? "Conduzir: 1 direção sairia do campo" : $"Conduzir: {fora} direções sairiam do campo");
-                    if (chute.Acao == Acao.Afastar) d.Fora.Add($"Chutar: chance de gol abaixo de {Medidas.N(100 * _a.ChanceMinimaDeChute, 1).Replace('.', ',')}%");
+                    if (chute.Acao == Acao.Afastar) d.Fora.Add($"Chutar: a mais de {Medidas.N(_a.ArriscaDe, 0)} m do gol, com chance abaixo de {Medidas.N(100 * _a.ChanceMinimaDeChute, 1).Replace('.', ',')}%");
                     if (chute.Acao == Acao.Afastar && !Apertado(j)) d.Fora.Add("Afastar: só com adversário por perto");
                 }
             }
@@ -215,7 +215,7 @@ namespace FutebolRPG.Prototipo
                 double chance = ChanceDoChute(j, canto, out var contas);
                 if (melhor == null || chance > melhor.Chance) melhor = new Opcao { Acao = Acao.Chutar, Ponto = canto, Chance = chance, Contas = contas };
             }
-            if (melhor.Chance < _a.ChanceMinimaDeChute) melhor.Acao = Acao.Afastar; // sem chance de gol, é um chutão
+            if (melhor.Chance < _a.ChanceMinimaDeChute && (j.Corpo.Posicao - gol).Tamanho > _a.ArriscaDe) melhor.Acao = Acao.Afastar; // sem chance de gol, é um chutão
             melhor.Ganho = melhor.Acao == Acao.Afastar ? _a.Crencas.Chutao : 1;
             melhor.Perda = melhor.Acao == Acao.Afastar ? _a.GostoPelaPosse : -_a.Crencas.ChuteErrado; // chute que não entra ainda rende um pouco
             if (melhor.Acao == Acao.Afastar && _detalhar) melhor.Contas = new List<double[]>();

@@ -66,7 +66,7 @@
           <li><b>Chance do chute:</b> parte que cai dentro do gol (Finalização e distância), menos o que o goleiro alcança (Reflexo), vezes a chance de passar pelos marcadores.</li>
           <li><b>O que rende e o que custa:</b> medido em milhares de jogos do próprio simulador. Para cada distância do gol, com e sem marcador perto: gols feitos menos sofridos nos 12 segundos seguintes.</li>
           <li><b>Posse:</b> perder a bola custa mais 4 pontos. Esse valor é uma escolha de estilo, não uma medida.</li>
-          <li><b>Gosto pelo chute:</b> chutar vale 10 pontos a mais do que a conta diz, para o jogador arriscar de mais longe. Também é escolha de estilo.</li>
+          <li><b>Gosto pelo chute:</b> chutar vale 10 pontos a mais do que a conta diz, para o jogador arriscar de mais longe. Também é escolha de estilo. A menos de 13 metros do gol, chutar é sempre uma das opções.</li>
           <li><b>Vista:</b> a nota mais um engano sorteado, menor para quem tem mais Mentalidade. O jogador escolhe a maior nota vista.</li>
         </ul></details>
       <div class="painel" style="margin-top:14px"><h2>Números do jogo</h2><table id="dados" class="num"></table></div>
@@ -190,7 +190,7 @@ function conta(o) {
 
 // ---------- Por que o jogador está indo para lá ----------
 const m1 = v => n(v, 1) + ' m';
-const titulos = ['Está com a bola', 'Segura a bola', 'Vai na bola solta', 'Vai receber o passe', 'Dá o bote em quem tem a bola', 'Cerca quem tem a bola, sem dar o bote', 'Faz a cobertura', 'Marca', 'Volta para a posição', 'Recua e espera a reposição', 'Procura espaço para receber', 'Fecha o ângulo do gol', 'Sai nos pés de quem ataca', 'Vai ao encontro do chute', 'Domina a bola andando'];
+const titulos = ['Está com a bola', 'Segura a bola', 'Vai na bola solta', 'Vai receber o passe', 'Dá o bote em quem tem a bola', 'Cerca quem tem a bola, sem dar o bote', 'Faz a cobertura', 'Marca', 'Volta para a posição', 'Recua e espera a reposição', 'Procura espaço para receber', 'Fecha o ângulo do gol', 'Sai nos pés de quem ataca', 'Vai ao encontro do chute', 'Domina a bola andando', 'Volta para trás da linha da bola'];
 const lugares = (vx, vy) => [...Array(9)].map((_, i) => [Math.max(1, Math.min(W - 1, vx + (Math.floor(i / 3) - 1) * 4)), Math.max(1, Math.min(H - 1, vy + (i % 3 - 1) * 4))]);
 function escolhido(vx, vy, dx, dy) { const longe = lugares(vx, vy).map(p => Math.hypot(p[0] - dx, p[1] - dy)); return longe.indexOf(Math.min(...longe)); }
 function ficou(notas, vx, vy, dx, dy) {
@@ -216,7 +216,8 @@ function explicar(f) {
     () => `Fica na linha entre a bola e o meio do gol. O Posicionamento decide o quanto erra essa linha; agora o erro o leva para ${m1(Math.abs(dy - (meuGol[1] + (bola[1] - meuGol[1]) * Math.min(1, Math.abs(dx - meuGol[0]) / Math.max(.1, Math.abs(bola[0] - meuGol[0]))))))} do ponto ideal.`,
     () => `${rival} está com a bola a menos de ${n(k.saiNosPes)} m do gol, então o goleiro sai para disputar.`,
     () => 'O chute saiu. Ele vai para o ponto do caminho da bola mais perto de onde está.',
-    () => 'Acabou de pegar a bola e ainda não pode decidir. Enquanto isso, já anda com ela para a direção em que conduzir vale mais.' ];
+    () => 'Acabou de pegar a bola e ainda não pode decidir. Enquanto isso, já anda com ela para a direção em que conduzir vale mais.',
+    () => `A bola está a menos de ${n(k.recompoe)} m do gol, e o lugar dele na marcação ficava mais longe do gol do que ela. Então volta até ficar pelo menos ${n(k.ficaAtras)} m mais perto do gol do que a bola, mesmo largando o seu homem.` ];
   const linhas = [`<div class="cab"><h3>${nome(sel)} (${D.vagas[sel % 5]}): ${titulos[m].toLowerCase()}${m === 7 ? ' ' + rival : ''}</h3><button id="fechar">Fechar</button></div>`];
   if (parado > 0) linhas.push(`<p><b>Parado por mais ${n(parado, 1)} s</b>, porque perdeu uma disputa. Depois segue o plano abaixo.</p>`);
   linhas.push(`<p>${textos[m]()}</p>`);

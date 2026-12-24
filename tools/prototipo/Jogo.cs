@@ -22,7 +22,7 @@ namespace FutebolRPG.Prototipo
     }
 
     // Por que o jogador está indo para onde vai.
-    public enum Motivo { ComBola, GoleiroSegura, NaBola, RecebePasse, Pressiona, Cerca, Cobertura, Marca, VoltaVaga, RecuaNaReposicao, Desmarca, FechaAngulo, SaiNosPes, DefendeChute, Domina }
+    public enum Motivo { ComBola, GoleiroSegura, NaBola, RecebePasse, Pressiona, Cerca, Cobertura, Marca, VoltaVaga, RecuaNaReposicao, Desmarca, FechaAngulo, SaiNosPes, DefendeChute, Domina, Recompoe }
 
     public struct Razao
     {
@@ -334,6 +334,16 @@ namespace FutebolRPG.Prototipo
 
         // Fica entre o adversário mais próximo da própria vaga e o gol, sem abandonar a vaga.
         Vetor Marcar(Jogador j, Vetor bola, Jogador naBola)
+        {
+            var lugar = LugarNaMarcacao(j, bola, naBola);
+            var gol = _av.GolDe(j.Time);
+            double daBola = (bola - gol).Tamanho, limite = Math.Max(3, daBola - _a.FicaAtras);
+            if (daBola > _a.Recompoe || (_dono != null && _dono.Goleiro) || (lugar - gol).Tamanho <= limite) return lugar;
+            j.Motivo = Motivo.Recompoe; j.Quem = -1;
+            return Dentro(gol + (lugar - gol).Direcao * limite);
+        }
+
+        Vetor LugarNaMarcacao(Jogador j, Vetor bola, Jogador naBola)
         {
             var vaga = Vaga(j, bola);
             j.Motivo = Motivo.RecuaNaReposicao;
