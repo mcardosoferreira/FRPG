@@ -6,6 +6,67 @@ namespace Game.Presentation
     // Ficam aqui, com teste, para os scripts de tela só copiarem o texto para o Label.
     public static class ScreenTexts
     {
+        // ---- Tela inicial, slots e configurações ----
+
+        // Só um texto na tela inicial: o jogo não tem controle de versões.
+        public const string Version = "Versão 0.1";
+
+        public const string NoCareer = "Nenhuma carreira salva.";
+        public const string NoCareerOpens = "As carreiras salvas não puderam ser abertas. Veja em Carregar Jogo.";
+        public const string SlotEmpty = "Vazio";
+        public const string SlotBroken = "Arquivo com problema";
+
+        public static string SlotName(int slot) => "Slot " + (slot + 1);
+
+        // "Temporada 2026, rodada 5 de 14": a rodada é a próxima a ser jogada.
+        public static string CareerMoment(Game.Core.GameSession g)
+            => g.IsSeasonOver ? $"Temporada {g.State.Year} encerrada"
+                              : $"Temporada {g.State.Year}, rodada {g.State.CurrentRound + 1} de {g.State.Schedule.Count}";
+
+        public const string LoadGameTitle = "Carregar jogo";
+        public const string NewGameSlotTitle = "Escolha o slot";
+        public static string NewGameSlotHint(string team) => "Novo jogo com " + team + ". Onde guardar esta carreira?";
+        public const string LoadGameHint = "Escolha a carreira para continuar.";
+        public const string LoadSlot = "Carregar";
+        public const string UseSlot = "Usar este slot";
+        public const string DeleteSlot = "Apagar";
+
+        public static string DeleteSlotConfirm(SlotViewModel s)
+            => $"Apagar a carreira do {SlotName(s.Slot)} ({s.Title})? Não dá para desfazer.";
+
+        public static string ReplaceSlotConfirm(SlotViewModel s)
+            => s.CanLoad
+                ? $"O {SlotName(s.Slot)} já tem a carreira {s.Title} ({s.Details}). Ela será substituída quando você salvar o novo jogo."
+                : $"O arquivo do {SlotName(s.Slot)} não abre. Ele será guardado à parte quando você salvar o novo jogo.";
+
+        public const string ReplaceSlot = "Usar mesmo assim";
+
+        public static string Strength(int tier)
+        {
+            switch (tier)
+            {
+                case 4: return "Muito forte";
+                case 3: return "Forte";
+                case 2: return "Médio";
+                default: return "Fraco";
+            }
+        }
+
+        public const string Settings = "Configurações";
+        public const string SaveGame = "Salvar";
+        public const string BackToStart = "Voltar à tela inicial";
+        public const string Close = "Fechar";
+        public const string Saved = "Jogo salvo.";
+        public const string SavedWithoutDraft = "Jogo salvo, sem as mudanças que você ainda não confirmou nesta tela.";
+
+        public const string UnsavedLeave = "Você tem progresso não salvo. O que fazer antes de sair?";
+        public const string UnsavedQuitInMatch = "A partida em andamento não pode ser salva. Se fechar agora, você volta para o último jogo salvo.";
+        public const string SaveAndLeave = "Salvar e sair";
+        public const string LeaveWithoutSaving = "Sair sem salvar";
+
+        public static string SlotsFailed(string detail) => "Não foi possível ler as carreiras salvas: " + detail;
+        public static string DeleteFailed(string detail) => "Não foi possível apagar a carreira: " + detail;
+
         // ---- Hub da semana ----
 
         public static string Round(WeekHubViewModel vm) => $"Rodada {vm.Round} de {vm.TotalRounds}";
@@ -18,7 +79,6 @@ namespace Game.Presentation
         }
 
         public const string PlayMatch = "Jogar partida";
-        public const string StartMenu = "Menu";
 
         public static string LineupTitle(WeekHubViewModel vm) => "Escalação, " + vm.FormationName;
 
@@ -338,7 +398,6 @@ namespace Game.Presentation
             return string.Join(" · ", partes);
         }
 
-        public const string NewSeasonConfirm = "Começar uma nova temporada substitui o save atual. O elenco desta temporada não continua.";
 
         // ---- Avisos do GameApp ----
 
@@ -350,8 +409,6 @@ namespace Game.Presentation
         public const string Cancel = "Cancelar";
         public const string Buy = "Comprar";
         public const string CloseList = "Fechar";
-        public static string SaveOpenFailed(string detail) => "Não foi possível abrir o save: " + detail;
-        public static string SetAsideFailed(string detail) => "Não foi possível guardar o save ruim à parte: " + detail;
         public static string NewSeasonFailed(string detail) => "Não foi possível começar a temporada: " + detail;
     }
 }

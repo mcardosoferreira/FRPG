@@ -56,10 +56,10 @@ namespace Game.Core
 
         // ---------- Criar, salvar e carregar ----------
 
-        public static GameSession NewSeason(GameData data, ulong seed)
+        public static GameSession NewSeason(GameData data, ulong seed, string userTeam = null)
         {
             var rng = new XorShiftRandom(seed);
-            var teams = LeagueGenerator.Generate(data, rng);
+            var teams = LeagueGenerator.Generate(data, rng, userTeam);
             FaceAssigner.FillMissing(teams, seed);
             var user = teams.Single(t => t.IsUserControlled);
             var ids = teams.Select(t => t.Id).ToList();

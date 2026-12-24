@@ -9,7 +9,7 @@
                 <ui:Label name="pendentes" class="texto acento-traco" />
                 <ui:Button name="escolher-traco" text="Escolher traço" class="botao botao--pequeno botao--destaque botao--solto" />
             </ui:VisualElement>
-            <ui:Button name="menu" text="Menu" class="botao botao--pequeno" />
+            <ui:Button name="configuracoes" text="Configurações" class="botao botao--pequeno" />
         </ui:VisualElement>
         <ui:VisualElement class="linha-paineis">
             <ui:VisualElement class="painel painel--largo painel--esquerda">
@@ -22,7 +22,7 @@
             </ui:VisualElement>
         </ui:VisualElement>
         <ui:VisualElement class="rodape">
-            <ui:Button name="nova-temporada" text="Nova temporada" class="botao botao--primario" />
+            <ui:Button name="novo-jogo" text="Iniciar novo jogo" class="botao botao--primario" />
         </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

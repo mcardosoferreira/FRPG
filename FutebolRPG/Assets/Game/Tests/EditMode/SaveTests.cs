@@ -6,6 +6,13 @@ namespace Game.Core.Tests
 {
     public class SaveTests
     {
+        [Test] public void SaveSemAno_EhDoPrimeiroAno()
+        {
+            var o = JObject.Parse(GameSession.NewSeason(TestData.Load(), 21).Save());
+            Assert.IsTrue(o.Remove("Year"));
+            Assert.AreEqual(2026, GameSession.Load(TestData.Load(), o.ToString()).State.Year);
+        }
+
         [Test] public void SalvarNoMeioDaSemana_RestauraTudo()
         {
             var g = GameSession.NewSeason(TestData.Load(), 21);

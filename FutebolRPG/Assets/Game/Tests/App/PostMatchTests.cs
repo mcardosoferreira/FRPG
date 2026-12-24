@@ -491,7 +491,6 @@ namespace Game.App.Tests
             Assert.AreEqual("Caio · +2 níveis · Faro de Gol, Líder", ScreenTexts.SeasonPlayer("Caio", 2, new List<string> { "Faro de Gol", "Líder" }));
             Assert.AreEqual("Caio · +1 nível", ScreenTexts.SeasonPlayer("Caio", 1, new List<string>()));
             Assert.AreEqual("Caio · sem novidades", ScreenTexts.SeasonPlayer("Caio", 0, new List<string>()));
-            StringAssert.Contains("substitui", ScreenTexts.NewSeasonConfirm);
         }
 
         // ---- Fluxo entre telas ----

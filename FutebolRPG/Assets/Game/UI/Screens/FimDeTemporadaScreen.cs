@@ -4,7 +4,7 @@ using UnityEngine.UIElements;
 namespace Game.UI
 {
     // Fim da temporada: campeão, posição final, objetivo e "A história do seu elenco" (a recompensa
-    // do jogo). "Nova temporada" pede confirmação, porque substitui o save.
+    // do jogo). "Iniciar novo jogo" leva à escolha de time, e antes pergunta se há progresso não salvo.
     // É uma tela raiz: o Esc não faz nada aqui. Não lê a partida da rodada (ela não existe mais).
     public class FimDeTemporadaScreen : IScreen
     {
@@ -31,8 +31,12 @@ namespace Game.UI
             });
             tabela = root.Q("tabela");
             historia = root.Q<ScrollView>("historia");
-            UiKit.OnClick(root.Q<Button>("nova-temporada"), () => app.Confirm(ScreenTexts.NewSeasonConfirm, app.NewSeason));
-            UiKit.OnClick(root.Q<Button>("menu"), () => app.Show(ScreenId.Inicio));
+            UiKit.OnClick(root.Q<Button>("novo-jogo"), () => app.LeaveCareer(() =>
+            {
+                app.Show(ScreenId.Inicio);
+                app.Show(ScreenId.EscolhaTime);
+            }));
+            UiKit.OnClick(root.Q<Button>("configuracoes"), () => app.OpenSettings());
             return root;
         }
 

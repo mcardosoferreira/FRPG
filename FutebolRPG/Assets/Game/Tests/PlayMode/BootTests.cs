@@ -54,7 +54,7 @@ namespace Game.PlayMode.Tests
                 Assert.Greater(root.childCount, 0, "a tela não pode ficar vazia");
 
                 // Sem isso o teste passaria mesmo se a abertura mostrasse só a mensagem de erro.
-                Assert.IsNotNull(root.Q<Button>("nova-temporada"), "a tela inicial precisa aparecer");
+                Assert.IsNotNull(root.Q<Button>("novo-jogo"), "a tela inicial precisa aparecer");
                 var erros = root.Query<Label>(className: "erro").ToList().Where(l => !string.IsNullOrEmpty(l.text)).Select(l => l.text);
                 CollectionAssert.IsEmpty(erros, "a abertura não pode mostrar erro");
                 CollectionAssert.IsEmpty(excecoes, "não pode haver exceção ao abrir o jogo");

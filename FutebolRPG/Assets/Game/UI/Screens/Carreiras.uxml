@@ -1,0 +1,13 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <!-- Os slots: carregar uma carreira ou escolher onde guardar uma nova. Os nomes (name) são o contrato com CarreirasScreen.cs. -->
+    <ui:VisualElement class="tela tela--com-fundo">
+        <ui:VisualElement class="painel painel--abertura">
+            <ui:Label name="titulo" class="titulo-tela" />
+            <ui:Label name="dica" class="anotacao" />
+            <ui:VisualElement name="slots" class="lista-slots" />
+            <ui:VisualElement class="linha-botoes">
+                <ui:Button name="voltar" text="Voltar" class="botao" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

@@ -103,5 +103,7 @@ namespace Game.Core
         public string[] FirstNames;
         public string[] LastNames;
         public string[] TeamNames;
+        // Força (1 a 4) de cada time de TeamNames, na mesma ordem. Vale quando o jogador escolhe o time.
+        public int[] TeamTiers;
     }
 }

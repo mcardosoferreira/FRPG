@@ -1,5 +1,7 @@
 using System.Collections.Generic;
+using Game.Core;
 using Game.Presentation;
+using Game.Unity;
 using NUnit.Framework;
 
 namespace Game.App.Tests
@@ -7,31 +9,62 @@ namespace Game.App.Tests
     // Textos montados para as telas de leitura e as regras da tela inicial.
     public class ScreenTextsTests
     {
-        [Test] public void Inicio_SemSave_ContinuarDesligadoComMotivo_NovaSemConfirmar()
+        static GameSession Carreira(int rodada = 0)
         {
-            var vm = StartScreenViewModel.From(hasValidSave: false, loadError: null);
-            Assert.IsFalse(vm.CanContinue);
-            Assert.AreEqual("Nenhuma temporada salva.", vm.ContinueBlockedReason);
-            Assert.AreEqual("", vm.ErrorText);
-            Assert.IsFalse(vm.NewSeasonNeedsConfirmation);
+            var g = GameSession.NewSeason(GameDataProvider.Load(), 7, "Real Serra Alta");
+            g.State.CurrentRound = rodada;
+            return g;
         }
 
-        [Test] public void Inicio_ComSaveValido_ContinuaENovaPedeConfirmacao()
+        static List<SlotViewModel> Slots(params SlotViewModel[] s) => new List<SlotViewModel>(s);
+
+        [Test] public void Inicio_SemCarreira_ContinuarDesligadoComMotivo()
         {
-            var vm = StartScreenViewModel.From(hasValidSave: true, loadError: null);
+            var vm = StartScreenViewModel.From(Slots(SlotViewModel.From(0, null, null), SlotViewModel.From(1, null, null)), -1);
+            Assert.IsFalse(vm.CanContinue);
+            Assert.AreEqual("Nenhuma carreira salva.", vm.ContinueBlockedReason);
+        }
+
+        [Test] public void Inicio_ComCarreira_MostraTimeAnoERodada()
+        {
+            var vm = StartScreenViewModel.From(Slots(SlotViewModel.From(0, null, "ruim"), SlotViewModel.From(1, Carreira(4), null)), 1);
             Assert.IsTrue(vm.CanContinue);
+            Assert.AreEqual("Real Serra Alta", vm.CareerTeam);
+            Assert.AreEqual("Temporada 2026, rodada 5 de 14", vm.CareerDetails);
             Assert.AreEqual("", vm.ContinueBlockedReason);
-            Assert.IsTrue(vm.NewSeasonNeedsConfirmation);
-            StringAssert.Contains("substitui", vm.ConfirmationText);
         }
 
-        [Test] public void Inicio_ComSaveRuim_MostraErro_NaoContinua_NovaSemConfirmar()
+        [Test] public void Inicio_SoComArquivoRuim_NaoContinua_EExplica()
         {
-            var vm = StartScreenViewModel.From(hasValidSave: false, loadError: "O arquivo de save está vazio.");
+            var vm = StartScreenViewModel.From(Slots(SlotViewModel.From(0, null, "O arquivo de save está vazio.")), -1);
             Assert.IsFalse(vm.CanContinue);
-            Assert.AreEqual("O save não pôde ser aberto.", vm.ContinueBlockedReason);
-            Assert.AreEqual("O arquivo de save está vazio.", vm.ErrorText);
-            Assert.IsFalse(vm.NewSeasonNeedsConfirmation, "o save ruim é guardado à parte, não substituído");
+            StringAssert.Contains("Carregar Jogo", vm.ContinueBlockedReason);
+        }
+
+        [Test] public void Slot_TextosDeCadaSituacao()
+        {
+            var vazio = SlotViewModel.From(2, null, null);
+            Assert.IsTrue(vazio.IsEmpty);
+            Assert.AreEqual("Vazio", vazio.Title);
+            var ruim = SlotViewModel.From(0, null, "O arquivo de save está vazio.");
+            Assert.IsFalse(ruim.IsEmpty || ruim.CanLoad);
+            Assert.AreEqual("O arquivo de save está vazio.", ruim.Details);
+            StringAssert.Contains("guardado à parte", ScreenTexts.ReplaceSlotConfirm(ruim));
+            var fim = Carreira(14);
+            fim.State.Phase = WeekPhase.FimDeTemporada;
+            var cheio = SlotViewModel.From(1, fim, null);
+            Assert.AreEqual("Temporada 2026 encerrada", cheio.Details);
+            StringAssert.Contains("O Slot 2 já tem a carreira Real Serra Alta", ScreenTexts.ReplaceSlotConfirm(cheio));
+            StringAssert.Contains("Não dá para desfazer", ScreenTexts.DeleteSlotConfirm(cheio));
+        }
+
+        [Test] public void Times_DoMaisForteAoMaisFraco()
+        {
+            var rows = TeamChoiceViewModel.From(GameDataProvider.Load()).Rows;
+            Assert.AreEqual(8, rows.Count);
+            CollectionAssert.AreEqual(new[] { 4, 4, 3, 3, 2, 2, 1, 1 }, rows.ConvertAll(r => r.Strength));
+            Assert.AreEqual("Muito forte", rows[0].StrengthText);
+            Assert.AreEqual("Fraco", rows[7].StrengthText);
         }
 
         [Test] public void AppFlow_RaizesSaoInicioSemanaEFim()
@@ -161,8 +194,6 @@ namespace Game.App.Tests
             Assert.AreEqual("Esta tela chega numa próxima versão.", ScreenTexts.ScreenNotReady);
             Assert.AreEqual("Não foi possível salvar: disco cheio", ScreenTexts.SaveFailed("disco cheio"));
             Assert.AreEqual("Não foi possível abrir a tela: x", ScreenTexts.ScreenFailed("x"));
-            Assert.AreEqual("Não foi possível abrir o save: x", ScreenTexts.SaveOpenFailed("x"));
-            Assert.AreEqual("Não foi possível guardar o save ruim à parte: x", ScreenTexts.SetAsideFailed("x"));
             Assert.AreEqual("Não foi possível começar a temporada: x", ScreenTexts.NewSeasonFailed("x"));
         }
     }

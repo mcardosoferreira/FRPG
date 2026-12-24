@@ -3,14 +3,14 @@ using UnityEngine.UIElements;
 
 namespace Game.UI
 {
-    // Tela inicial: "Continuar" e "Nova temporada". As regras (quando continuar, quando confirmar,
-    // qual mensagem) vêm do StartScreenViewModel.
+    // Tela inicial: "Continuar" (a carreira usada por último), "Carregar Jogo" e "Iniciar novo jogo".
+    // As regras (quando continuar, qual motivo) vêm do StartScreenViewModel.
     public class InicioScreen : IScreen
     {
         GameApp app;
-        StartScreenViewModel vm;
-        Button continuar, novaTemporada;
-        Label motivoContinuar, erroSave;
+        int slotRecente;
+        Button continuar;
+        Label time, momento, motivo;
 
         public ScreenId Id => ScreenId.Inicio;
 
@@ -18,28 +18,29 @@ namespace Game.UI
         {
             var root = uxml.Instantiate();
             continuar = root.Q<Button>("continuar");
-            novaTemporada = root.Q<Button>("nova-temporada");
-            motivoContinuar = root.Q<Label>("motivo-continuar");
-            erroSave = root.Q<Label>("erro-save");
+            time = root.Q<Label>("carreira-time");
+            momento = root.Q<Label>("carreira-momento");
+            motivo = root.Q<Label>("motivo-continuar");
+            root.Q<Label>("versao").text = ScreenTexts.Version;
+            foreach (var filho in continuar.Children()) filho.pickingMode = PickingMode.Ignore;
 
-            UiKit.OnClick(continuar, () => app.Continue());
-            UiKit.OnClick(novaTemporada, AoPedirNovaTemporada);
+            UiKit.OnClick(continuar, () => app.LoadGame(slotRecente));
+            UiKit.OnClick(root.Q<Button>("carregar-jogo"), () => app.Show(ScreenId.Carreiras));
+            UiKit.OnClick(root.Q<Button>("novo-jogo"), () => app.Show(ScreenId.EscolhaTime));
             return root;
         }
 
         public void Refresh(GameApp app, object arg)
         {
             this.app = app;
-            vm = StartScreenViewModel.From(app.Session != null, app.LoadError);
+            var vm = StartScreenViewModel.From(app.ReadSlots(out slotRecente), slotRecente);
             continuar.SetEnabled(vm.CanContinue);
-            motivoContinuar.text = vm.ContinueBlockedReason;
-            erroSave.text = vm.ErrorText;
-        }
-
-        void AoPedirNovaTemporada()
-        {
-            if (vm.NewSeasonNeedsConfirmation) app.Confirm(vm.ConfirmationText, app.NewSeason);
-            else app.NewSeason();
+            time.text = vm.CareerTeam;
+            momento.text = vm.CareerDetails;
+            UiKit.SetShown(time, vm.CanContinue);
+            UiKit.SetShown(momento, vm.CanContinue);
+            motivo.text = vm.ContinueBlockedReason;
+            UiKit.SetShown(motivo, !vm.CanContinue);
         }
     }
 }

@@ -44,7 +44,7 @@ namespace Game.PlayMode.Tests
             if (Directory.Exists(pasta)) Directory.Delete(pasta, true);
         }
 
-        string SavePath => Path.Combine(pasta, SaveStore.FileName);
+        string SavePath => Path.Combine(pasta, SaveStore.FileName(0));
 
         // Um jogador de linha com uma oferta pendente de 3 traços.
         static Player DarOferta(GameSession g)
@@ -65,7 +65,6 @@ namespace Game.PlayMode.Tests
             yield return null;
             Assert.AreEqual(ScreenId.PosJogo, app.Current);
             Assert.AreEqual(1, g.State.CurrentRound);
-            Assert.AreEqual(g.Save(), File.ReadAllText(SavePath), "fechar a rodada salva");
             Assert.IsNotEmpty(app.Root.Q<Label>("placar").text);
             CollectionAssert.Contains(new[] { "Vitória", "Empate", "Derrota" }, app.Root.Q<Label>("resultado").text);
             Assert.IsNotEmpty(app.Root.Q<Label>("posicao").text);
@@ -156,7 +155,6 @@ namespace Game.PlayMode.Tests
             Assert.AreEqual(ScreenId.Semana, app.Current);
             Assert.IsEmpty(p.PendingTraitOffers);
             CollectionAssert.Contains(p.TraitIds, oferta[1]);
-            Assert.AreEqual(g.Save(), File.ReadAllText(SavePath), "escolher o traço salva");
             Assert.IsFalse(Visivel(app.Root.Q<Button>("escolher-traco")), "sem oferta o botão some");
             Assert.IsFalse(Visivel(app.Root.Q<Button>("menu-elenco").Q<Label>("contagem")), "e a contagem do menu também");
             CollectionAssert.IsEmpty(excecoes);
@@ -261,7 +259,6 @@ namespace Game.PlayMode.Tests
             Assert.AreEqual(ScreenId.PosJogo, app.Current);
             Assert.IsEmpty(jovem.PendingTraitOffers);
             Assert.IsNotEmpty(jovem.TraitIds);
-            Assert.AreEqual(g.Save(), File.ReadAllText(SavePath));
             Clicar(app.Root.Q<Button>("continuar"));
             yield return null;
             Assert.AreEqual(ScreenId.Semana, app.Current);
@@ -269,14 +266,14 @@ namespace Game.PlayMode.Tests
         }
 
         // Temporada inteira: 13 rodadas no automático, a última pela interface. Depois do pós-jogo vem o
-        // fim da temporada; "Continuar" da tela inicial também chega nele; "Nova temporada" funciona dali.
-        [UnityTest] public IEnumerator FimDeTemporada_AposUltimaRodada_MostraResumo_ENovaTemporadaFunciona()
+        // fim da temporada; "Continuar" da tela inicial também chega nele; "Iniciar novo jogo" leva aos times.
+        [UnityTest] public IEnumerator FimDeTemporada_AposUltimaRodada_MostraResumo_ENovoJogoLevaAosTimes()
         {
             yield return HubPronto();
             var app = App;
             var g = app.Session;
             while (g.State.CurrentRound < g.State.Schedule.Count - 1) SeasonAutoPilot.PlayWeek(g);
-            app.Act(() => { }); // grava o estado e atualiza a tela
+            app.Act(() => { }); // atualiza a tela
             app.Show(ScreenId.Semana);
             yield return null;
             app.Act(() => { while (g.State.PendingEvents.Count > 0) g.ResolveEvent(0, 0); });
@@ -298,39 +295,42 @@ namespace Game.PlayMode.Tests
             Assert.AreEqual(vm.BoardText, app.Root.Q<Label>("objetivo").text);
             Assert.AreEqual(g.State.Teams.Count, app.Root.Q("tabela").childCount);
             Assert.AreEqual(vm.Players.Count, app.Root.Q<ScrollView>("historia").Query<Label>().ToList().Count);
-            Assert.AreEqual(g.Save(), File.ReadAllText(SavePath), "o fim da temporada está salvo");
 
             // Esc não faz nada aqui.
             app.Back();
             yield return null;
             Assert.AreEqual(ScreenId.FimDeTemporada, app.Current);
 
-            // Pela tela inicial, "Continuar" abre o fim da temporada (sem ler a partida da rodada).
-            Clicar(app.Root.Q<Button>("menu"));
+            // Pelas configurações, salvar e voltar ao início; "Continuar" abre o fim da temporada.
+            Clicar(app.Root.Q<Button>("configuracoes"));
+            yield return null;
+            Clicar(app.Root.Q<Button>("voltar-inicio"));
+            yield return null;
+            Clicar(app.Root.Q<Button>("salvar-e-sair"));
             yield return null;
             Assert.AreEqual(ScreenId.Inicio, app.Current);
             Clicar(app.Root.Q<Button>("continuar"));
             yield return null;
             Assert.AreEqual(ScreenId.FimDeTemporada, app.Current);
 
-            // "Nova temporada" pede confirmação; Cancelar não muda nada.
+            // "Iniciar novo jogo" com algo não salvo pergunta; Cancelar não muda nada.
             string saveFim = File.ReadAllText(SavePath);
-            Clicar(app.Root.Q<Button>("nova-temporada"));
+            app.Act(() => app.Session.State.Coach.SkillPoints++);
+            Clicar(app.Root.Q<Button>("novo-jogo"));
             yield return null;
-            Assert.IsNotNull(app.Root.Q<Button>("confirmar"));
             Clicar(app.Root.Q<Button>("cancelar"));
             yield return null;
             Assert.AreEqual(ScreenId.FimDeTemporada, app.Current);
-            Assert.AreEqual(saveFim, File.ReadAllText(SavePath));
 
-            Clicar(app.Root.Q<Button>("nova-temporada"));
+            Clicar(app.Root.Q<Button>("novo-jogo"));
             yield return null;
-            Clicar(app.Root.Q<Button>("confirmar"));
+            Clicar(app.Root.Q<Button>("sair-sem-salvar"));
             yield return null;
-            Assert.AreEqual(ScreenId.Semana, app.Current);
-            Assert.IsFalse(app.Session.IsSeasonOver);
-            StringAssert.StartsWith("Rodada 1 de 14,", app.Root.Q<Label>("rodada").text);
-            Assert.AreNotEqual(saveFim, File.ReadAllText(SavePath), "a temporada nova sobrescreveu o save");
+            Assert.AreEqual(ScreenId.EscolhaTime, app.Current);
+            Assert.AreEqual(saveFim, File.ReadAllText(SavePath));
+            app.Back();
+            yield return null;
+            Assert.AreEqual(ScreenId.Inicio, app.Current);
             CollectionAssert.IsEmpty(excecoes);
         }
 

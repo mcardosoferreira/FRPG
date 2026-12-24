@@ -95,7 +95,7 @@
 }
 
 /* Volta à tela inicial (nova temporada). */
-.topo__inicio {
+.topo__configuracoes {
     font-size: 18px;
     color: #CDEBD8;
     background-color: rgba(0, 0, 0, 0);
@@ -106,7 +106,7 @@
     margin: 0 0 0 20px;
 }
 
-.topo__inicio:hover { background-color: var(--topo-bloco); }
+.topo__configuracoes:hover { background-color: var(--topo-bloco); }
 
 .topo__partida {
     flex-grow: 1;
@@ -1300,3 +1300,111 @@
     white-space: normal;
     margin-bottom: 10px;
 }
+
+/* ---------- Abertura: tela inicial, escolha de time e slots ---------- */
+
+/* Para trocar a imagem, substitua Fundos/tela-inicial.png (de preferência 16:9, com a direita mais vazia). */
+.inicio,
+.tela--com-fundo {
+    background-image: url("../Fundos/tela-inicial.png");
+    background-size: cover;
+    background-position: left center;
+}
+
+.inicio {
+    flex-grow: 1;
+    flex-direction: row;
+    justify-content: flex-end;
+    align-items: center;
+    padding: 36px 110px 36px 36px;
+}
+
+.inicio__menu { width: 520px; }
+
+.inicio__titulo {
+    -unity-font-definition: url("../Fonts/BigShoulders-Bold.ttf");
+    font-size: 104px;
+    margin: 0;
+    padding: 0;
+}
+
+.inicio__subtitulo { font-size: 24px; color: #CDEBD8; margin: 0 0 36px 4px; padding: 0; }
+
+.inicio__botao {
+    font-size: 26px;
+    min-height: 76px;
+    margin: 0 0 16px 0;
+    padding: 10px 28px;
+    -unity-text-align: middle-left;
+    background-color: rgba(15, 19, 17, 0.82);
+}
+
+.inicio__botao:hover { background-color: var(--caixa); }
+
+.inicio__continuar { background-color: var(--verde-botao); align-items: stretch; }
+.inicio__continuar:hover { background-color: #1D9A4D; }
+.inicio__continuar > .unity-label { margin: 0; padding: 0; }
+.inicio__continuar-titulo { font-size: 32px; }
+.inicio__carreira-time { font-size: 23px; margin-top: 6px; white-space: normal; }
+.inicio__carreira-momento { -unity-font-definition: url("../Fonts/InstrumentSans-Regular.ttf"); font-size: 21px; color: #D9F2E2; }
+.inicio__motivo { color: #CDD8D2; margin: -8px 0 16px 4px; }
+.inicio__versao { position: absolute; left: 30px; bottom: 22px; font-size: 20px; color: #CDD8D2; margin: 0; }
+
+.tela--com-fundo { align-items: center; justify-content: center; }
+
+.painel--abertura {
+    width: 1100px;
+    max-width: 100%;
+    max-height: 100%;
+    flex-shrink: 1;
+    padding: 28px 34px;
+    background-color: rgba(26, 32, 29, 0.96);
+}
+
+.painel--abertura > .anotacao { margin: 4px 0 18px 0; padding: 0; flex-shrink: 0; }
+.painel--abertura > .linha-botoes { flex-shrink: 0; }
+
+.linha-time {
+    flex-direction: row;
+    align-items: center;
+    height: 66px;
+    flex-shrink: 0;
+    margin: 0 8px 8px 0;
+    padding: 0 22px;
+    font-size: 23px;
+    color: var(--texto);
+    background-color: var(--caixa);
+    border-width: 2px;
+    border-color: var(--linha);
+    border-radius: 12px;
+}
+
+.linha-time:hover { border-color: #7C8B83; }
+.linha-time--marcada, .linha-time--marcada:hover { border-color: var(--destaque); background-color: var(--destaque-fundo); }
+.linha-time__nome { -unity-font-definition: url("../Fonts/InstrumentSans-Bold.ttf"); flex-grow: 1; flex-shrink: 1; -unity-text-align: middle-left; margin: 0; }
+.linha-time__forca { font-size: 20px; color: var(--apagado); margin: 0 18px 0 12px; }
+.linha-time__pontos { flex-direction: row; flex-shrink: 0; }
+.ponto-forca { width: 26px; height: 10px; margin-left: 5px; border-radius: 5px; background-color: var(--trilho); }
+.ponto-forca--cheio { background-color: var(--verde); }
+
+.linha-slot {
+    flex-direction: row;
+    align-items: center;
+    min-height: 116px;
+    margin-bottom: 12px;
+    padding: 14px 22px;
+    background-color: var(--caixa);
+    border-width: 1px;
+    border-color: var(--linha);
+    border-radius: 12px;
+}
+
+.linha-slot--vazia { background-color: rgba(0, 0, 0, 0); }
+.linha-slot__numero { font-size: 20px; color: var(--apagado); width: 90px; flex-shrink: 0; margin: 0; }
+.linha-slot__textos { flex-grow: 1; flex-shrink: 1; flex-basis: 0; }
+.linha-slot__textos > .anotacao { margin: 4px 0 0 0; padding: 0; }
+.linha-slot__titulo { -unity-font-definition: url("../Fonts/InstrumentSans-Bold.ttf"); font-size: 26px; margin: 0; padding: 0; white-space: normal; }
+.linha-slot--vazia .linha-slot__titulo { color: var(--apagado); }
+.linha-slot > .botao { margin: 0 0 0 12px; flex-shrink: 0; }
+.modal > .coluna-botoes { margin-top: 8px; }
+.modal > .coluna-botoes > .botao { margin: 0 0 12px 0; }

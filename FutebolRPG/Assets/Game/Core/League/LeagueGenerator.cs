@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace Game.Core
 {
@@ -31,7 +32,9 @@ namespace Game.Core
             }
         }
 
-        public static List<Team> Generate(GameData data, IRandom rng)
+        // userTeam: o time escolhido pelo jogador; cada time tem então a força dele (names.json).
+        // null (simulações e testes): times e forças sorteados, com o do usuário sempre no nível 2.
+        public static List<Team> Generate(GameData data, IRandom rng, string userTeam = null)
         {
             var t = data.Tuning;
             int shapeTotal = 0;
@@ -39,9 +42,20 @@ namespace Game.Core
             if (t.SquadSize != shapeTotal)
                 throw new InvalidOperationException("SquadSize (" + t.SquadSize + ") não bate com a composição do elenco (" + shapeTotal + ").");
 
-            var tiers = DrawTiers(rng);
             var teamNames = new List<string>(data.Names.TeamNames);
-            Shuffle(teamNames, rng);
+            int[] tiers;
+            if (userTeam == null)
+            {
+                tiers = DrawTiers(rng);
+                Shuffle(teamNames, rng);
+            }
+            else
+            {
+                if (!teamNames.Remove(userTeam)) throw new ArgumentException("Time desconhecido: " + userTeam);
+                Shuffle(teamNames, rng);
+                teamNames.Insert(UserTeamIndex, userTeam);
+                tiers = teamNames.Select(n => data.Names.TeamTiers[Array.IndexOf(data.Names.TeamNames, n)]).ToArray();
+            }
             var usedNames = new HashSet<string>();
 
             var teams = new List<Team>();

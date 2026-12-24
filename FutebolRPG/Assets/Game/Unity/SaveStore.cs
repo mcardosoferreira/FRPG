@@ -11,30 +11,32 @@ namespace Game.Unity
         public string Error;
     }
 
-    // Guarda a temporada num único arquivo (temporada.json) dentro de uma pasta.
+    // Guarda uma carreira num arquivo (o do slot dela) dentro de uma pasta.
     // No jogo a pasta é Application.persistentDataPath; nos testes, uma pasta temporária.
     public class SaveStore
     {
-        public const string FileName = "temporada.json";
+        public static string FileName(int slot) => "carreira-" + (slot + 1) + ".json";
         const string TempSuffix = ".tmp";
         const string BackupSuffix = ".bak";
         const string BrokenSuffix = ".corrompido";
 
         readonly string directory;
+        readonly int slot;
 
-        public SaveStore(string directory)
+        public SaveStore(string directory, int slot = 0)
         {
+            this.slot = slot;
             this.directory = directory;
         }
 
-        public string FilePath => Path.Combine(directory, FileName);
+        public string FilePath => Path.Combine(directory, FileName(slot));
 
         public bool HasSave => File.Exists(FilePath);
 
         // Escrita atômica: se o jogo fechar no meio, sobra o arquivo antigo inteiro, nunca um pedaço.
-        // 1) grava tudo em temporada.json.tmp;
-        // 2) o temporada.json atual vira temporada.json.bak;
-        // 3) o .tmp assume o nome temporada.json.
+        // 1) grava tudo em carreira-N.json.tmp;
+        // 2) o arquivo atual vira carreira-N.json.bak;
+        // 3) o .tmp assume o nome do arquivo.
         public void Write(string json)
         {
             Directory.CreateDirectory(directory);
@@ -80,7 +82,7 @@ namespace Game.Unity
             }
         }
 
-        // Guarda o save ruim como temporada.json.corrompido (não apaga), para liberar uma nova temporada.
+        // Guarda o save ruim como carreira-N.json.corrompido (não apaga), para liberar o slot.
         // Se já houver um .corrompido de antes, ele é substituído pelo mais recente.
         public void SetAsideBroken()
         {
@@ -90,6 +92,23 @@ namespace Game.Unity
                 File.Replace(FilePath, broken, null);
             else
                 File.Move(FilePath, broken);
+        }
+
+        // Quando a carreira foi salva ou carregada pela última vez: é a data do próprio arquivo.
+        public DateTime LastUsedUtc => File.GetLastWriteTimeUtc(FilePath);
+
+        // Marca como a carreira usada agora. Se o arquivo não deixar, só a ordem do "Continuar" fica como estava.
+        public void MarkUsed()
+        {
+            try { File.SetLastWriteTimeUtc(FilePath, DateTime.UtcNow); }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { }
+        }
+
+        // Apaga a carreira do slot e a versão anterior dela. Um .corrompido guardado à parte fica.
+        public void Delete()
+        {
+            File.Delete(FilePath);
+            File.Delete(FilePath + BackupSuffix);
         }
 
         static LoadResult Fail(string message) => new LoadResult { Error = message };
