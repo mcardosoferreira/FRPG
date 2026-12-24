@@ -5,6 +5,7 @@ namespace FutebolRPG.Prototipo
     {
         public AjustesJogo()
         {
+            Passo = 0.03125; // 1/32 s: a partir daqui, diminuir quase não muda os gols (comando passos5)
             CampoX = 50; CampoY = 32; VelocidadeNaChegada = 7;
             // Campo curto: pouca corrida chega à velocidade máxima, então a distância entre os jogadores é menor.
             VelocidadeNo1 = 6.7; VelocidadeNo20 = 8.2; AceleracaoNo1 = 3.65; AceleracaoNo20 = 4.8;
@@ -12,6 +13,9 @@ namespace FutebolRPG.Prototipo
         }
 
         public double Duracao = 300;      // segundos
+        // De quanto em quanto tempo os jogadores olham o jogo e escolhem para onde ir. É regra do jogo, separada
+        // do Passo, que é só a precisão da conta de movimento e contato. Deve ser múltiplo do Passo.
+        public double Pensar = 0.25;
         public double LarguraDoGol = 3.6;  // metros
 
         // Com a bola.
@@ -80,14 +84,14 @@ namespace FutebolRPG.Prototipo
     public class Crencas
     {
         // Receber um passe naquele ponto, com espaço e com adversário perto.
-        public double[] Recebe = { 0.319, 0.184, 0.060, 0.024, 0.010, -0.012, -0.041, -0.048, -0.059 };
-        public double[] RecebeMarcado = { 0.254, 0.140, 0.058, 0.019, 0.006, -0.013, -0.021, -0.039, -0.036 };
+        public double[] Recebe = { 0.309, 0.155, 0.042, 0.020, 0.002, -0.016, -0.031, -0.034, -0.049 };
+        public double[] RecebeMarcado = { 0.266, 0.101, 0.037, 0.011, -0.010, -0.015, -0.019, -0.040, -0.039 };
         // Chegar conduzindo.
-        public double[] Conduz = { 0.466, 0.206, 0.102, 0.058, 0.025, -0.004, -0.027, -0.070, -0.062 };
-        public double[] ConduzMarcado = { 0.471, 0.161, 0.094, 0.048, 0.020, 0.003, -0.004, -0.014, -0.002 };
+        public double[] Conduz = { 0.460, 0.195, 0.097, 0.059, 0.010, -0.014, -0.028, -0.034, -0.052 };
+        public double[] ConduzMarcado = { 0.474, 0.164, 0.092, 0.049, 0.018, 0.005, -0.009, -0.012, -0.007 };
         // Tomar a bola do adversário.
-        public double[] Rouba = { 0.488, 0.232, 0.105, 0.053, 0.019, -0.004, -0.015, -0.026, -0.020 };
-        public double GoleiroRecebe = -0.042, ChuteErrado = 0.067, Chutao = 0.011;
+        public double[] Rouba = { 0.487, 0.185, 0.100, 0.041, 0.014, -0.002, -0.013, -0.026, -0.020 };
+        public double GoleiroRecebe = -0.033, ChuteErrado = 0.048, Chutao = 0.008;
     }
 
     public class Ficha

@@ -14,6 +14,7 @@ namespace FutebolRPG.Prototipo
     //   conferir5 [jogos], pagina5 [arquivo], assinatura5: o mesmo para o jogo 5×5
     //   diagnostico5      o que acontece nos jogos 5×5 e quanto rende cada ação
     //   calibrar5 [vezes] mede as crenças dos jogadores, para copiar em AjustesJogo.cs
+    //   passos5 [Ajuste=valor ...]  o mesmo jogo com passos menores
     //   saldos5 [Ajuste=valor ...]  vantagem de cada atributo, trocando ajustes só nesta medição
     //   assinatura        um número que resume muitos passes, para comparar ambientes
     // Sai com 0 se deu certo, 1 se uma regra falhou e 2 se o comando está errado.
@@ -30,6 +31,7 @@ namespace FutebolRPG.Prototipo
             if (comando == "pagina" && args.Length <= 2) { Pagina(args.Length > 1 ? args[1] : Path.Combine("Reports", "passe.html")); return 0; }
             if (comando == "assinatura" && args.Length == 1) { Console.WriteLine(Assinatura(new Ajustes()).ToString("x16")); return 0; }
             if (comando == "calibrar5" && args.Length >= 1) { Medidas.Calibrar(args.Length > 1 ? int.Parse(args[1]) : 8, 500, args.Skip(2).ToArray()); return 0; }
+            if (comando == "passos5") { Medidas.Passos(2000, args.Skip(1).ToArray()); return 0; }
             if (comando == "saldos5") { Medidas.Saldos(args.Skip(1).ToArray()); return 0; }
             if (comando == "conferir5" && args.Length <= 2) return Medidas.Conferir(args.Length > 1 ? int.Parse(args[1]) : 1000);
             if (comando == "pagina5" && args.Length <= 2) { Pagina5.Gerar(args.Length > 1 ? args[1] : Path.Combine("Reports", "5x5.html")); return 0; }

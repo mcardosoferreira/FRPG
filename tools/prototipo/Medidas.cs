@@ -113,8 +113,8 @@ namespace FutebolRPG.Prototipo
                 return Do(0) == p.Times[0].Gols && Do(1) == p.Times[1].Gols;
             });
             Ver("Os lances registrados explicam o placar", placares, "200 jogos conferidos");
-            var fino = Medir(Iguais(), new AjustesJogo { Passo = 0.125 }, jogos / 2);
-            Ver("Passo menor não muda o tipo de jogo", Math.Abs(fino.PorJogo(x => x.Gols) / igual.PorJogo(x => x.Gols) - 1) < 0.25, $"gols {N(igual.PorJogo(x => x.Gols))} com 0,25 s e {N(fino.PorJogo(x => x.Gols))} com 0,125 s");
+            double usado = lados.PorJogo(x => x.Gols), fino = Medir(Iguais(), new AjustesJogo { Passo = a.Passo / 2 }, jogos * 4, novos).PorJogo(x => x.Gols);
+            Ver("Passo menor não muda o resultado", Math.Abs(fino / usado - 1) < 0.1, $"gols {N(usado)} com 1/32 s e {N(fino)} com 1/64 s, diferença de {N(100 * Math.Abs(fino / usado - 1), 0)}%");
 
             var saldos = new List<(string nome, double saldo, double erro)>();
             Media Forte(string n) { var f = Medir(Com(n, 15), a, jogos * 2, novos); saldos.Add((n, f.Saldo, f.ErroDoSaldo)); return f; }
@@ -161,7 +161,7 @@ namespace FutebolRPG.Prototipo
                 var p = SimuladorDeJogo.Jogar(Iguais(), a, new XorShiftRandom(Semente + (ulong)i), true);
                 foreach (var d in p.Decisoes)
                 {
-                    var o = d.Opcoes[d.Escolhida]; var f = p.Fotos[(int)Math.Round(d.Tempo / a.Passo)];
+                    var o = d.Opcoes[d.Escolhida]; var f = p.Fotos[(int)Math.Round(d.Tempo / a.Pensar)];
                     Mais(o.Acao + (d.Jogador % 5 == 0 ? " (goleiro)" : ""), (o.Ponto - f.Jogadores[d.Jogador]).Tamanho);
                 }
                 // Como nasce cada gol: o último lance antes do chute e onde o time ganhou a bola.
@@ -173,7 +173,7 @@ namespace FutebolRPG.Prototipo
                     var antes = p.Eventos[k];
                     Mais("gol depois de " + antes.Lance, p.Eventos[g].Tempo - antes.Tempo);
                     while (k > 0 && !Ganhou(p.Eventos[k], time)) k--;
-                    var foto = p.Fotos[Math.Min(p.Fotos.Count - 1, (int)Math.Round(p.Eventos[k].Tempo / a.Passo))];
+                    var foto = p.Fotos[Math.Min(p.Fotos.Count - 1, (int)Math.Round(p.Eventos[k].Tempo / a.Pensar))];
                     double ataque = time == 0 ? a.CampoX - foto.Bola.X : foto.Bola.X;
                     Mais("gol com a bola ganha " + (ataque < 17 ? "perto do gol" : ataque < 33 ? "no meio" : "atrás") + ", por " + p.Eventos[k].Lance, p.Eventos[g].Tempo - p.Eventos[k].Tempo);
                 }
@@ -182,14 +182,14 @@ namespace FutebolRPG.Prototipo
                     Mais("evento " + e.Lance, 0);
                     if (e.Decisao >= 0 && p.Decisoes[e.Decisao].Opcoes[p.Decisoes[e.Decisao].Escolhida].Acao == Acao.Chutar && e.Lance != Lance.Chute)
                     {
-                        var c = p.Decisoes[e.Decisao]; var f0 = p.Fotos[(int)Math.Round(c.Tempo / a.Passo)]; var g = new Vetor(c.Jogador < 5 ? a.CampoX : 0, a.CampoY / 2);
+                        var c = p.Decisoes[e.Decisao]; var f0 = p.Fotos[(int)Math.Round(c.Tempo / a.Pensar)]; var g = new Vetor(c.Jogador < 5 ? a.CampoX : 0, a.CampoY / 2);
                         double dist = (g - f0.Jogadores[c.Jogador]).Tamanho; int goleiro = c.Jogador < 5 ? 5 : 0;
                         Mais($"chute de {(int)(dist / 8) * 8:00} m -> {e.Lance}", (f0.Jogadores[goleiro] - g).Tamanho);
                     }
                     if (e.Decisao < 0 || (e.Lance != Lance.Passe && e.Lance != Lance.PasseErrado && e.Lance != Lance.ParaFora)) continue;
                     var d = p.Decisoes[e.Decisao]; var o = d.Opcoes[d.Escolhida];
                     if (o.Acao != Acao.Passar || o.Chance < 0.85) continue;
-                    var antes = p.Fotos[(int)Math.Round(d.Tempo / a.Passo)];
+                    var antes = p.Fotos[(int)Math.Round(d.Tempo / a.Pensar)];
                     string de = e.Lance == Lance.ParaFora ? "saiu" : e.Lance == Lance.Passe ? (e.Outro == o.Para ? "alvo" : "outro companheiro") : "adversário vaga " + e.Outro % 5;
                     Mais("passe fácil -> " + de, (o.Ponto - antes.Jogadores[d.Jogador]).Tamanho);
                 }
@@ -242,7 +242,7 @@ namespace FutebolRPG.Prototipo
             void Mais(string nome, double t, int quem, bool separa)
             {
                 if (t > a.Duracao - janela) return; // sem tempo para ver no que deu
-                var f = p.Fotos[Math.Min(p.Fotos.Count - 1, (int)Math.Round(t / a.Passo))];
+                var f = p.Fotos[Math.Min(p.Fotos.Count - 1, (int)Math.Round(t / a.Pensar))];
                 int time = quem / 5; var eu = f.Jogadores[quem];
                 double d = (eu - new Vetor(time == 0 ? a.CampoX : 0, a.CampoY / 2)).Tamanho;
                 double perto = Enumerable.Range(0, 10).Where(k => k / 5 != time).Min(k => (f.Jogadores[k] - eu).Tamanho);
@@ -281,7 +281,7 @@ namespace FutebolRPG.Prototipo
                 foreach (var d in p.Decisoes)
                 {
                     int time = d.Jogador / 5; var o = d.Opcoes[d.Escolhida];
-                    var eu = p.Fotos[(int)Math.Round(d.Tempo / a.Passo)].Jogadores[d.Jogador];
+                    var eu = p.Fotos[(int)Math.Round(d.Tempo / a.Pensar)].Jogadores[d.Jogador];
                     double x = time == 0 ? eu.X : a.CampoX - eu.X, dx = (o.Ponto.X - eu.X) * (time == 0 ? 1 : -1);
                     string onde = x < 17 ? "1 defesa" : x < 33 ? "2 meio" : "3 ataque", rumo = o.Acao == Acao.Passar || o.Acao == Acao.Conduzir ? (dx > 1 ? " à frente" : dx < -1 ? " para trás" : " de lado") : "";
                     double rendeu = 0;
@@ -315,6 +315,17 @@ namespace FutebolRPG.Prototipo
             Console.WriteLine("  " + string.Join("  ", Atributos.Select(x => { var m = Medir(Com(x.nome, 15), a, 1000); return $"{x.nome} {(m.Saldo >= 0 ? "+" : "")}{N(m.Saldo)}"; })) + "  (± 0.06)");
         }
 
+        // O mesmo jogo com passos cada vez menores: os números deveriam ficar parecidos.
+        public static void Passos(int jogos, string[] trocas)
+        {
+            foreach (double passo in new[] { 0.25, 0.125, 0.0625, 0.03125, 0.015625 })
+            {
+                var a = Trocar(trocas); a.Passo = passo;
+                var relogio = Stopwatch.StartNew(); var m = Medir(Iguais(), a, jogos);
+                Console.WriteLine($"  passo {passo.ToString(Pt)} s, {N(relogio.Elapsed.TotalMilliseconds / jogos, 1)} ms por jogo em paralelo, erro nos gols ± {N(Math.Sqrt(m.PorJogo(x => x.Gols) / jogos))}"); Resumo(m);
+            }
+        }
+
         // Em que situação o jogador dá um chutão: de onde veio a bola, quem está perto e o que mais ele podia fazer.
         public static void Chutoes(int jogos)
         {
@@ -326,7 +337,7 @@ namespace FutebolRPG.Prototipo
                 {
                     var e = p.Eventos[k]; if (e.Lance != Lance.Chutao) continue;
                     var d = p.Decisoes[e.Decisao]; int time = e.Jogador / 5;
-                    var f = p.Fotos[(int)Math.Round(e.Tempo / a.Passo)]; var eu = f.Jogadores[e.Jogador];
+                    var f = p.Fotos[(int)Math.Round(e.Tempo / a.Pensar)]; var eu = f.Jogadores[e.Jogador];
                     double perto = Enumerable.Range(0, 10).Where(q => q / 5 != time).Min(q => (f.Jogadores[q] - eu).Tamanho);
                     double Melhor(Acao x) => d.Opcoes.Where(o => o.Acao == x).Select(o => o.Chance).DefaultIfEmpty(0).Max();
                     var depois = k + 1 < p.Eventos.Count ? p.Eventos[k + 1] : e;
