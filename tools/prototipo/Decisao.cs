@@ -26,7 +26,7 @@ namespace FutebolRPG.Prototipo
     }
 
     // Lista as opções, dá nota a cada uma e escolhe a maior nota vista.
-    // Nota = chance × valor se der certo − (1 − chance) × valor para o adversário se der errado.
+    // Nota = chance × o que rende se der certo − (1 − chance) × o que o adversário ganha se der errado.
     public class Avaliador
     {
         // Oito direções de condução; 0,7071 evita seno e cosseno.
@@ -52,7 +52,9 @@ namespace FutebolRPG.Prototipo
                     var ponto = j.Corpo.Posicao + new Vetor(dir.X * Frente(j.Time), dir.Y) * _a.Conducao;
                     if (ponto.X > 1 && ponto.X < _a.CampoX - 1 && ponto.Y > 1 && ponto.Y < _a.CampoY - 1) d.Opcoes.Add(Conducao(j, ponto, agora));
                 }
-                d.Opcoes.Add(Chute(j));
+                // Chutão, só apertado. Sem esta regra, todos afastam a bola e as crenças aprendem que tê-la atrás não vale nada.
+                var chute = Chute(j);
+                if (chute.Acao == Acao.Chutar || Apertado(j)) d.Opcoes.Add(chute);
             }
             for (int i = 0; i < d.Opcoes.Count; i++)
             {
@@ -63,32 +65,43 @@ namespace FutebolRPG.Prototipo
             return d;
         }
 
+        bool Apertado(Jogador j)
+        {
+            foreach (var m in _todos) if (m.Time != j.Time && (m.Corpo.Posicao - j.Corpo.Posicao).Tamanho < _a.Pressao) return true;
+            return false;
+        }
+
         // ---------- Valor do lugar ----------
 
         public static int Frente(int time) => time == 0 ? 1 : -1;
         public Vetor GolDe(int time) => new Vetor(time == 0 ? 0 : _a.CampoX, _a.CampoY / 2); // o gol que o time defende
         public Vetor GolContra(int time) => GolDe(1 - time);
 
-        public double Valor(Vetor p, int time)
+        // Faixa de 6 metros, com passagem suave de uma para a outra.
+        static double Ler(double[] crencas, double distancia)
         {
-            double faixa = Math.Max(0, ((p - GolContra(time)).Tamanho - 3) / 6);
-            int i = Math.Min((int)faixa, _a.Crencas.Length - 2);
-            return _a.Crencas[i] + (_a.Crencas[i + 1] - _a.Crencas[i]) * Math.Min(1, faixa - i);
+            double faixa = Math.Max(0, (distancia - 3) / 6);
+            int i = Math.Min((int)faixa, crencas.Length - 2);
+            return crencas[i] + (crencas[i + 1] - crencas[i]) * Math.Min(1, faixa - i);
         }
 
-        // Com marcador em cima, o mesmo lugar vale um pouco menos.
-        double ValorLivre(Vetor p, int time)
+        // Mistura as duas listas conforme a distância do adversário mais próximo do ponto.
+        double Valor(double[] livre, double[] marcado, Vetor p, int time)
         {
-            double perto = 6;
+            double perto = double.MaxValue, d = (p - GolContra(time)).Tamanho;
             foreach (var j in _todos) if (j.Time != time) perto = Math.Min(perto, (j.Corpo.Posicao - p).Tamanho);
-            return Valor(p, time) * (1 - _a.PesoDoEspaco * (1 - perto / 6));
+            double solto = Math.Max(0, Math.Min(1, (perto - _a.Marcado) / (_a.Livre - _a.Marcado)));
+            return solto * Ler(livre, d) + (1 - solto) * Ler(marcado, d);
         }
+
+        // O que o adversário ganha tomando a bola naquele ponto.
+        double Perda(Vetor p, int time) => _a.GostoPelaPosse + Ler(_a.Crencas.Rouba, (p - GolDe(time)).Tamanho);
+
+        // Só para comparar lugares sem a bola.
+        public double ValorDoLugar(Vetor p, int time) => Ler(_a.Crencas.Recebe, (p - GolContra(time)).Tamanho);
 
         // Chance de um erro com desvio padrão 1 ficar abaixo de x. Imita a curva normal usando só raiz.
         static double Curva(double x) { x *= 0.8; return 0.5 * (1 + x / Math.Sqrt(Math.Sqrt(1 + x * x * x * x))); }
-
-        double Nota(double chance, Vetor ponto, int time)
-            => chance * ValorLivre(ponto, time) - (1 - chance) * Valor(ponto, 1 - time);
 
         // ---------- Opções ----------
 
@@ -98,31 +111,34 @@ namespace FutebolRPG.Prototipo
             var de = j.Corpo.Posicao;
             var ponto = c.Corpo.Posicao + c.Corpo.Velocidade * 0.5;
             ponto = new Vetor(Math.Max(1, Math.Min(_a.CampoX - 1, ponto.X)), Math.Max(1, Math.Min(_a.CampoY - 1, ponto.Y)));
-            double chance = ChanceDoPasse(j, c, de, ponto, agora);
-            return new Opcao { Acao = Acao.Passar, Para = c.Id, Ponto = ponto, Chance = chance, Nota = Nota(chance, ponto, j.Time) };
+            double chance = ChanceDoPasse(j, c, de, ponto, agora, out var perda);
+            double vale = c.Goleiro ? _a.Crencas.GoleiroRecebe : Valor(_a.Crencas.Recebe, _a.Crencas.RecebeMarcado, ponto, j.Time);
+            return new Opcao { Acao = Acao.Passar, Para = c.Id, Ponto = ponto, Chance = chance, Nota = chance * vale - (1 - chance) * Perda(perda, j.Time) };
         }
 
         // Compara, ao longo do caminho, quando a bola passa e quando cada adversário chega.
         // Quanto maior o erro esperado do toque, menos vale uma folga pequena.
-        double ChanceDoPasse(Jogador j, Jogador c, Vetor de, Vetor ponto, double agora)
+        double ChanceDoPasse(Jogador j, Jogador c, Vetor de, Vetor ponto, double agora, out Vetor perda)
         {
+            perda = ponto;
             var reto = ponto - de;
             double distancia = reto.Tamanho;
             if (distancia < 2) return 0.05;
             var bola = new Bola(de, reto.Direcao, Bola.ForcaPara(distancia, _a.VelocidadeNaChegada, _a.FreioDaBola), _a.FreioDaBola);
-            double erro = 0.3 + _a.Desvio(j.Ficha.Passe) * distancia / 2.5;
+            double erro = 0.3 + _a.Desvio(_a.EscolheComPasse > 0 ? _a.EscolheComPasse : j.Ficha.Passe) * distancia / 2.5;
             double recebe = bola.Parada;
             for (double t = 0.1; t < bola.Parada; t += 0.1)
                 if (c.Corpo.TempoAte(bola.Em(t), _a.Alcance) + _a.Reacao <= t) { recebe = t; break; }
-            double chance = 1;
+            double chance = 1, maisPerigoso = 9;
             foreach (var m in _todos)
             {
                 if (m.Time == j.Time) continue;
                 double espera = Math.Max(_a.Reacao, m.ParadoAte - agora), folga = 9;
                 for (double t = 0.1; t <= recebe + 0.05; t += 0.1)
-                    {
+                {
                     double corrida = m.Corpo.TempoAte(bola.Em(t), _a.Alcance);
                     folga = Math.Min(folga, (corrida > 0 ? corrida + espera : 0) - t); // quem já está no caminho não precisa reagir
+                    if (folga < maisPerigoso) { maisPerigoso = folga; perda = bola.Em(t); }
                 }
                 chance *= Curva(folga / erro);
             }
@@ -138,7 +154,8 @@ namespace FutebolRPG.Prototipo
                 double folga = m.Corpo.TempoAte(ponto, _a.AlcanceDoDesarme) + Math.Max(0, m.ParadoAte - agora) - meu;
                 chance *= 1 - (1 - Curva(folga / 0.4)) * ChanceDeDesarme(m, j);
             }
-            return new Opcao { Acao = Acao.Conduzir, Ponto = ponto, Chance = chance, Nota = Nota(chance, ponto, j.Time) };
+            double vale = Valor(_a.Crencas.Conduz, _a.Crencas.ConduzMarcado, ponto, j.Time);
+            return new Opcao { Acao = Acao.Conduzir, Ponto = ponto, Chance = chance, Nota = chance * vale - (1 - chance) * Perda(j.Corpo.Posicao, j.Time) };
         }
 
         // O goleiro que sai nos pés usa Posicionamento no lugar de Defesa.
@@ -157,7 +174,7 @@ namespace FutebolRPG.Prototipo
                 if (melhor == null || chance > melhor.Chance) melhor = new Opcao { Acao = Acao.Chutar, Ponto = canto, Chance = chance };
             }
             if (melhor.Chance < _a.ChanceMinimaDeChute) melhor.Acao = Acao.Afastar; // sem chance de gol, é um chutão
-            melhor.Nota = melhor.Chance - (1 - melhor.Chance) * Valor(GolDe(1 - j.Time), 1 - j.Time);
+            melhor.Nota = melhor.Acao == Acao.Afastar ? _a.Crencas.Chutao - _a.GostoPelaPosse : melhor.Chance + (1 - melhor.Chance) * _a.Crencas.ChuteErrado;
             return melhor;
         }
 

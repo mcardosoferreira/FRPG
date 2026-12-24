@@ -32,7 +32,7 @@ namespace FutebolRPG.Prototipo
 
     public class NumerosDoTime
     {
-        public int Gols, Chutes, NoAlvo, Defesas, Passes, Certos, Disputas, Dribles, Decisoes;
+        public int Gols, Chutes, Chutoes, NoAlvo, Defesas, Passes, Certos, Disputas, Dribles, Decisoes;
         public double Posse, Perda; // Perda = soma de (melhor nota − nota da escolhida)
     }
 
@@ -66,7 +66,8 @@ namespace FutebolRPG.Prototipo
         double _t;
         // Com dono, a bola está no pé dele. Sem dono, segue _bola.
         Jogador _dono;
-        double _protegidaAte, _proximaDecisao;
+        double _protegidaAte, _proximaDecisao, _donoDesde, _dominaAte;
+        double _torto;           // metros que o passe em andamento desvia por metro andado
         Vetor _conduzPara;
         Bola _bola;
         Rola _rola;
@@ -114,6 +115,11 @@ namespace FutebolRPG.Prototipo
         {
             var d = _av.Decidir(_dono, _t, _rng);
             var o = d.Opcoes[d.Escolhida];
+            if (_dono.Goleiro && o.Chance < _a.PasseBomDoGoleiro && _t - _donoDesde < _a.GoleiroEspera)
+            {
+                _proximaDecisao = _t + _a.EntreDecisoes; // ninguém livre: espera o time se mexer
+                return;
+            }
             int indice = _p.Decisoes.Count;
             _p.Decisoes.Add(d);
             double melhor = double.MinValue;
@@ -137,13 +143,14 @@ namespace FutebolRPG.Prototipo
                 forca = Bola.ForcaPara(reto.Tamanho, _a.VelocidadeNaChegada, _a.FreioDaBola)
                         * Math.Max(0.1, 1 + SimuladorDePasse.Normal(_rng) * _a.ErroDeForca(j.Ficha.Passe));
                 n.Passes++;
+                _torto = Math.Abs(lado);
                 Soltar(Rola.Passe, de, reto.Direcao + reto.Direcao.Lado * lado, forca);
                 _alvoDoPasse = o.Para;
             }
             else
             {
                 lado *= _a.Chute(j.Ficha.Finalizacao);
-                if (o.Acao == Acao.Chutar) n.Chutes++;
+                if (o.Acao == Acao.Chutar) n.Chutes++; else n.Chutoes++;
                 Anotar(o.Acao == Acao.Chutar ? Lance.Chute : Lance.Chutao, j, null, indice);
                 Soltar(Rola.Chute, de, reto.Direcao + reto.Direcao.Lado * lado, _a.ForcaDoChute);
             }
@@ -164,6 +171,8 @@ namespace FutebolRPG.Prototipo
         void Dominar(Jogador j, double quando)
         {
             _p.MaiorEspera = Math.Max(_p.MaiorEspera, quando - _semDonoDesde);
+            _donoDesde = quando;
+            _dominaAte = 0;
             _dono = j; _tocou = j; _conduzPara = j.Corpo.Posicao;
             _protegidaAte = quando + (j.Goleiro ? 99 : _timeDaReposicao >= 0 ? 1 : _a.BolaProtegida);
             _proximaDecisao = quando + (j.Goleiro ? _a.GoleiroSegura : _a.Dominio);
@@ -180,7 +189,12 @@ namespace FutebolRPG.Prototipo
             var b = Base[j.Vaga];
             double x = b.X * _a.CampoX, y = b.Y * _a.CampoY;
             if (j.Time == 1) { x = _a.CampoX - x; y = _a.CampoY - y; }
-            return Dentro(new Vetor(x + (bola.X - _a.CampoX / 2) * 0.55, y + (bola.Y - _a.CampoY / 2) * 0.3));
+            // Bola na mão do goleiro adversário: recua e espera.
+            if (_dono != null && _dono.Goleiro && _dono.Time != j.Time) x -= Avaliador.Frente(j.Time) * _a.RecuoNaReposicao;
+            double anda = (bola.X - _a.CampoX / 2) * Avaliador.Frente(j.Time);
+            bool nossa = (_dono ?? _tocou)?.Time == j.Time;
+            anda *= nossa && anda < 0 ? _a.SaindoDaDefesa : _a.AndaComABola;
+            return Dentro(new Vetor(x + anda * Avaliador.Frente(j.Time), y + (bola.Y - _a.CampoY / 2) * 0.3));
         }
 
         Vetor Dentro(Vetor p) => new Vetor(Math.Max(1, Math.Min(_a.CampoX - 1, p.X)), Math.Max(1, Math.Min(_a.CampoY - 1, p.Y)));
@@ -217,7 +231,11 @@ namespace FutebolRPG.Prototipo
                 }
                 if (perto != null) perto.Dispara = livre && _rola != Rola.Reposicao;
                 if (perto != null && !livre) // cerca pelo lado do próprio gol
-                    perto.Destino = bola + _dono.Corpo.Velocidade * 0.25 + (_av.GolDe(time) - bola).Direcao * 0.5;
+                {
+                    var ateOGol = _av.GolDe(time) - bola;
+                    double folga = ateOGol.Tamanho > _a.LinhaDePressao ? _a.DistanciaDoCerco : 0.5;
+                    perto.Destino = bola + _dono.Corpo.Velocidade * 0.25 + ateOGol.Direcao * folga;
+                }
 
                 foreach (var j in _j)
                 {
@@ -265,16 +283,29 @@ namespace FutebolRPG.Prototipo
                         double ao = ate.Escalar(linha.Direcao);
                         if (ao > 0 && ao < linha.Tamanho) corredor = Math.Min(corredor, Math.Abs(ate.Escalar(linha.Direcao.Lado)));
                     }
-                    double n = espaco / 6 + corredor / 3 + 3 * _av.Valor(p, j.Time) - 0.03 * (p - j.Corpo.Posicao).Tamanho;
+                    double n = espaco / 6 + corredor / 3 + 3 * _av.ValorDoLugar(p, j.Time) - 0.03 * (p - j.Corpo.Posicao).Tamanho;
                     if (n > nota) { nota = n; melhor = p; }
                 }
             return melhor;
+        }
+
+        bool Ultimo(Jogador j, Jogador naBola, Vetor gol)
+        {
+            double meu = (j.Corpo.Posicao - gol).Tamanho;
+            foreach (var c in _j)
+                if (c.Time == j.Time && c != j && c != naBola && !c.Goleiro && _t >= c.ParadoAte && (c.Corpo.Posicao - gol).Tamanho < meu) return false;
+            return _t >= j.ParadoAte;
         }
 
         // Fica entre o adversário mais próximo da própria vaga e o gol, sem abandonar a vaga.
         Vetor Marcar(Jogador j, Vetor bola, Jogador naBola)
         {
             var vaga = Vaga(j, bola);
+            if (_dono != null && _dono.Goleiro) return vaga;
+            var gol = _av.GolDe(j.Time);
+            // Perto do gol, quem está mais recuado larga o seu homem e fecha o caminho entre a bola e o gol.
+            if (_dono != null && (bola - gol).Tamanho < _a.AreaDaCobertura && Ultimo(j, naBola, gol))
+                return bola + (gol - bola).Direcao * Math.Min(_a.Cobertura, (gol - bola).Tamanho / 2);
             Jogador alvo = null; double menor = 12;
             foreach (var m in _j)
             {
@@ -285,7 +316,9 @@ namespace FutebolRPG.Prototipo
                 if (d < menor) { menor = d; alvo = m; }
             }
             if (alvo == null) return vaga;
-            var lugar = alvo.Corpo.Posicao + (_av.GolDe(j.Time) - alvo.Corpo.Posicao).Direcao * 1.5 + (bola - alvo.Corpo.Posicao).Direcao * 0.7;
+            var ateOGol = gol - alvo.Corpo.Posicao;
+            double folga = _a.MarcaA + _a.Afrouxa * Math.Max(0, ateOGol.Tamanho - _a.ColaAte);
+            var lugar = alvo.Corpo.Posicao + ateOGol.Direcao * folga + (bola - alvo.Corpo.Posicao).Direcao * 0.7;
             return Dentro(lugar * 0.7 + vaga * 0.3);
         }
 
@@ -357,7 +390,7 @@ namespace FutebolRPG.Prototipo
                 m.ParadoAte = _t + _a.Passo + _a.PerdeuADisputa;
                 _protegidaAte = _t + _a.Passo + _a.BolaProtegida;
             }
-            if (apertado) _proximaDecisao = Math.Min(_proximaDecisao, _t + _a.Passo);
+            if (apertado) _proximaDecisao = Math.Min(_proximaDecisao, Math.Max(_dominaAte, _t + _a.Passo));
         }
 
         void RolarBola(Vetor[] antes)
@@ -384,7 +417,11 @@ namespace FutebolRPG.Prototipo
                 Anotar(certo ? Lance.Passe : Lance.PasseErrado, _tocou, quem, _decisaoDoToque, quando);
             }
             else if (_rola == Rola.Solta) Anotar(Lance.Recuperacao, quem, null, -1, quando);
+            bool passe = _rola == Rola.Passe && quem.Time == _tocou.Time && !quem.Goleiro;
+            double desvio = passe ? _torto * (_bola.Em(quando - _inicioDaBola) - _bola.Em(0)).Tamanho : 0;
             Dominar(quem, quando);
+            // Passe torto demora mais para ser dominado, e o marcador tem tempo de chegar.
+            if (passe) _dominaAte = _proximaDecisao = _proximaDecisao + Math.Min(_a.DominioMaximo, desvio * _a.DominioTorto);
         }
 
         // O chute é rápido demais para um passo só: o passo é dividido em dez.
@@ -416,9 +453,11 @@ namespace FutebolRPG.Prototipo
                     }
                     Anotar(_afastando ? Lance.Recuperacao : goleiro ? Lance.Defesa : Lance.Bloqueio, j, chutou, _decisaoDoToque, quando);
                     if (goleiro && (ponto - p).Tamanho <= 1.2) { Dominar(j, quando); return; }
-                    // Rebote: volta para o campo, com direção sorteada.
+                    // Rebote: o goleiro espalma para o lado; no bloqueio, a bola volta para qualquer direção.
                     _tocou = j;
-                    var volta = new Vetor(Avaliador.Frente(j.Time), _rng.NextDouble() * 3 - 1.5);
+                    double desvio = _rng.NextDouble() * 3 - 1.5;
+                    if (goleiro) desvio = (ponto.Y >= p.Y ? 1 : -1) * (1.5 + Math.Abs(desvio));
+                    var volta = new Vetor(Avaliador.Frente(j.Time), desvio);
                     Soltar(Rola.Solta, Dentro(ponto), volta, 5 + 3 * _rng.NextDouble());
                     return;
                 }
@@ -456,8 +495,8 @@ namespace FutebolRPG.Prototipo
             foreach (var j in _j)
             {
                 var v = Vaga(j, new Vetor(_a.CampoX / 2, _a.CampoY / 2));
-                // Todos no próprio campo.
-                v = j.Time == 0 ? new Vetor(Math.Min(v.X, _a.CampoX / 2 - 2), v.Y) : new Vetor(Math.Max(v.X, _a.CampoX / 2 + 2), v.Y);
+                // Todos no próprio campo, a 3 metros do meio, como no futsal.
+                v = j.Time == 0 ? new Vetor(Math.Min(v.X, _a.CampoX / 2 - 3), v.Y) : new Vetor(Math.Max(v.X, _a.CampoX / 2 + 3), v.Y);
                 j.Corpo.Posicao = j.Destino = v;
                 j.Corpo.Velocidade = new Vetor(0, 0);
                 j.ParadoAte = j.SemTocarAte = 0;
