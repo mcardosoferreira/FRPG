@@ -92,7 +92,7 @@ let jogo, t = 0, tocando = true, ritmo = 1, antes = 0, decisaoAtual = -2, lanceA
 D.casos.forEach((c, i) => $('caso').add(new Option(c.nome, i)));
 function listarJogos() {
   const antes = +$('jogo').value || 0, total = D.casos[$('caso').value].jogos.length;
-  $('jogo').replaceChildren(...Array.from({ length: total }, (_, i) => new Option('Jogo ' + (i + 1), i)));
+  $('jogo').replaceChildren(...Array.from({ length: total }, (_, i) => new Option('Jogo ' + (i + 1), i))); $('jogo').hidden = total < 2;
   $('jogo').value = antes < total ? antes : 0;
 }
 listarJogos();

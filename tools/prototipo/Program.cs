@@ -12,7 +12,7 @@ namespace FutebolRPG.Prototipo
     //   conferir          confere as regras do protótipo
     //   pagina [arquivo]  gera a página que mostra o passe (padrão: Reports/passe.html)
     //   conferir5 [jogos], pagina5 [arquivo], assinatura5: o mesmo para o jogo 5×5
-    //   momento5 <código> a situação e as contas de um instante copiado da página, como T1-J2-1:23.45-942d
+    //   momento5 <código> a situação e as contas de um instante copiado da página, como T1-J1-1:23.45-942d
     //   diagnostico5      o que acontece nos jogos 5×5 e quanto rende cada ação
     //   calibrar5 [vezes] mede as crenças dos jogadores, para copiar em AjustesJogo.cs
     //   passos5 [Ajuste=valor ...]  o mesmo jogo com passos menores

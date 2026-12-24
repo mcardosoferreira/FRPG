@@ -6,7 +6,7 @@ using Game.Core;
 
 namespace FutebolRPG.Prototipo
 {
-    // Um instante de um jogo da página, escrito como T1-J2-1:23.45-942d: times, jogo, minuto e versão do simulador.
+    // Um instante de um jogo da página, escrito como T1-J1-1:23.45-942d: times, jogo, minuto e versão do simulador.
     // A versão existe porque qualquer mudança nas regras muda os jogos, e o código deixaria de apontar para o mesmo lance.
     public static class Momento5
     {
@@ -15,14 +15,15 @@ namespace FutebolRPG.Prototipo
         public static readonly (string nome, Func<Ficha[]> fichas)[] Casos =
             new (string, Func<Ficha[]>)[] { ("Times iguais (tudo 10)", Medidas.Iguais) }
             .Concat(new[] { "Físico", "Drible", "Passe", "Inteligência" }.Select(x => ($"Azul com {x} 18", (Func<Ficha[]>)(() => Medidas.Com(x, 18))))).ToArray();
-        // Os times iguais têm mais partidas, para observar o jogo; os outros servem para comparar atributos.
-        public static int JogosDo(int caso) => caso == 0 ? 6 : 3;
+        // Uma partida de cada: cinco ao todo.
+        public static int JogosDo(int caso) => 1;
 
         // Aumentar gera partidas novas com as mesmas regras. Entra na versão, para um código antigo não apontar para outro jogo.
-        const ulong Lote = 2;
+        const ulong Lote = 4;
         public static string Versao(AjustesJogo a) => (Medidas.Assinatura(a) ^ Lote << 48).ToString("x16").Substring(0, 4);
+        // Cada partida tem o seu sorteio. Com o mesmo sorteio em casos diferentes, todas começavam iguais.
         public static Partida Jogar(int caso, int jogo, AjustesJogo a)
-            => SimuladorDeJogo.Jogar(Casos[caso].fichas(), a, new XorShiftRandom(Medidas.Semente + Lote * 1000000 + (ulong)jogo), true);
+            => SimuladorDeJogo.Jogar(Casos[caso].fichas(), a, new XorShiftRandom(Medidas.Semente + Lote * 1000000 + (ulong)(caso * 1000 + jogo)), true);
 
         static string Nome(int j) => $"{j % 5 + 1} {(j < 5 ? "azul" : "laranja")}";
         static string N(double v, int casas = 1) => v.ToString("F" + casas, Pt);
@@ -33,7 +34,7 @@ namespace FutebolRPG.Prototipo
             var a = new AjustesJogo();
             var m = System.Text.RegularExpressions.Regex.Match(codigo.Trim(), @"^T(\d)-J(\d)-(\d+):(\d\d(?:\.\d+)?)(?:-([0-9a-f]{4}))?$", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
             int caso = m.Success ? int.Parse(m.Groups[1].Value) - 1 : -1, jogo = m.Success ? int.Parse(m.Groups[2].Value) - 1 : -1;
-            if (caso < 0 || caso >= Casos.Length || jogo < 0 || jogo >= JogosDo(caso)) { Console.Error.WriteLine("Código inválido. Exemplo: T1-J2-1:23.45-" + Versao(a)); return 2; }
+            if (caso < 0 || caso >= Casos.Length || jogo < 0 || jogo >= JogosDo(caso)) { Console.Error.WriteLine("Código inválido. Exemplo: T1-J1-1:23.45-" + Versao(a)); return 2; }
             if (m.Groups[5].Success && !m.Groups[5].Value.Equals(Versao(a), StringComparison.OrdinalIgnoreCase))
             { Console.Error.WriteLine($"Este código é da versão {m.Groups[5].Value}; o simulador agora é {Versao(a)} e os jogos mudaram."); return 1; }
             double t = int.Parse(m.Groups[3].Value) * 60 + double.Parse(m.Groups[4].Value, Pt);

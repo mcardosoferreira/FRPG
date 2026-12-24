@@ -122,6 +122,8 @@ namespace FutebolRPG.Prototipo
             Ver("Cada ponto de atributo muda alguma coisa", CadaPonto(a), "os 19 aumentos, de 1 a 20, nas doze medidas");
             Ver("A bola nunca fica esquecida", igual.MaiorEspera < 15, $"maior tempo sem dono {N(igual.MaiorEspera, 1)} s");
             var um = SimuladorDeJogo.Jogar(Iguais(), a, new XorShiftRandom(Semente), true);
+            var inicios = Enumerable.Range(0, Momento5.Casos.Length).SelectMany(c => Enumerable.Range(0, Momento5.JogosDo(c)).Select(k => string.Join(" ", Momento5.Jogar(c, k, a).Eventos.Take(5).Select(e => $"{e.Lance}{e.Jogador}/{e.Outro}")))).ToList();
+            Ver("As partidas da página começam diferentes", inicios.Distinct().Count() == inicios.Count, $"{inicios.Distinct().Count()} inícios diferentes em {inicios.Count} partidas");
             Ver("Toda escolha é a maior nota vista", um.Decisoes.All(d => d.Opcoes.All(o => o.Vista <= d.Opcoes[d.Escolhida].Vista)), $"{um.Decisoes.Count} decisões registradas em um jogo");
             bool placares = Enumerable.Range(0, 200).All(i =>
             {

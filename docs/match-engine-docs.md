@@ -12,6 +12,16 @@ Os números valem para a versão de regras `5a254a47d7a8b4d3`. Qualquer mudança
 - São oito atributos, de 1 a 20. Com times iguais, saem em média **1,12 gol, 12 chutes e 99 passes** por jogo de 5 minutos.
 - **Pontos para sua análise:** a diferença entre 10 e 15 aparece pouco em cada lance, vários atributos só valem em um momento do jogo, e mais da metade dos chutes sai de longe. Veja a [última seção](#o-que-vale-analisar).
 
+## Estado atual
+
+- **Testes:** as 30 regras do 5×5 e as 9 do protótipo de passe passaram na última conferência completa, em 24/12/2026.
+- **Equilíbrio:** todos os atributos ajudam a vencer. O Drible é o mais forte, com 2,3 vezes a média dos outros (o limite é 2,5).
+- **Realismo:** chutes e pontaria estão perto da LNF, mas os gols são quase o dobro, e mais da metade dos chutes sai de longe.
+- **Página:** 5 partidas, uma de cada tipo: times iguais e azul com Físico, Drible, Passe ou Inteligência 18.
+- **À espera da sua decisão:** mais variedade entre as partidas ([alternativas A a E](#variedade-das-partidas)) e diferença maior entre os níveis ([proposta](#proposta-em-espera)). Nada disso foi aplicado.
+
+O caminho até aqui está em [Resultado após cada modificação](#resultado-após-cada-modificação).
+
 ## Decisões que você tomou
 
 | Tema | Decisão |
@@ -31,6 +41,7 @@ Os números valem para a versão de regras `5a254a47d7a8b4d3`. Qualquer mudança
 | Conta do passe | Medir melhor os defensores, melhorar quem recebe e contar o risco de a bola sair |
 | Domínio | O jogador pode dominar para qualquer direção, sem recuar à toa |
 | Evolução | Cada ponto de atributo, de 1 a 20, muda os valores. Não há degraus de 5 em 5 |
+| Partidas de teste | Cinco na página, e elas precisam ser diferentes entre si |
 | Diferença entre níveis | Um 15 deve ser bem superior a um 10, principalmente no drible e na bola enfiada. **Ainda não aplicado:** você pediu para esperar |
 
 Os valores numéricos (metros, segundos, pesos) foram escolhas minhas, feitas para cumprir essas decisões e manter o equilíbrio. Todos podem mudar.
@@ -325,6 +336,16 @@ Alcance ao saltar para o lado, sem contar a corrida antes do salto. O máximo é
 
 ## Resultados dos últimos testes
 
+### Como os testes funcionam
+
+A cada mudança de regra, o simulador joga milhares de partidas e confere três coisas:
+
+- **Funcionamento:** o mesmo sorteio gera o mesmo jogo, nenhum lado é favorecido e a bola não fica esquecida.
+- **Atributos:** um time com 15 enfrenta outro com 10. Cada atributo precisa ajudar a vencer, e nenhum pode passar de 2,5 vezes a média dos outros.
+- **Defeitos encontrados assistindo:** a maioria virou regra fixa, para avisar se voltar.
+
+Uma conferência curta serve só para achar defeitos. Com 200 jogos, o Drible deu 2,6 vezes a média dos outros; com 1.000, na mesma versão, deu 2,3.
+
 ### Jogo médio, times iguais
 
 Por jogo de 5 minutos, somando os dois times:
@@ -340,7 +361,40 @@ Por jogo de 5 minutos, somando os dois times:
 | Corridas para área aberta | 134 | não medido |
 | Disputas de bola | 23,3 | não medido |
 
-A LNF vem das tabelas oficiais dos times em 304 jogos, convertidas para 5 minutos.
+A LNF vem das tabelas oficiais dos times em 304 jogos, convertidas para 5 minutos. O número de gols vem de 4.000 jogos.
+
+### Resultado após cada modificação
+
+Médias por jogo de 5 minutos, com times iguais. "Mais forte" compara o atributo que mais pesa com a média dos outros:
+
+| # | Modificação | Gols | Chutes | Passes certos | Mais forte | Regras |
+|---|---|---|---|---|---|---|
+| 1 | Primeira versão | 6,45 | 14,4 | 69% | Físico, sem limite ainda | Passaram |
+| 2 | Defesa e peso dos atributos | 1,76 | 6,1 | 71% | Drible 1,7 | Passaram |
+| 3 | Resultado não depende do passo de cálculo | 1,47 | 5,1 | 77% | Drible 2,2 | Passaram |
+| 4 | Goleiro não recebe devolução | 1,46 | 6,1 | 71% | Drible 2,2 | Passaram |
+| 5 | Jogador não troca de destino toda hora | 1,41 | 5,8 | 72% | Drible 2,4 | Passaram na repetição |
+| 6 | Conduzir e dominar andando | 3,30 | 10,4 | 70% | Físico 3,1 | **Falhou** |
+| 7 | Drible define a velocidade com a bola | 2,32 | 9,2 | 69% | Físico 2,0 | Passaram |
+| 8 | Pontaria pior e goleiro melhor | 0,87 | 6,6 | 73% | Físico 2,1 | Passaram |
+| 9 | Defesa volta para trás da bola | 0,83 | 5,6 | 74% | Drible 2,1 | Passaram |
+| 10 | Chute sempre permitido até 13 m | 0,62 | 8,6 | 74% | Drible 2,0 | **Falhou** |
+| 11 | Passe enfiado e corridas | 0,77 | 8,7 | 81% | Físico 1,6 | Passaram |
+| 12 | Dominar para qualquer direção | 1,16 | 10,1 | 82% | Drible 2,2 | Passaram na repetição |
+| 13 | Quem vai na bola não passa do ponto | 1,39 | 11,0 | 85% | Drible 2,5 | Passaram, no limite |
+| 14 | Chutão pelo Passe e níveis de 1 a 20 | 1,28 | 11,4 | 84% | Drible 2,5 | Passaram, no limite |
+| 15 | Conduzir com a frente vazia (alternativa D) | 1,15 | 12,3 | 88% | Drible 2,3 | Passaram |
+| 16 | Sorteio próprio para cada partida da página | 1,15 | 12,3 | 88% | Drible 2,3 | Passaram |
+
+Esses gols vêm da conferência de cada etapa e oscilam um pouco. Por isso a versão atual aparece com 1,15 aqui e com 1,12 na medição de 4.000 jogos.
+
+O que falhou, e como foi resolvido:
+
+- **Etapa 6:** conduzir ficou fácil demais, e o Físico dominou o jogo. A etapa 7 resolveu.
+- **Etapa 10:** o Passe deixou de ajudar a vencer (saldo 0,00). A etapa 11 resolveu, e hoje ele vale +0,17.
+- **Etapas 5 e 12:** Passe e Mentalidade ficaram fracos demais na primeira medição. Com mais jogos, os dois passaram por pouco (+0,06).
+
+O limite de 2,5 nunca foi afrouxado para uma mudança passar.
 
 ### Vantagem de cada atributo
 
@@ -389,19 +443,20 @@ Em 5 minutos:
 
 ### Regras conferidas
 
-Todas passaram na última conferência. As principais:
+As 30 passaram na última conferência completa. As principais:
 
 | Regra | Resultado |
 |---|---|
 | Times iguais não têm lado favorecido | Saldo 0,00 ± 0,02 |
 | Todo atributo ajuda a vencer | O que menos ajuda é a Inteligência |
 | Cada ponto, de 1 a 20, muda todas as medidas | Conferido nos 19 aumentos |
-| Chutão é muito menos preciso que o passe | 4,4 m contra 1,2 m, em 10 m |
+| Chutão é muito menos preciso que o passe | 4,4 m contra cerca de 1 m, em 10 m |
 | Nenhum atributo vale mais que 2,5 vezes a média dos outros | Drible: 2,3 |
 | Com a frente livre, dominam mais para a frente | 70% frente, 20% lado, 11% trás |
 | Com a frente vazia, conduzem para a frente mais do que tocam | 68% contra 23% |
 | Quem está na linha da bola não foge dela | 0,9 vez por jogo; sem a regra, 2,7 |
 | A chance prevista combina com o que acontece | Passe: 96% previsto, 93% real. Chute: 28% e 29% |
+| As partidas da página começam diferentes | 5 inícios diferentes em 5 partidas |
 | Passo de cálculo menor não muda o resultado | Menos de 1% de diferença nos gols |
 
 ## O que vale analisar
@@ -443,6 +498,34 @@ Você escolheu a alternativa D, que já está aplicada: corrige as duas primeira
 | **D. A + preferência por conduzir** | 22% | 71% | 1,09 | 12,6 | 97 |
 
 Tocar e conduzir com a frente vazia rendem quase o mesmo em gols. Conduzir mais é, em boa parte, uma escolha de estilo.
+
+### Variedade das partidas
+
+Você notou que as 5 partidas da página começavam iguais: passe do 5 laranja para o 3 laranja e roubo do 5 azul. **Era defeito, e está corrigido:** todas usavam o mesmo sorteio. Agora cada uma tem o seu, e uma regra confere isso.
+
+Mesmo com sorteios diferentes, as aberturas se parecem. Em 2.000 partidas:
+
+| Primeiros lances | A abertura mais comum aparece em |
+|---|---|
+| 1 | 43% das partidas |
+| 2 | 13% |
+| 3 | 4% |
+| 5 | menos de 1% |
+
+O primeiro passe vai do pivô para um dos alas em 86% das vezes, por três motivos: todos saem sempre do mesmo lugar, todos os jogadores são iguais e só existe uma formação, o losango (1-2-1).
+
+Alternativas testadas em cópia, com 2.000 partidas cada. **Nenhuma foi aplicada:**
+
+| Alternativa | Duas partidas com os mesmos 2 primeiros lances | Variação de passes entre partidas | Gols |
+|---|---|---|---|
+| Como está | 7,3% | ± 5,5 | 1,11 |
+| A. Lugar de cada um na saída varia uns 2 m | 6,1% | ± 5,6 | 1,12 |
+| B. Três formações: 1-2-1, 2-2 e 3-1 | 5,6% | ± 5,7 | 1,05 |
+| C. Jogadores com atributos variados (10 ± 3) | 6,7% | ± 6,5 | 1,19 |
+| D. Estilo próprio: um chuta mais, outro conduz mais | 6,5% | ± 7,2 | 1,26 |
+| **E. Todas juntas (recomendada)** | 4,0% | ± 8,0 | 1,26 |
+
+A e B mudam mais o começo da partida; C e D mudam mais o jeito de jogar. Os testes de equilíbrio continuariam com times iguais, para medir cada atributo sem misturar efeitos.
 
 ### Proposta em espera
 
