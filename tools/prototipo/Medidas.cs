@@ -102,6 +102,9 @@ namespace FutebolRPG.Prototipo
             const int novos = 100000;
             var lados = Medir(Iguais(), a, jogos * 4, novos);
             Ver("Times iguais, sem lado favorecido", Math.Abs(lados.Saldo) < 3 * lados.ErroDoSaldo, $"saldo {N(lados.Saldo)} ± {N(lados.ErroDoSaldo)} gol");
+            var com = Devolucoes(a, 200); var sem = Devolucoes(new AjustesJogo { GoleiroSemDevolucao = false }, 200);
+            Ver("Goleiro não recebe devolução", com.proibidas == 0 && sem.proibidas > 0 && com.legais > 0,
+                $"{com.proibidas} em 200 jogos (sem a regra, {sem.proibidas}); passes permitidos ao goleiro: {com.legais}");
             Ver("Chutão é exceção", igual.PorJogo(x => x.Chutoes) < 0.2 * igual.PorJogo(x => x.Passes), $"{N(igual.PorJogo(x => x.Chutoes), 1)} por jogo, contra {N(igual.PorJogo(x => x.Passes), 1)} passes");
             Ver("A bola nunca fica esquecida", igual.MaiorEspera < 15, $"maior tempo sem dono {N(igual.MaiorEspera, 1)} s");
             var um = SimuladorDeJogo.Jogar(Iguais(), a, new XorShiftRandom(Semente), true);
@@ -142,6 +145,36 @@ namespace FutebolRPG.Prototipo
 
             Console.WriteLine(falhas == 0 ? "Todas as regras passaram." : $"{falhas} regra(s) falharam.");
             return falhas == 0 ? 0 : 1;
+        }
+
+        // Passes de propósito para o goleiro, separados pela regra da devolução.
+        // Refaz a conta só com o registro do jogo, sem olhar o que o simulador anotou no goleiro.
+        static (int proibidas, int legais) Devolucoes(AjustesJogo a, int jogos)
+        {
+            int proibidas = 0, legais = 0;
+            for (int i = 0; i < jogos; i++)
+            {
+                var p = SimuladorDeJogo.Jogar(Iguais(), a, new XorShiftRandom(Semente + (ulong)i));
+                var preso = new bool[2]; int k = 0;
+                void Toque(int jogador) => preso[1 - jogador / 5] = false;
+                for (int n = 0; n < p.Decisoes.Count; n++)
+                {
+                    var d = p.Decisoes[n];
+                    for (; k < p.Eventos.Count && p.Eventos[k].Tempo <= d.Tempo && p.Eventos[k].Decisao < n; k++)
+                    {
+                        var e = p.Eventos[k];
+                        if (e.Lance == Lance.Gol || e.Lance == Lance.GolContra) { preso[0] = preso[1] = false; continue; }
+                        Toque(e.Jogador);
+                        if (e.Lance == Lance.Passe || e.Lance == Lance.PasseErrado) Toque(e.Outro);
+                    }
+                    Toque(d.Jogador);
+                    var o = d.Opcoes[d.Escolhida]; int time = d.Jogador / 5;
+                    if (o.Acao != Acao.Passar) continue;
+                    if (o.Para % 5 == 0) { if (preso[time]) proibidas++; else legais++; }
+                    if (d.Jogador % 5 == 0) preso[time] = true;
+                }
+            }
+            return (proibidas, legais);
         }
 
         // O lance em que o time passou a ter a bola.

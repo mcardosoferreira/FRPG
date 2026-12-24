@@ -25,6 +25,9 @@ namespace FutebolRPG.Prototipo
         public double Pressao = 2.5;          // com adversário a menos disso, reavalia a cada passo
         public double Conducao = 4;           // metros que cada opção de condução olha para a frente
         public double RitmoComBola = 0.65;    // fração da velocidade máxima
+        // Regra do futsal: depois de soltar a bola, o goleiro só recebe passe de um companheiro
+        // quando um adversário tiver tocado nela. Desligar serve só para comparar.
+        public bool GoleiroSemDevolucao = true;
         public double GoleiroSegura = 1;      // segundos com a bola antes de pensar em repor
         public double GoleiroEspera = 4;      // sem um passe bom, segura até este tempo; é o limite do futsal
         public double PasseBomDoGoleiro = 0.9; // chance que ele quer ver para repor antes do limite
@@ -84,14 +87,14 @@ namespace FutebolRPG.Prototipo
     public class Crencas
     {
         // Receber um passe naquele ponto, com espaço e com adversário perto.
-        public double[] Recebe = { 0.309, 0.155, 0.042, 0.020, 0.002, -0.016, -0.031, -0.034, -0.049 };
-        public double[] RecebeMarcado = { 0.266, 0.101, 0.037, 0.011, -0.010, -0.015, -0.019, -0.040, -0.039 };
+        public double[] Recebe = { 0.299, 0.136, 0.037, 0.016, -0.001, -0.015, -0.026, -0.044, -0.061 };
+        public double[] RecebeMarcado = { 0.246, 0.102, 0.037, 0.013, -0.008, -0.016, -0.022, -0.043, -0.041 };
         // Chegar conduzindo.
-        public double[] Conduz = { 0.460, 0.195, 0.097, 0.059, 0.010, -0.014, -0.028, -0.034, -0.052 };
-        public double[] ConduzMarcado = { 0.474, 0.164, 0.092, 0.049, 0.018, 0.005, -0.009, -0.012, -0.007 };
+        public double[] Conduz = { 0.459, 0.200, 0.098, 0.047, 0.011, -0.012, -0.024, -0.040, -0.052 };
+        public double[] ConduzMarcado = { 0.456, 0.138, 0.089, 0.046, 0.011, -0.003, -0.002, -0.019, -0.005 };
         // Tomar a bola do adversário.
-        public double[] Rouba = { 0.487, 0.185, 0.100, 0.041, 0.014, -0.002, -0.013, -0.026, -0.020 };
-        public double GoleiroRecebe = -0.033, ChuteErrado = 0.048, Chutao = 0.008;
+        public double[] Rouba = { 0.466, 0.189, 0.088, 0.046, 0.016, -0.001, -0.009, -0.022, -0.020 };
+        public double GoleiroRecebe = -0.035, ChuteErrado = 0.054, Chutao = 0.011;
     }
 
     public class Ficha

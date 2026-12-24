@@ -44,7 +44,7 @@ namespace FutebolRPG.Prototipo
         {
             var d = new Decisao { Tempo = agora, Jogador = j.Id };
             foreach (var c in _todos)
-                if (c.Time == j.Time && c != j) d.Opcoes.Add(Passe(j, c, agora));
+                if (c.Time == j.Time && c != j && !(c.SemDevolucao && _a.GoleiroSemDevolucao)) d.Opcoes.Add(Passe(j, c, agora));
             if (!j.Goleiro)
             {
                 foreach (var dir in Direcoes)

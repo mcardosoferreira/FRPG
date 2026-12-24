@@ -14,6 +14,7 @@ namespace FutebolRPG.Prototipo
         public double SemTocarAte; // acabou de tocar na bola
         public Vetor Destino;
         public double ErroDoGoleiro;
+        public bool SemDevolucao;  // goleiro que soltou a bola e nenhum adversário tocou nela ainda
         public bool Dispara;       // corre para a bola sem frear
         public bool Goleiro => Vaga == 0;
     }
@@ -147,6 +148,7 @@ namespace FutebolRPG.Prototipo
                         * Math.Max(0.1, 1 + SimuladorDePasse.Normal(_rng) * _a.ErroDeForca(j.Ficha.Passe));
                 n.Passes++;
                 _torto = Math.Abs(lado);
+                if (j.Goleiro) j.SemDevolucao = true;
                 Soltar(Rola.Passe, de, reto.Direcao + reto.Direcao.Lado * lado, forca);
                 _alvoDoPasse = o.Para;
             }
@@ -176,12 +178,16 @@ namespace FutebolRPG.Prototipo
         {
             _p.MaiorEspera = Math.Max(_p.MaiorEspera, quando - _semDonoDesde);
             _donoDesde = quando;
+            Tocou(j);
             _dominaAte = 0;
             _dono = j; _tocou = j; _conduzPara = j.Corpo.Posicao;
             _protegidaAte = quando + (j.Goleiro ? 99 : _timeDaReposicao >= 0 ? 1 : _a.BolaProtegida);
             _proximaDecisao = quando + (j.Goleiro ? _a.GoleiroSegura : _a.Dominio);
             _rola = Rola.Solta; _timeDaReposicao = -1; _alvoDoPasse = -1;
         }
+
+        // O toque de um time libera o goleiro do outro.
+        void Tocou(Jogador j) => _j[(1 - j.Time) * 5].SemDevolucao = false;
 
         // ---------- Sem a bola ----------
 
@@ -482,6 +488,7 @@ namespace FutebolRPG.Prototipo
                     if (goleiro && (ponto - p).Tamanho <= 1.2) { Dominar(j, quando); return; }
                     // Rebote: o goleiro espalma para o lado; no bloqueio, a bola volta para qualquer direção.
                     _tocou = j;
+                    Tocou(j);
                     double desvio = _rng.NextDouble() * 3 - 1.5;
                     if (goleiro) desvio = (ponto.Y >= p.Y ? 1 : -1) * (1.5 + Math.Abs(desvio));
                     var volta = new Vetor(Avaliador.Frente(j.Time), desvio);
@@ -527,6 +534,7 @@ namespace FutebolRPG.Prototipo
                 j.Corpo.Posicao = j.Destino = v;
                 j.Corpo.Velocidade = new Vetor(0, 0);
                 j.ParadoAte = j.SemTocarAte = 0;
+                j.SemDevolucao = false;
             }
             var dono = _j[time * 5 + 4];
             dono.Corpo.Posicao = dono.Destino = new Vetor(_a.CampoX / 2, _a.CampoY / 2);
