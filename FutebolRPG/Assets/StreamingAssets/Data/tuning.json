@@ -25,6 +25,7 @@
   "TrainingSlots": 6,
   "FatigueRecoveryRest": 60,
   "FatigueRecoveryTrained": 40,
+  "FatigueGainTrained": 10,
   "MoraleBaseline": 70,
   "MoraleWeeklyRecovery": 8,
   "EventsPerWeekMin": 1,

@@ -25,19 +25,28 @@ namespace Game.Core
 
         // Treino automático: as vagas vão para os de menor nível com maior potencial
         // (só quem ainda pode subir). Cada um treina o atributo principal mais fraco da posição.
-        public static TrainingPlan AutoTrainingPlan(Team t, int slots)
+        // maxFatigue: quem está acima disso fica de fora, mesmo que sobre vaga (padrão: ninguém fica).
+        public static TrainingPlan AutoTrainingPlan(Team t, int slots, int maxFatigue = Player.MaxMeter)
         {
             var plan = new TrainingPlan();
             var chosen = t.Squad
-                .Where(p => p.Level < p.PotentialLevel)
+                .Where(p => p.Level < p.PotentialLevel && p.Fatigue <= maxFatigue)
                 .OrderBy(p => p.Level)
                 .ThenByDescending(p => p.PotentialLevel)
                 .ThenBy(p => p.Id, StringComparer.Ordinal)
                 .Take(slots);
             foreach (var p in chosen)
-                plan.Assignments[p.Id] = LeagueGenerator.KeyAttrs(p.Position).OrderBy(p.GetAttr).First();
+                plan.Assignments[p.Id] = AutoFocus(p);
             return plan;
         }
+
+        // Treino automático do time do usuário, onde treinar cansa: poupa quem passaria do limite
+        // em que a escalação automática deixa o jogador fora (AiLineupMaxFatigue).
+        public static TrainingPlan UserAutoTrainingPlan(Team t, int slots, Tuning tuning)
+            => AutoTrainingPlan(t, slots, tuning.AiLineupMaxFatigue - tuning.FatigueGainTrained);
+
+        // Foco automático: o atributo principal mais fraco da posição.
+        public static Attr AutoFocus(Player p) => LeagueGenerator.KeyAttrs(p.Position).OrderBy(p.GetAttr).First();
 
         // Escalação automática: testa cada formação (em ordem de id) e fica com a de maior força.
         // Quem está com fadiga acima de AiLineupMaxFatigue fica de fora, a não ser que falte gente.

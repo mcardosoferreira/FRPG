@@ -12,11 +12,18 @@ namespace Game.Presentation
         {
             public string Id, Name, PositionShort;
             public int Level, Fatigue;
+            // Fadiga depois do treino; igual à atual se o jogador não está no rascunho.
+            public int FatigueForecast;
+            // Barra de XP até o próximo nível (0 a 1): agora e depois do treino.
+            public float XpProgress, XpForecast;
             // Os atributos que o jogador pode treinar (os da posição dele).
             public List<Attr> Options = new List<Attr>();
+            // Quanto o jogador tem hoje em cada atributo de Options.
+            public Dictionary<Attr, int> Values = new Dictionary<Attr, int>();
         }
 
         readonly GameSession g;
+        readonly ProgressionService prog;
         readonly Dictionary<string, Attr> assignments = new Dictionary<string, Attr>();
 
         public int Slots => CoachService.TrainingSlotsFor(g.State.Coach, g.Data);
@@ -28,19 +35,34 @@ namespace Game.Presentation
         public TrainingViewModel(GameSession g)
         {
             this.g = g;
+            prog = new ProgressionService(g.Data);
         }
 
         // Os jogadores com nível e fadiga de AGORA: lido da sessão a cada chamada, para a lista
         // não ficar velha depois que o treino é aplicado.
-        public List<Row> Rows => g.UserTeam.Squad.Select(p => new Row
+        public List<Row> Rows => g.UserTeam.Squad.Select(ToRow).ToList();
+
+        Row ToRow(Player p)
         {
-            Id = p.Id,
-            Name = p.Name,
-            PositionShort = Texts.PositionShort(p.Position),
-            Level = p.Level,
-            Fatigue = p.Fatigue,
-            Options = PlayerSheetViewModel.AttrsOf(p.Position).ToList(),
-        }).ToList();
+            // Com o treino feito a previsão some: os valores atuais já são o resultado.
+            bool preve = FrozenReason() == null && assignments.ContainsKey(p.Id);
+            int xpForNext = p.Level >= p.PotentialLevel ? 0 : prog.XpForLevel(p.Level + 1);
+            int ganhoXp = preve ? prog.AwardedTrainingXp(p) : 0;
+            int ganhoFadiga = preve ? g.Data.Tuning.FatigueGainTrained : 0;
+            return new Row
+            {
+                Id = p.Id,
+                Name = p.Name,
+                PositionShort = Texts.PositionShort(p.Position),
+                Level = p.Level,
+                Fatigue = p.Fatigue,
+                FatigueForecast = System.Math.Min(Player.MaxMeter, p.Fatigue + ganhoFadiga),
+                XpProgress = ScreenTexts.XpProgress(p.Xp, xpForNext),
+                XpForecast = ScreenTexts.XpProgress(p.Xp + ganhoXp, xpForNext),
+                Options = PlayerSheetViewModel.AttrsOf(p.Position).ToList(),
+                Values = PlayerSheetViewModel.AttrsOf(p.Position).ToDictionary(a => a, a => p.GetAttr(a)),
+            };
+        }
 
         // Pode clicar neste foco do jogador? Com o treino feito, nada mexe. Quem já está com
         // este foco pode sair; senão precisa caber (vaga livre) e o atributo ser da posição.
@@ -98,14 +120,24 @@ namespace Game.Presentation
             assignments.Remove(playerId);
         }
 
-        // Treino automático: troca o rascunho pelo plano da IA.
+        // Clique na linha: tira do treino quem está nele; senão põe (se couber) com o foco automático.
+        public void Toggle(string playerId)
+        {
+            if (assignments.ContainsKey(playerId)) Remove(playerId);
+            else if (CanAssign(playerId, out _)) Assign(playerId, AiManager.AutoFocus(g.UserTeam.Find(playerId)));
+        }
+
+        // Treino automático: troca o rascunho pelo plano da IA, que poupa os cansados (pode sobrar vaga).
         public void Auto()
         {
             if (FrozenReason() != null) return;
             assignments.Clear();
-            foreach (var par in AiManager.AutoTrainingPlan(g.UserTeam, Slots).Assignments)
+            foreach (var par in AiManager.UserAutoTrainingPlan(g.UserTeam, Slots, g.Data.Tuning).Assignments)
                 assignments[par.Key] = par.Value;
         }
+
+        // Vagas ainda sem jogador no rascunho: com alguma livre, a tela pergunta antes de confirmar.
+        public int OpenSlots => System.Math.Max(0, Slots - assignments.Count);
 
         public bool CanConfirm => FrozenReason() == null;
         public string ConfirmBlockedReason => FrozenReason();

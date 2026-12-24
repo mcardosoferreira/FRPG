@@ -51,10 +51,13 @@ namespace Game.Presentation
                 : $"Nível {s.Level} · XP {s.Xp} / {s.XpForNext} para o próximo";
 
         // Quanto da barra de XP fica cheia (0 a 1). No potencial máximo, cheia.
-        public static float XpProgress(PlayerSheetViewModel s)
+        public static float XpProgress(PlayerSheetViewModel s) => XpProgress(s.Xp, s.XpForNext);
+
+        // xpForNext 0 = já está no potencial (barra cheia).
+        public static float XpProgress(int xp, int xpForNext)
         {
-            if (s.XpForNext == 0) return 1f;
-            float p = (float)s.Xp / s.XpForNext;
+            if (xpForNext == 0) return 1f;
+            float p = (float)xp / xpForNext;
             return p < 0f ? 0f : p > 1f ? 1f : p;
         }
 
@@ -95,6 +98,18 @@ namespace Game.Presentation
         public static string EventSubject(string name) => "Jogador do evento: " + name;
 
         public static string TrainingSlots(TrainingViewModel vm) => $"{vm.Assignments.Count}/{vm.Slots} vagas";
+
+        // Pergunta antes de confirmar o treino com vaga livre.
+        public static string TrainingOpenSlots(TrainingViewModel vm)
+        {
+            string livres = vm.OpenSlots == 1 ? "Ainda há 1 vaga livre" : $"Ainda há {vm.OpenSlots} vagas livres";
+            return $"{livres} no treino desta semana ({vm.Assignments.Count} de {vm.Slots} ocupadas). Quer confirmar mesmo assim?";
+        }
+
+        // Botão de foco: atributo e valor atual ("Fin 12"). O espaço fixo antes de um dígito só
+        // mantém os botões da mesma largura de uma linha para a outra.
+        public static string TrainingFocus(Game.Core.Attr attr, int value)
+            => Texts.AttrShort(attr) + "\u00A0" + value.ToString().PadLeft(2, '\u00A0');
 
         public const string TrainingConfirmed = "Treino feito.";
 

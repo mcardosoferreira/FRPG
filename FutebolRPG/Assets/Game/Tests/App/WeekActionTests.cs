@@ -80,6 +80,63 @@ namespace Game.App.Tests
             CollectionAssert.AreEquivalent(vm.Assignments, vm.ToPlan().Assignments);
         }
 
+        [Test] public void Treino_Automatico_PoupaOsCansados_MesmoSobrandoVaga()
+        {
+            var g = Nova(1);
+            var vm = new TrainingViewModel(g);
+            var t = g.Data.Tuning;
+            int limite = t.AiLineupMaxFatigue - t.FatigueGainTrained;
+            vm.Auto();
+            var antes = vm.Assignments.Keys.ToList();
+
+            // Todos cansados demais, menos dois dos escolhidos, que estão bem no limite.
+            foreach (var p in g.UserTeam.Squad) p.Fatigue = limite + 1;
+            foreach (var id in antes.Take(2)) g.UserTeam.Find(id).Fatigue = limite;
+            vm.Auto();
+            CollectionAssert.AreEquivalent(antes.Take(2), vm.Assignments.Keys);
+
+            // O cansado ainda pode ser escolhido à mão.
+            vm.Toggle(antes[2]);
+            Assert.IsTrue(vm.Assignments.ContainsKey(antes[2]));
+        }
+
+        [Test] public void Treino_VagasLivres_ContaETextoDaPergunta()
+        {
+            var g = Nova(1);
+            var vm = new TrainingViewModel(g);
+            Assert.AreEqual(vm.Slots, vm.OpenSlots);
+            StringAssert.Contains($"{vm.Slots} vagas livres", ScreenTexts.TrainingOpenSlots(vm));
+            foreach (var p in g.UserTeam.Squad.Take(vm.Slots - 1)) vm.Toggle(p.Id);
+            Assert.AreEqual(1, vm.OpenSlots);
+            StringAssert.Contains("1 vaga livre no", ScreenTexts.TrainingOpenSlots(vm));
+            vm.Toggle(g.UserTeam.Squad[vm.Slots].Id);
+            Assert.AreEqual(0, vm.OpenSlots);
+        }
+
+        [Test] public void Treino_LinhasMostramOValorDeCadaAtributo()
+        {
+            var g = Nova(1);
+            var vm = new TrainingViewModel(g);
+            foreach (var linha in vm.Rows)
+            {
+                var p = g.UserTeam.Find(linha.Id);
+                CollectionAssert.AreEquivalent(linha.Options, linha.Values.Keys);
+                foreach (var a in linha.Options) Assert.AreEqual(p.GetAttr(a), linha.Values[a], linha.Name + " " + a);
+            }
+            // Lido na hora: o valor acompanha o jogador.
+            var primeiro = g.UserTeam.Squad[0];
+            var attr = vm.Rows[0].Options[0];
+            int antes = vm.Rows[0].Values[attr];
+            primeiro.AddAttr(attr, antes < 20 ? 1 : -1);
+            Assert.AreNotEqual(antes, vm.Rows[0].Values[attr]);
+
+            string um = ScreenTexts.TrainingFocus(Attr.Passe, 9), dois = ScreenTexts.TrainingFocus(Attr.Passe, 12);
+            StringAssert.StartsWith(Texts.AttrShort(Attr.Passe), um);
+            StringAssert.EndsWith("9", um);
+            StringAssert.EndsWith("12", dois);
+            Assert.AreEqual(dois.Length, um.Length, "mesma largura com 1 ou 2 dígitos");
+        }
+
         [Test] public void Treino_Confirmar_AplicaNoCore_ESubidasDeNivelVoltam()
         {
             var g = Nova(1);
@@ -287,8 +344,8 @@ namespace Game.App.Tests
         {
             var g = Nova(1);
             var vm = new TrainingViewModel(g);
-            // Fadiga alta para a recuperação do treino aparecer nas linhas.
-            foreach (var p in g.UserTeam.Squad) p.Fatigue = 80;
+            // Fadiga no meio: dá para ver subir (quem treina) e descer (quem descansa).
+            foreach (var p in g.UserTeam.Squad) p.Fatigue = 50;
             vm.Auto();
             g.SetTraining(vm.ToPlan());
             g.ApplyTraining();
@@ -298,7 +355,65 @@ namespace Game.App.Tests
                 var p = g.UserTeam.Find(linha.Id);
                 Assert.AreEqual(p.Fatigue, linha.Fatigue, linha.Name);
                 Assert.AreEqual(p.Level, linha.Level, linha.Name);
-                Assert.Less(linha.Fatigue, 80, "o treino recupera fadiga de todos");
+                if (vm.Assignments.ContainsKey(linha.Id)) Assert.Greater(linha.Fatigue, 50, "quem treina cansa");
+                else Assert.Less(linha.Fatigue, 50, "quem descansa recupera");
+            }
+        }
+
+        [Test] public void Treino_CliqueNaLinha_LigaComFocoAutomatico_EDesliga()
+        {
+            var g = Nova(1);
+            var vm = new TrainingViewModel(g);
+            var elenco = g.UserTeam.Squad;
+            var p = elenco[0];
+            vm.Toggle(p.Id);
+            Assert.AreEqual(AiManager.AutoFocus(p), vm.Assignments[p.Id]);
+            vm.Toggle(p.Id);
+            CollectionAssert.IsEmpty(vm.Assignments);
+
+            // Escolhido pelo foco também sai pela linha.
+            vm.Assign(p.Id, PlayerSheetViewModel.AttrsOf(p.Position).Last());
+            vm.Toggle(p.Id);
+            CollectionAssert.IsEmpty(vm.Assignments);
+
+            // Vagas cheias: não entra mais ninguém, mas quem está dentro sai.
+            foreach (var x in elenco.Take(vm.Slots)) vm.Toggle(x.Id);
+            var deFora = elenco[vm.Slots];
+            vm.Toggle(deFora.Id);
+            Assert.IsFalse(vm.Assignments.ContainsKey(deFora.Id));
+            vm.Toggle(p.Id);
+            Assert.AreEqual(vm.Slots - 1, vm.Assignments.Count);
+
+            // Treino feito: o clique não muda nada.
+            g.SetTraining(vm.ToPlan());
+            g.ApplyTraining();
+            vm.Toggle(p.Id);
+            Assert.AreEqual(vm.Slots - 1, vm.Assignments.Count);
+        }
+
+        [Test] public void Treino_PrevisaoSoNosEscolhidos_EBateComOResultado()
+        {
+            var g = Nova(1);
+            var vm = new TrainingViewModel(g);
+            foreach (var p in g.UserTeam.Squad) p.Fatigue = 50;
+            vm.Auto();
+            var antes = vm.Rows.ToDictionary(r => r.Id);
+            foreach (var r in antes.Values)
+            {
+                bool escolhido = vm.Assignments.ContainsKey(r.Id);
+                Assert.AreEqual(escolhido, r.FatigueForecast > r.Fatigue, r.Name + " fadiga");
+                Assert.AreEqual(escolhido, r.XpForecast > r.XpProgress, r.Name + " XP");
+            }
+
+            g.SetTraining(vm.ToPlan());
+            g.ApplyTraining();
+            foreach (var r in vm.Rows)
+            {
+                Assert.AreEqual(r.Fatigue, r.FatigueForecast, "treino feito: sem previsão");
+                Assert.AreEqual(r.XpProgress, r.XpForecast, "treino feito: sem previsão");
+                if (!vm.Assignments.ContainsKey(r.Id)) continue;
+                Assert.AreEqual(antes[r.Id].FatigueForecast, r.Fatigue, r.Name);
+                if (r.Level == antes[r.Id].Level) Assert.AreEqual(antes[r.Id].XpForecast, r.XpProgress, 1e-5f, r.Name);
             }
         }
 

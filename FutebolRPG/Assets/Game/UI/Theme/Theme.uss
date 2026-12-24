@@ -265,6 +265,7 @@
 
 /* Barra de moral/fadiga/XP/atributo (MeterBar). */
 .medidor {
+    flex-direction: row;
     height: 12px;
     background-color: var(--cal);
     border-radius: 6px;
@@ -280,6 +281,16 @@
 
 .medidor--traco .medidor__preenchimento {
     background-color: var(--traco);
+}
+
+/* Quanto a barra vai crescer com o treino: XP em estratégia (ordem do técnico), fadiga em tensão. */
+.medidor__previsao {
+    height: 100%;
+    background-color: var(--estrategia);
+}
+
+.medidor--fadiga .medidor__previsao {
+    background-color: var(--tensao);
 }
 
 /* Avisos (toast) no canto inferior direito. */
@@ -347,6 +358,11 @@
     margin-bottom: 12px;
 }
 
+/* Treino já confirmado: o botão não reage ao mouse. */
+.linha-treino-topo #confirmar:disabled:hover {
+    background-color: var(--lousa);
+}
+
 .linha-treino {
     flex-direction: row;
     align-items: center;
@@ -355,6 +371,11 @@
     border-bottom-width: 1px;
     border-color: var(--cal);
     font-size: 22px;
+}
+
+/* Mais específico que .medidor, que zera a margem lateral: separa XP, fadiga e foco. */
+.linha-treino .col-barra {
+    margin-right: 24px;
 }
 
 .linha-treino--escolhida {
