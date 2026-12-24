@@ -13,10 +13,13 @@ namespace FutebolRPG.Prototipo
         }
 
         // Muda a velocidade na direção do alvo, até onde a aceleração deixa, e anda um passo.
-        public void Andar(Vetor alvo, double passo)
+        // parar: freia a tempo de ficar no alvo; sem isso, passa por ele correndo.
+        public void Andar(Vetor alvo, double passo, double ritmo = 1, bool parar = false)
         {
             var falta = alvo - Posicao;
-            var desejada = falta.Tamanho < 0.05 ? new Vetor(0, 0) : falta.Direcao * Maxima;
+            double rapidez = Maxima * ritmo;
+            if (parar) rapidez = Math.Min(rapidez, Math.Min(falta.Tamanho / passo, 0.9 * Math.Sqrt(2 * Aceleracao * falta.Tamanho)));
+            var desejada = falta.Tamanho < 0.05 ? new Vetor(0, 0) : falta.Direcao * rapidez;
             var mudanca = desejada - Velocidade;
             double limite = Aceleracao * passo;
             var nova = mudanca.Tamanho <= limite ? desejada : Velocidade + mudanca.Direcao * limite;

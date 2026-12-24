@@ -11,6 +11,8 @@ namespace FutebolRPG.Prototipo
     // Uso:
     //   conferir          confere as regras do protótipo
     //   pagina [arquivo]  gera a página que mostra o passe (padrão: Reports/passe.html)
+    //   conferir5 [jogos], pagina5 [arquivo], assinatura5: o mesmo para o jogo 5×5
+    //   diagnostico5      o que acontece nos jogos 5×5 e quanto vale cada lugar do campo
     //   assinatura        um número que resume muitos passes, para comparar ambientes
     // Sai com 0 se deu certo, 1 se uma regra falhou e 2 se o comando está errado.
     static class Program
@@ -25,7 +27,11 @@ namespace FutebolRPG.Prototipo
             if (comando == "conferir" && args.Length == 1) return Conferir();
             if (comando == "pagina" && args.Length <= 2) { Pagina(args.Length > 1 ? args[1] : Path.Combine("Reports", "passe.html")); return 0; }
             if (comando == "assinatura" && args.Length == 1) { Console.WriteLine(Assinatura(new Ajustes()).ToString("x16")); return 0; }
-            Console.Error.WriteLine("Comandos: conferir | pagina [arquivo] | assinatura");
+            if (comando == "conferir5" && args.Length <= 2) return Medidas.Conferir(args.Length > 1 ? int.Parse(args[1]) : 1000);
+            if (comando == "pagina5" && args.Length <= 2) { Pagina5.Gerar(args.Length > 1 ? args[1] : Path.Combine("Reports", "5x5.html")); return 0; }
+            if (comando == "diagnostico5") { Medidas.Diagnostico(200); Medidas.Valores(300); return 0; }
+            if (comando == "assinatura5" && args.Length == 1) { Console.WriteLine(Medidas.Assinatura(new AjustesJogo()).ToString("x16")); return 0; }
+            Console.Error.WriteLine("Comandos: conferir | pagina [arquivo] | assinatura | conferir5 [jogos] | pagina5 [arquivo] | diagnostico5 | assinatura5");
             return 2;
         }
 

@@ -28,7 +28,7 @@ namespace FutebolRPG.Prototipo
         public double Desvio(int passe) => Entre(passe, DesvioNo1, DesvioNo20);
         public double ErroDeForca(int passe) => Entre(passe, ForcaNo1, ForcaNo20);
 
-        static double Entre(int atributo, double no1, double no20) => no1 + (no20 - no1) * (atributo - 1) / 19.0;
+        protected static double Entre(int atributo, double no1, double no20) => no1 + (no20 - no1) * (atributo - 1) / 19.0;
     }
 
     // A situação antes do toque: onde cada um está e os atributos que contam.

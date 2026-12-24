@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Protótipo: 5×5</title>
+<style>
+  :root { --fundo:#111514; --painel:#1b2120; --linha:#333c39; --texto:#eef3f0; --fraco:#a3b0aa; --verde:#2fbf71; --a:#6db3ff; --b:#ffa04d; --vermelho:#ef6a5b; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--fundo); color:var(--texto); font:15px/1.45 system-ui, "Segoe UI", sans-serif; }
+  main { max-width:1320px; margin:0 auto; padding:20px; }
+  h1 { font-size:24px; margin:0; } h2 { font-size:16px; margin:0 0 8px; } p { margin:0; }
+  .fraco { color:var(--fraco); font-size:14px; }
+  .topo { display:flex; flex-wrap:wrap; gap:8px 24px; align-items:end; justify-content:space-between; margin-bottom:14px; }
+  .escolha { display:flex; gap:8px; } select, button { font:inherit; color:var(--texto); background:#2a3230; border:1px solid var(--linha); border-radius:6px; padding:6px 10px; cursor:pointer; }
+  button:hover, select:hover { border-color:var(--fraco); } :focus-visible { outline:2px solid #f2b33d; outline-offset:2px; }
+  .grade { display:grid; grid-template-columns:minmax(0,1fr) 380px; gap:16px; align-items:start; }
+  .painel { background:var(--painel); border-radius:10px; padding:14px; } .lado { display:grid; gap:14px; }
+  .placar { display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:14px; font-size:18px; font-weight:700; margin-bottom:8px; }
+  .placar span:first-child { text-align:right; color:var(--a); } .placar span:last-child { color:var(--b); } #placar { font-size:26px; }
+  svg { display:block; width:100%; border-radius:10px; background:#1d5a38; } svg text { font:700 1.1px system-ui, sans-serif; text-anchor:middle; dominant-baseline:central; }
+  .tempo { display:flex; gap:10px; align-items:center; margin-top:10px; } .tempo input { flex:1; min-width:0; accent-color:var(--verde); } .tempo button { min-width:96px; } #ritmo { min-width:60px; }
+  .num { font-variant-numeric:tabular-nums; }
+  table { width:100%; border-collapse:collapse; font-size:14px; } th { font-weight:400; color:var(--fraco); text-align:left; } th, td { padding:4px 6px; } td { text-align:right; }
+  #opcoes tr.escolhida { background:#2d3a35; font-weight:700; } #opcoes td:first-child { text-align:left; } #opcoes .melhor { color:var(--verde); }
+  #dados td:first-child { color:var(--a); text-align:right; } #dados td:last-child { color:var(--b); text-align:left; } #dados td:nth-child(2) { text-align:center; color:var(--fraco); }
+  #lances { max-height:250px; overflow:auto; display:grid; gap:2px; } #lances button { background:none; border:0; text-align:left; padding:3px 6px; font-size:14px; display:grid; grid-template-columns:48px 1fr; }
+  #lances button.agora { background:#2d3a35; } #lances .Gol, #lances .GolContra { color:var(--verde); font-weight:700; }
+  #explica { min-height:44px; margin-bottom:6px; }
+  @media (max-width:980px) { .grade { grid-template-columns:1fr; } .tempo { flex-wrap:wrap; } .tempo input { flex-basis:100%; order:3; } }
+</style>
+</head>
+<body>
+<main>
+  <div class="topo">
+    <div><h1>5×5, visto de cima</h1><p class="fraco">Cinco minutos de jogo. Azul ataca para a direita. Pause para ver o que o jogador com a bola estava pensando.</p></div>
+    <div class="escolha"><select id="caso" aria-label="Times"></select><select id="jogo" aria-label="Jogo"></select></div>
+  </div>
+  <div class="grade">
+    <div>
+      <div class="placar"><span>Azul</span><span id="placar" class="num"></span><span>Laranja</span></div>
+      <svg id="campo" role="img" aria-label="Campo com o jogo"></svg>
+      <div class="tempo">
+        <button id="tocar">Pausar</button><button id="ritmo">1×</button><button id="anterior">‹ Decisão</button><button id="proxima">Decisão ›</button>
+        <input id="linha" type="range" min="0" step="0.05" aria-label="Momento do jogo"><span id="relogio" class="num"></span>
+      </div>
+      <div class="painel" style="margin-top:14px"><h2>Números do jogo</h2><table id="dados" class="num"></table></div>
+    </div>
+    <div class="lado">
+      <div class="painel"><h2 id="quem"></h2><p id="explica" class="fraco"></p><table id="opcoes" class="num"></table>
+        <p class="fraco" style="margin-top:8px">Nota: quanto a opção vale pelas contas do jogo, em chance de gol. Vista: a nota que o jogador enxergou, com o engano da Mentalidade. Ele escolhe a maior vista.</p></div>
+      <div class="painel"><h2>Lances</h2><div id="lances"></div></div>
+    </div>
+  </div>
+</main>
+<script>
+const D = /*DADOS*/null;
+const $ = id => document.getElementById(id), [W, H] = D.campo;
+const n = (v, c = 0) => v.toLocaleString('pt-BR', { minimumFractionDigits: c, maximumFractionDigits: c });
+const hora = t => Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0');
+const nome = j => `${j % 5 + 1} ${j < 5 ? 'azul' : 'laranja'}`;
+let jogo, t = 0, tocando = true, ritmo = 1, antes = 0, decisaoAtual = -2, lanceAtual = -2;
+
+D.casos.forEach((c, i) => $('caso').add(new Option(c.nome, i)));
+[1, 2, 3].forEach(i => $('jogo').add(new Option('Jogo ' + i, i - 1)));
+
+const g1 = H / 2 - D.gol / 2;
+$('campo').setAttribute('viewBox', `-2 -1 ${W + 4} ${H + 2}`);
+$('campo').innerHTML = `<g fill="none" stroke="#fff" stroke-opacity=".5" stroke-width=".12"><rect width="${W}" height="${H}"/><path d="M${W / 2} 0V${H}"/><circle cx="${W / 2}" cy="${H / 2}" r="4"/></g>
+  <g fill="#fff" fill-opacity=".35"><rect x="-1.2" y="${g1}" width="1.2" height="${D.gol}"/><rect x="${W}" y="${g1}" width="1.2" height="${D.gol}"/></g><g id="setas" stroke-linecap="round"></g>` +
+  Array.from({ length: 10 }, (_, j) => `<g id="j${j}"><circle r="1.35" fill="none" stroke="#fff" stroke-width=".2" visibility="hidden"/><circle r="1" fill="${j < 5 ? '#6db3ff' : '#ffa04d'}"/><text fill="#111">${j % 5 + 1}</text></g>`).join('') +
+  '<circle id="bola" r=".4" fill="#fff" stroke="#111" stroke-width=".1"/>';
+
+const frases = {
+  Saida: () => 'Bola rolando', Passe: (a, b) => `${a} passa para ${b}`, PasseErrado: (a, b) => `${a} erra o passe, fica com ${b}`,
+  Desarme: (a, b) => `${a} toma a bola de ${b}`, Drible: (a, b) => `${a} dribla ${b}`, Chute: a => `${a} chuta`, Defesa: (a, b) => `${a} defende o chute de ${b}`,
+  Bloqueio: (a, b) => `${a} bloqueia o chute de ${b}`, Gol: a => `Gol de ${a}`, GolContra: a => `Gol contra de ${a}`, ParaFora: a => `${a} manda para fora`, Recuperacao: a => `${a} fica com a bola solta`, Chutao: a => `${a} dá um chutão` };
+
+function abrir() {
+  jogo = D.casos[$('caso').value].jogos[$('jogo').value];
+  t = 0; tocando = true; decisaoAtual = lanceAtual = -2;
+  $('linha').max = jogo.f[jogo.f.length - 1][0];
+  $('lances').innerHTML = jogo.e.map((e, i) => `<button data-i="${i}" class="${e[1]}"><span class="num">${hora(e[0])}</span><span>${frases[e[1]](nome(e[2]), e[3] >= 0 ? nome(e[3]) : '')}</span></button>`).join('');
+  const [a, b] = jogo.t, pc = (x, y) => y ? n(100 * x / y) + '%' : '-', posse = a[7] + b[7];
+  $('dados').innerHTML = [['Finalizações', x => x[1]], ['No alvo', x => x[2]], ['Passes', x => x[3]], ['Passes certos', x => pc(x[4], x[3])], ['Dribles certos', x => `${x[6]} de ${x[5]}`], ['Posse', x => pc(x[7], posse)]]
+    .map(([r, f]) => `<tr><td>${f(a)}</td><td>${r}</td><td>${f(b)}</td></tr>`).join('');
+  desenhar();
+}
+
+const ultimo = (lista, v) => { let a = 0, b = lista.length; while (a < b) { const m = (a + b) >> 1; if (lista[m][0] <= v + 1e-6) a = m + 1; else b = m; } return a - 1; };
+
+function desenhar() {
+  const f = jogo.f, i = Math.min(ultimo(f, t), f.length - 1), a = f[i], b = f[Math.min(i + 1, f.length - 1)];
+  const k = b[4] || b === a ? 0 : (t - a[0]) / (b[0] - a[0]), v = c => a[c] + (b[c] - a[c]) * k;
+  for (let j = 0; j < 10; j++) {
+    $('j' + j).setAttribute('transform', `translate(${v(5 + 2 * j)} ${v(6 + 2 * j)})`);
+    $('j' + j).firstElementChild.setAttribute('visibility', a[3] === j ? 'visible' : 'hidden');
+  }
+  const pe = a[3] >= 0 && b[3] === a[3] ? (a[3] < 5 ? 1.1 : -1.1) : 0;
+  $('bola').setAttribute('cx', v(1) + pe); $('bola').setAttribute('cy', v(2));
+  $('linha').value = t; $('relogio').textContent = hora(t); $('tocar').textContent = tocando ? 'Pausar' : 'Tocar';
+  const gols = [0, 0];
+  for (const e of jogo.e) if (e[1].startsWith('Gol') && e[0] <= t) gols[(e[2] < 5) === (e[1] === 'Gol') ? 0 : 1]++;
+  $('placar').textContent = gols.join(' × ');
+  const l = ultimo(jogo.e, t);
+  if (l !== lanceAtual) {
+    lanceAtual = l;
+    for (const x of $('lances').querySelectorAll('.agora')) x.classList.remove('agora');
+    const x = $('lances').children[l]; if (x) { x.classList.add('agora'); $('lances').scrollTop = x.offsetTop - $('lances').offsetTop - 100; }
+  }
+  const d = ultimo(jogo.d, t); if (d !== decisaoAtual) { decisaoAtual = d; pensar(d); }
+}
+
+const rotulo = o => o[0] === 0 ? 'Passar para o ' + (o[1] % 5 + 1) : ['', 'Conduzir', 'Chutar', 'Afastar'][o[0]];
+function pensar(i) {
+  const d = jogo.d[i];
+  if (!d) { $('quem').textContent = 'Ainda sem decisão'; $('explica').textContent = ''; $('opcoes').innerHTML = $('setas').innerHTML = ''; return; }
+  const f = jogo.f[ultimo(jogo.f, d[0])], x = f[5 + 2 * d[1]], y = f[6 + 2 * d[1]], esc = d[2][0], melhor = d[2].reduce((m, o) => o[5] > m[5] ? o : m);
+  const lado = o => { const dx = (o[2] - x) * (d[1] < 5 ? 1 : -1), dy = o[3] - y; return dx > 1 ? 'à frente' : dx < -1 ? 'para trás' : 'para o lado'; };
+  const cheio = o => rotulo(o) + (o[0] === 1 ? ' ' + lado(o) : '');
+  $('quem').textContent = `${hora(d[0])}: ${nome(d[1])} (${D.vagas[d[1] % 5]})`;
+  $('explica').textContent = esc === melhor ? `Escolheu ${cheio(esc).toLowerCase()}, a melhor opção.` : `Escolheu ${cheio(esc).toLowerCase()}. A melhor opção era ${cheio(melhor).toLowerCase()}.`;
+  $('opcoes').innerHTML = '<tr><th>Opção</th><th style="text-align:right">Dá certo</th><th style="text-align:right">Nota</th><th style="text-align:right">Vista</th></tr>' +
+    d[2].map(o => `<tr class="${o === esc ? 'escolhida' : ''}"><td>${cheio(o)}</td><td>${n(o[4] * 100)}%</td><td class="${o === melhor ? 'melhor' : ''}">${n(o[5] * 100, 1)}</td><td>${n(o[6] * 100, 1)}</td></tr>`).join('');
+  $('setas').innerHTML = d[2].slice().reverse().map(o => `<path d="M${x} ${y}L${o[2]} ${o[3]}" stroke="${o === esc ? '#fff' : '#000'}" stroke-opacity="${o === esc ? .9 : .3}" stroke-width="${o === esc ? .28 : .18}" ${o[0] === 1 ? 'stroke-dasharray=".6 .6"' : ''}/>`).join('');
+}
+
+const ir = v => { tocando = false; t = Math.max(0, Math.min(+$('linha').max, v)); desenhar(); };
+$('caso').onchange = $('jogo').onchange = abrir;
+$('tocar').onclick = () => { if (!tocando && t >= +$('linha').max) t = 0; tocando = !tocando; desenhar(); };
+$('ritmo').onclick = () => { ritmo = { 1: 2, 2: 4, 4: 0.5, 0.5: 1 }[ritmo]; $('ritmo').textContent = n(ritmo, ritmo < 1 ? 1 : 0) + '×'; };
+$('linha').oninput = e => ir(+e.target.value);
+$('proxima').onclick = () => { const d = jogo.d[ultimo(jogo.d, t) + 1]; if (d) ir(d[0]); };
+$('anterior').onclick = () => { const d = jogo.d[ultimo(jogo.d, t) - 1]; if (d) ir(d[0]); };
+$('lances').onclick = e => { const b = e.target.closest('button'); if (b) ir(Math.max(0, jogo.e[b.dataset.i][0] - 0.01)); };
+requestAnimationFrame(function quadro(agora) {
+  const dt = Math.min(0.1, (agora - antes) / 1000); antes = agora;
+  if (tocando) { t += dt * ritmo; if (t >= +$('linha').max) { t = +$('linha').max; tocando = false; } desenhar(); }
+  requestAnimationFrame(quadro);
+});
+abrir();
+</script>
+</body>
+</html>

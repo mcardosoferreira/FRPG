@@ -13,6 +13,6 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="$(Core)**/IRandom.cs;$(Core)**/RandomState.cs;$(Core)**/XorShiftRandom.cs" LinkBase="Core" />
-    <None Include="pagina.html" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="pagina.html;pagina5.html" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

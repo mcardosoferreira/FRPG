@@ -108,7 +108,7 @@ namespace FutebolRPG.Prototipo
         }
 
         // Quando a distância entre jogador e bola cai para o alcance, com os dois andando reto dentro do passo.
-        static double Contato(Vetor antes, Vetor depois, double alcance)
+        internal static double Contato(Vetor antes, Vetor depois, double alcance)
         {
             double c = antes.Escalar(antes) - alcance * alcance;
             if (c <= 0) return 0;
@@ -120,7 +120,7 @@ namespace FutebolRPG.Prototipo
             return s <= 1 ? s : double.PositiveInfinity;
         }
 
-        static double Saida(Vetor antes, Vetor depois, Ajustes a)
+        internal static double Saida(Vetor antes, Vetor depois, Ajustes a)
         {
             double Cruza(double p, double q, double max)
                 => q < 0 ? p / (p - q) : q > max ? (max - p) / (q - p) : double.PositiveInfinity;
@@ -128,7 +128,7 @@ namespace FutebolRPG.Prototipo
         }
 
         // Número em torno de 0, com desvio padrão 1. Soma de 12 sorteios: evita logaritmo e cosseno.
-        static double Normal(IRandom rng)
+        internal static double Normal(IRandom rng)
         {
             double soma = -6;
             for (int i = 0; i < 12; i++) soma += rng.NextDouble();
