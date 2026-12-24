@@ -118,7 +118,7 @@ namespace Game.PlayMode.Tests
             app.Show(ScreenId.Semana);
             yield return Foto("02-semana-com-eventos");
 
-            Clicar(app.Root.Q<Button>("eventos"));
+            Clicar(app.Root.Q<Button>("menu-eventos"));
             yield return Foto("03-evento");
             Clicar(app.Root.Q<Button>("escolha-0"));
             yield return Foto("04-evento-resultado");

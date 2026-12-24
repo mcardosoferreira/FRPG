@@ -13,10 +13,10 @@ namespace Game.UI
     // - campo deitado (partida): gol do mandante à esquerda, o do visitante à direita.
     public class PitchElement : VisualElement
     {
-        // Cores --cal e --giz do tema ("Prancheta Viva"). O Painter2D não lê variáveis USS, então ficam aqui.
-        static readonly Color LineColor = new Color32(0x2C, 0x4A, 0x3F, 255);
-        static readonly Color BallColor = new Color32(0xEC, 0xE6, 0xD6, 255);
-        const float LineWidth = 4f;
+        // O Painter2D não lê variáveis USS, então as cores ficam aqui. O verde do gramado é o .campo do tema.
+        static readonly Color LineColor = new Color32(0x5F, 0xA5, 0x7C, 255);
+        static readonly Color BallColor = new Color32(0xF1, 0xFB, 0xF5, 255);
+        const float LineWidth = 3f;
         // Margem do contorno em relação à borda do elemento (fração do lado menor).
         const float Margin = 0.03f;
         // Tamanho das linhas, em fração do comprimento (ao longo) e da largura (de lado a lado).
@@ -112,7 +112,7 @@ namespace Game.UI
             Polygon(painter, P(0, a0), P(AreaLength, a0), P(AreaLength, a1), P(0, a1));
             Polygon(painter, P(1, a0), P(1 - AreaLength, a0), P(1 - AreaLength, a1), P(1, a1));
 
-            // A bola, em giz
+            // A bola
             if (ball.HasValue)
             {
                 painter.fillColor = BallColor;

@@ -11,12 +11,14 @@ namespace Game.UI
     // Um jogador muda de lugar de três jeitos: clicar nele e depois no destino, arrastar até o destino,
     // ou pelo menu que abre ao clicar na posição dele na lista. Destino ocupado = os dois trocam.
     // Tudo fica num rascunho (LineupViewModel); só "Confirmar escalação" mexe na sessão, via Act.
-    public class EscalacaoScreen : IScreen, IHasSubPanel
+    public class EscalacaoScreen : IScreen, IHasSubPanel, IHasDraft
     {
         // Quanto o mouse precisa andar (px) com o botão apertado para virar arraste em vez de clique.
         const float DistanciaDeArraste = 8f;
         // Largura mínima de uma coluna de número (min-width de .col-valor no Theme.uss).
         const float MinimoValor = 32f;
+        // O mesmo para idade e nível (.col-idade), que têm título mais comprido.
+        const float MinimoIdade = 46f;
 
         GameApp app;
         LineupViewModel vm;
@@ -43,6 +45,8 @@ namespace Game.UI
             menuDe = null;
             Desenhar();
         }
+
+        public bool HasUnsavedChanges => vm != null && vm.HasChanges;
 
         public VisualElement Build(VisualTreeAsset uxml)
         {
@@ -82,7 +86,6 @@ namespace Game.UI
             UiKit.SetShown(nomeCompleto, false);
             raiz.Add(nomeCompleto);
 
-            UiKit.OnClick(raiz.Q<Button>("voltar"), () => app.Back());
             UiKit.OnClick(automatico, () => Mudar(() => vm.Auto()));
             UiKit.OnClick(confirmar, PedirConfirmacao);
             return raiz;
@@ -319,7 +322,8 @@ namespace Game.UI
             var cartao = Caixa("cartao");
             var rosto = UiKit.Named(Caixa("rosto"), "rosto");
             rosto.AddToClassList("rosto--" + row.FaceId);
-            var posicao = UiKit.NewLabel(noCampo ? row.PlaceText : row.PositionShort, "fonte-rotulo", "cartao__posicao");
+            string sigla = noCampo ? row.PlaceText : row.PositionShort;
+            var posicao = UiKit.PaintPosition(UiKit.NewLabel(sigla, "pos-fundo", "cartao__posicao"), sigla);
             var nome = UiKit.Named(UiKit.NewLabel(ScreenTexts.CardName(row), "cartao__nome"), "nome-cartao");
             var nivel = UiKit.Named(UiKit.NewLabel(ScreenTexts.CardLevel(row), "cartao__nivel"), "nivel-cartao");
 
@@ -354,7 +358,7 @@ namespace Game.UI
             foreach (var (attr, valor) in vm.CardAttrs(row))
             {
                 var coluna = Caixa("cartao__atributo");
-                coluna.Add(UiKit.NewLabel(Game.Presentation.Texts.AttrShort(attr).ToUpperInvariant(), "fonte-rotulo", "cartao__sigla"));
+                coluna.Add(UiKit.NewLabel(Game.Presentation.Texts.AttrShort(attr), "cartao__sigla"));
                 coluna.Add(UiKit.NewLabel(valor.ToString(), "cartao__valor"));
                 atributos.Add(coluna);
             }
@@ -395,20 +399,20 @@ namespace Game.UI
         static void CriarCabecalho(VisualElement linha)
         {
             void Titulo(string texto, string classe) => linha.Add(UiKit.NewLabel(texto, "rotulo", classe));
-            Titulo("ESCALADO", "col-lugar");
-            Titulo("ORIG", "col-origem");
-            Titulo("NOME", "col-jogador");
-            Titulo("IDA", "col-valor");
-            Titulo("NÍV", "col-valor");
-            Titulo("FADIGA", "col-fadiga");
-            foreach (var a in LineupViewModel.AllAttrs) linha.Add(UiKit.NewLabel(Game.Presentation.Texts.AttrShort(a).ToUpperInvariant(), "rotulo", "col-valor", "atributo"));
+            Titulo("Escalado", "col-lugar");
+            Titulo("Orig.", "col-origem");
+            Titulo("Nome", "col-jogador");
+            linha.Add(UiKit.NewLabel("Idade", "rotulo", "col-valor", "col-idade"));
+            linha.Add(UiKit.NewLabel("Nível", "rotulo", "col-valor", "col-idade"));
+            Titulo("Fadiga", "col-fadiga");
+            foreach (var a in LineupViewModel.AllAttrs) linha.Add(UiKit.NewLabel(Game.Presentation.Texts.AttrShort(a), "rotulo", "col-valor", "atributo"));
         }
 
         // Em janela muito estreita, esconde os últimos atributos que não cabem na linha
         // (cortar um número ao meio mostraria outro valor).
         void AjustarColunas()
         {
-            const float Fixas = 16 + 100 + 58 + 240 + 2 * MinimoValor + 76; // as larguras mínimas do Theme.uss
+            const float Fixas = 16 + 100 + 58 + 240 + 2 * MinimoIdade + 76; // as larguras mínimas do Theme.uss
             float largura = elenco.contentViewport.layout.width;
             if (float.IsNaN(largura) || largura <= 0) return;
             int cabem = Mathf.Clamp(Mathf.FloorToInt((largura - Fixas) / MinimoValor), 0, LineupViewModel.AllAttrs.Count);
@@ -455,6 +459,7 @@ namespace Game.UI
                 posicao.AddToClassList("chip");
                 posicao.AddToClassList("col-lugar");
                 posicao.EnableInClassList("chip--fora", row.Penalty > 0);
+                UiKit.PaintPosition(posicao, row.PlaceText); // "Banco" e "Fora" ficam sem cor
                 posicao.SetEnabled(!vm.Frozen);
                 UiKit.OnClick(posicao, () =>
                 {
@@ -464,12 +469,12 @@ namespace Game.UI
                 });
                 linha.Add(posicao);
 
-                linha.Add(UiKit.NewLabel(row.PositionShort, "fonte-rotulo", "col-origem"));
+                linha.Add(UiKit.PaintPosition(UiKit.NewLabel(row.PositionShort, "col-origem"), row.PositionShort));
                 var nome = UiKit.Named(UiKit.NewLabel(row.Name, "col-jogador"), "nome");
                 MostrarNomeInteiro(nome);
                 linha.Add(nome);
-                linha.Add(UiKit.Named(UiKit.NewLabel(row.Age.ToString(), "fonte-rotulo", "col-valor"), "idade"));
-                linha.Add(UiKit.Named(UiKit.NewLabel(row.Level.ToString(), "fonte-rotulo", "col-valor"), "nivel"));
+                linha.Add(UiKit.Named(UiKit.NewLabel(row.Age.ToString(), "fonte-rotulo", "col-valor", "col-idade"), "idade"));
+                linha.Add(UiKit.Named(UiKit.NewLabel(row.Level.ToString(), "fonte-rotulo", "col-valor", "col-idade"), "nivel"));
                 var fadiga = new VisualElement();
                 fadiga.AddToClassList("col-fadiga");
                 fadiga.Add(FadigaComValor(row));

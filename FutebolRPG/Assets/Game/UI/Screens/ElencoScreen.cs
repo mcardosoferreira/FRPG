@@ -18,7 +18,6 @@ namespace Game.UI
         public VisualElement Build(VisualTreeAsset uxml)
         {
             var root = uxml.Instantiate();
-            UiKit.OnClick(root.Q<Button>("voltar"), () => app.Back());
             escolherTraco = root.Q<Button>("escolher-traco");
             UiKit.OnClick(escolherTraco, () =>
             {
@@ -66,6 +65,7 @@ namespace Game.UI
             linha.Add(new MeterBar { name = "fadiga" });
             linha.Q<MeterBar>("moral").AddToClassList("col-barra");
             linha.Q<MeterBar>("fadiga").AddToClassList("col-barra");
+            linha.Q<MeterBar>("fadiga").AddToClassList("medidor--fadiga");
 
             // A linha guarda em userData qual jogador mostra (trocado a cada PreencherLinha).
             linha.RegisterCallback<ClickEvent>(_ =>
@@ -78,7 +78,7 @@ namespace Game.UI
         static void PreencherLinha(VisualElement linha, SquadViewModel.Row r)
         {
             linha.userData = r;
-            linha.Q<Label>("pos").text = r.PositionShort;
+            UiKit.PaintPosition(linha.Q<Label>("pos"), r.PositionShort).text = r.PositionShort;
             linha.Q<Label>("nome").text = r.Name;
             linha.Q<Label>("detalhe").text = ScreenTexts.SquadTags(r);
             UiKit.SetShown(linha.Q("marca-traco"), r.HasPendingOffer);

@@ -114,7 +114,8 @@ namespace Game.PlayMode.Tests
             yield return null;
             Assert.AreEqual(ScreenId.Semana, app.Current);
             Assert.IsTrue(File.Exists(SavePath), "nova temporada já salva");
-            Assert.IsNotNull(app.Root.Q<Label>("adversario"));
+            Assert.AreEqual(11, app.Root.Query(className: "titular").ToList().Count, "os titulares no campo");
+            Assert.IsTrue(TelasDeTeste.Visivel(app.Root.Q("topo")));
 
             app.Show(ScreenId.Elenco);
             yield return null;
@@ -141,7 +142,7 @@ namespace Game.PlayMode.Tests
             app.Show(ScreenId.Tabela);
             yield return null;
             Assert.AreEqual(ScreenId.Tabela, app.Current);
-            Clicar(app.Root.Q<Button>("voltar"));
+            Clicar(app.Root.Q<Button>("menu-semana"));
             yield return null;
             Assert.AreEqual(ScreenId.Semana, app.Current);
 
@@ -267,12 +268,13 @@ namespace Game.PlayMode.Tests
             g.State.PendingEvents.Add(new Game.Core.ActiveEvent { EventId = "visita_patrocinador" });
             app.Show(ScreenId.Semana);
             yield return null;
-            Assert.AreEqual("Eventos (2)", app.Root.Q<Button>("eventos").text);
+            Assert.AreEqual("2", app.Root.Q<Button>("menu-eventos").Q<Label>("contagem").text);
+            Assert.AreEqual("2 pendentes", app.Root.Q<Button>("tarefa-eventos").Q<Label>("valor").text);
             Assert.IsFalse(WeekHubViewModel.From(g).CanPlay);
             Assert.AreEqual("Resolva os eventos da semana.", app.Root.Q<Label>("motivo-bloqueio").text);
 
             // Primeiro evento: o texto aparece, as consequências não.
-            Clicar(app.Root.Q<Button>("eventos"));
+            Clicar(app.Root.Q<Button>("tarefa-eventos"));
             yield return null;
             Assert.AreEqual(ScreenId.Evento, app.Current);
             Assert.AreEqual("Proposta de outro clube", app.Root.Q<Label>("titulo").text);
@@ -296,7 +298,7 @@ namespace Game.PlayMode.Tests
             Assert.AreEqual(g.Save(), File.ReadAllText(SavePath), "resolver evento salva");
 
             // Treino: automático enche as vagas; confirmar aplica e salva.
-            Clicar(app.Root.Q<Button>("treino"));
+            Clicar(app.Root.Q<Button>("menu-treino"));
             yield return null;
             Assert.AreEqual(ScreenId.Treino, app.Current);
             // Clicar na linha (em qualquer parte dela) põe no treino; clicar de novo tira.
@@ -334,7 +336,7 @@ namespace Game.PlayMode.Tests
             Clicar(app.Root.Q<Button>("automatico"));
             yield return null;
             int vagas = new TrainingViewModel(g).Slots;
-            Assert.AreEqual($"{vagas}/{vagas} vagas", app.Root.Q<Label>("vagas").text);
+            Assert.AreEqual($"{vagas} de {vagas} vagas", app.Root.Q<Label>("vagas").text);
             Clicar(app.Root.Q<Button>("confirmar"));
             yield return null;
             Assert.IsNull(app.Root.Q(className: "modal"), "vagas cheias: não pergunta");
@@ -345,11 +347,12 @@ namespace Game.PlayMode.Tests
             Assert.AreEqual(g.Save(), File.ReadAllText(SavePath), "treinar salva");
             app.Back();
             yield return null;
-            Assert.AreEqual("Treino (feito)", app.Root.Q<Button>("treino").text);
+            Assert.AreEqual(ScreenId.Semana, app.Current, "treino confirmado: volta sem perguntar");
+            Assert.AreEqual("Feito", app.Root.Q<Button>("tarefa-treino").Q<Label>("valor").text);
 
             // Técnico: com 1 ponto dá para comprar a primeira habilidade de um ramo.
             g.State.Coach.SkillPoints = 1;
-            Clicar(app.Root.Q<Button>("tecnico"));
+            Clicar(app.Root.Q<Button>("menu-tecnico"));
             yield return null;
             Assert.AreEqual(ScreenId.Tecnico, app.Current);
             Assert.IsFalse(app.Root.Q<Button>("habilidade-mot-vestiario-unido").enabledSelf, "falta o pré-requisito");
@@ -369,6 +372,67 @@ namespace Game.PlayMode.Tests
             CollectionAssert.IsEmpty(excecoes);
         }
 
+        // Treino e escalação com mudanças não confirmadas: o menu, o Esc e o "Jogar" perguntam antes de sair.
+        [UnityTest] public IEnumerator MudancaNaoConfirmada_PerguntaAntesDeSair()
+        {
+            yield return AbrirJogo();
+            var app = App;
+            app.NewSeason();
+            yield return null;
+            var g = app.Session;
+            g.State.PendingEvents.Clear();
+            app.Act(() => { });
+
+            // Sem mudança, o menu troca de tela direto, e o Esc sempre volta à semana.
+            Clicar(app.Root.Q<Button>("menu-treino"));
+            yield return null;
+            Clicar(app.Root.Q<Button>("menu-escalacao"));
+            yield return null;
+            Assert.AreEqual(ScreenId.Escalacao, app.Current);
+            app.Escape();
+            yield return null;
+            Assert.AreEqual(ScreenId.Semana, app.Current);
+
+            // Treino com alguém escolhido: ficar mantém a escolha; sair perde.
+            string linha = "linha-" + g.UserTeam.Squad[0].Id;
+            Clicar(app.Root.Q<Button>("menu-treino"));
+            yield return null;
+            ClicarEm(app.Root.Q(linha));
+            yield return null;
+            foreach (System.Action sair in new System.Action[]
+                     { () => Clicar(app.Root.Q<Button>("menu-elenco")), () => Clicar(app.Root.Q<Button>("jogar")), () => app.Escape() })
+            {
+                sair();
+                yield return null;
+                Assert.AreEqual(ScreenId.Treino, app.Current);
+                Clicar(app.Root.Q(className: "modal").Q<Button>("cancelar"));
+                yield return null;
+                Assert.IsTrue(app.Root.Q(linha).ClassListContains("linha-treino--escolhida"));
+            }
+            Clicar(app.Root.Q<Button>("menu-escalacao"));
+            yield return null;
+            Clicar(app.Root.Q(className: "modal").Q<Button>("confirmar"));
+            yield return null;
+            Assert.AreEqual(ScreenId.Escalacao, app.Current);
+            Assert.IsFalse(g.State.TrainingDoneThisWeek);
+
+            // Escalação com outra formação: também pergunta, e sair não grava.
+            string formacao = g.UserTeam.FormationId;
+            Clicar(app.Root.Q<Button>("formacao-" + g.Data.Formations.Keys.First(k => k != formacao)));
+            yield return null;
+            Clicar(app.Root.Q<Button>("menu-semana"));
+            yield return null;
+            Assert.IsNotNull(app.Root.Q(className: "modal"));
+            Clicar(app.Root.Q(className: "modal").Q<Button>("confirmar"));
+            yield return null;
+            Assert.AreEqual(ScreenId.Semana, app.Current);
+            Assert.AreEqual(formacao, g.UserTeam.FormationId);
+            Clicar(app.Root.Q<Button>("menu-treino"));
+            yield return null;
+            Assert.IsFalse(app.Root.Q(linha).ClassListContains("linha-treino--escolhida"), "o rascunho antigo não volta");
+            CollectionAssert.IsEmpty(excecoes);
+        }
+
         // Escalação: o rascunho não toca a sessão até "Confirmar"; confirmar grava no Core e salva.
         [UnityTest] public IEnumerator Escalacao_Rascunho_Confirmar_Salva()
         {
@@ -382,7 +446,7 @@ namespace Game.PlayMode.Tests
             var idsAntes = g.UserTeam.LineupIds.ToList();
             g.UserTeam.Find(idsAntes[3]).Name = "Maximiliano Bartolomeu de Vasconcelos Cavalcanti Albuquerque";
 
-            Clicar(app.Root.Q<Button>("escalacao"));
+            Clicar(app.Root.Q<Button>("menu-escalacao"));
             yield return null;
             yield return null;
             Assert.AreEqual(ScreenId.Escalacao, app.Current);

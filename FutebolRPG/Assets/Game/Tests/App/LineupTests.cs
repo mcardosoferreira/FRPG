@@ -500,7 +500,7 @@ namespace Game.App.Tests
             var p = g.UserTeam.Find(vm.BenchSeats[0]);
             Assert.AreEqual(Texts.PositionShort(p.Position) + " " + p.Name.Split(' ').Last(), ScreenTexts.BenchSeat(vm.RowOf(p.Id)));
             Assert.AreEqual("livre", ScreenTexts.BenchSeat(vm.RowOf(vm.BenchSeats[8])));
-            Assert.AreEqual("BANCO DE RESERVAS 8/9", ScreenTexts.BenchTitle(vm));
+            Assert.AreEqual("Banco de reservas 8/9", ScreenTexts.BenchTitle(vm));
         }
     }
 }

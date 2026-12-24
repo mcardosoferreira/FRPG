@@ -2,8 +2,7 @@
     <!-- Eventos da semana, um de cada vez. Os nomes (name) são o contrato com EventoScreen.cs. -->
     <ui:VisualElement class="tela">
         <ui:VisualElement class="cabecalho">
-            <ui:Label text="Eventos" class="titulo-placar" />
-            <ui:Button name="voltar" text="Voltar" class="botao botao--pequeno" />
+            <ui:Label text="Eventos" class="titulo-tela" />
         </ui:VisualElement>
         <ui:Label name="restantes" class="rotulo" />
         <ui:Label name="motivo-vazio" class="anotacao" />
@@ -14,7 +13,7 @@
             <ui:VisualElement name="escolhas" />
         </ui:VisualElement>
         <ui:VisualElement name="painel-resultado" class="painel painel--largo">
-            <ui:Label text="O QUE MUDOU" class="rotulo" />
+            <ui:Label text="O que mudou" class="titulo-painel" />
             <ui:VisualElement name="linhas-resultado" />
             <ui:Button name="continuar" text="Continuar" class="botao botao--primario" />
         </ui:VisualElement>

@@ -66,7 +66,7 @@ namespace Game.PlayMode.Tests
         static IEnumerator ResolverEventos(GameApp app)
         {
             if (app.Session.State.PendingEvents.Count == 0) yield break;
-            Clicar(app.Root.Q<Button>("eventos"));
+            Clicar(app.Root.Q<Button>("menu-eventos"));
             yield return null;
             Assert.AreEqual(ScreenId.Evento, app.Current);
             int guarda = 0;
@@ -104,7 +104,7 @@ namespace Game.PlayMode.Tests
                 yield return null;
                 Assert.IsTrue(app.Session.State.TrainingDoneThisWeek);
             }
-            Clicar(app.Root.Q<Button>("voltar"));
+            Clicar(app.Root.Q<Button>("menu-semana"));
             yield return null;
             Assert.AreEqual(ScreenId.Semana, app.Current);
         }
@@ -195,11 +195,11 @@ namespace Game.PlayMode.Tests
             for (int r = 0; r < rodadas; r++)
             {
                 Assert.AreEqual(ScreenId.Semana, app.Current, "rodada " + (r + 1));
-                Assert.AreEqual($"Rodada {r + 1} de {rodadas}", app.Root.Q<Label>("rodada").text);
+                StringAssert.StartsWith($"Rodada {r + 1} de {rodadas},", app.Root.Q<Label>("rodada").text);
 
                 yield return ResolverEventos(app);
-                yield return AutomaticoEConfirmar(app, "treino", ScreenId.Treino);
-                yield return AutomaticoEConfirmar(app, "escalacao", ScreenId.Escalacao);
+                yield return AutomaticoEConfirmar(app, "menu-treino", ScreenId.Treino);
+                yield return AutomaticoEConfirmar(app, "menu-escalacao", ScreenId.Escalacao);
                 yield return EscolherTracosDoHub(app);
                 Assert.IsTrue(app.Root.Q<Button>("jogar").enabledSelf,
                     "rodada " + (r + 1) + ": a semana está pronta. Motivo: " + app.Root.Q<Label>("motivo-bloqueio").text);
@@ -233,7 +233,7 @@ namespace Game.PlayMode.Tests
             yield return null;
             Assert.AreEqual(ScreenId.Semana, app.Current);
             Assert.AreEqual(0, app.Session.State.CurrentRound);
-            Assert.AreEqual($"Rodada 1 de {rodadas}", app.Root.Q<Label>("rodada").text);
+            StringAssert.StartsWith($"Rodada 1 de {rodadas},", app.Root.Q<Label>("rodada").text);
             CollectionAssert.IsEmpty(problemas);
         }
 
@@ -245,7 +245,7 @@ namespace Game.PlayMode.Tests
             Acelerar(app);
             var g = app.Session;
             // A escalação muda antes do jogo (formação de outra IA): precisa voltar igual depois.
-            yield return AutomaticoEConfirmar(app, "escalacao", ScreenId.Escalacao);
+            yield return AutomaticoEConfirmar(app, "menu-escalacao", ScreenId.Escalacao);
             int rodada = g.State.CurrentRound;
             string semanaAntes = g.Save();
             string arquivoAntes = File.ReadAllText(SavePath);

@@ -55,6 +55,9 @@ namespace Game.UI
 
         SaveStore store;
         VisualElement screenHost, toastHost, confirmation;
+        TopMenu menu;
+        // Altura (na escala da interface) abaixo da qual o menu do topo fica mais baixo.
+        const float LowWindowHeight = 1000f;
 
         // O UIDocument monta o rootVisualElement no OnEnable dele, que roda antes deste.
         void OnEnable()
@@ -83,6 +86,10 @@ namespace Game.UI
                 return;
             }
 
+            menu = new TopMenu(id => GoTo(id), PlayMatch);
+            UiKit.SetShown(menu, false);
+            app.Add(menu);
+            app.RegisterCallback<GeometryChangedEvent>(e => app.EnableInClassList("app--baixa", e.newRect.height < LowWindowHeight));
             screenHost = new VisualElement();
             screenHost.AddToClassList("tela-host");
             app.Add(screenHost);
@@ -156,15 +163,59 @@ namespace Game.UI
             }
             if (AppFlow.IsRoot(id)) stack.Clear();
             stack.Add(new Entry { Id = id, Arg = arg });
+            RefreshMenu();
+        }
+
+        // Menu do topo: abre a tela no lugar da atual (o Esc então volta à semana).
+        // Com mudanças não confirmadas na tela atual, pergunta antes.
+        public void GoTo(ScreenId id, object arg = null)
+        {
+            if (id == Current) return;
+            LeaveScreen(() =>
+            {
+                Show(id, arg);
+                if (Current == id && stack.Count > 2) stack.RemoveRange(1, stack.Count - 2);
+            });
+        }
+
+        // "Jogar partida": um pedido novo a cada clique.
+        void PlayMatch() => GoTo(ScreenId.Partida, new NewMatchRequest());
+
+        void LeaveScreen(Action leave)
+        {
+            if (CurrentScreen is IHasDraft draft && draft.HasUnsavedChanges)
+                Confirm(ScreenTexts.LeaveDraft, leave, ScreenTexts.LeaveDraftConfirm, ScreenTexts.LeaveDraftCancel);
+            else leave();
+        }
+
+        // O menu aparece nas telas da semana; na partida, no pós-jogo, no início e no fim, não.
+        void RefreshMenu()
+        {
+            bool shown = Session != null && AppFlow.ShowsMenu(stack.Select(e => e.Id).ToList());
+            UiKit.SetShown(menu, shown);
+            if (!shown) return;
+            try
+            {
+                menu.Refresh(Session, Current);
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning("Falha ao atualizar o menu: " + e);
+                Toast(ScreenTexts.ScreenFailed(e.Message), true);
+            }
         }
 
         // Volta uma tela. Numa tela raiz (como o hub) não faz nada; na partida também não
-        // (ela só termina pelo "Ver pós-jogo").
+        // (ela só termina pelo "Ver pós-jogo"). Com mudanças não confirmadas, pergunta antes.
         public void Back()
         {
             if (stack.Count <= 1 || !AppFlow.CanGoBack(Current)) return;
-            stack.RemoveAt(stack.Count - 1);
-            RedisplayTop();
+            LeaveScreen(() =>
+            {
+                stack.RemoveAt(stack.Count - 1);
+                RedisplayTop();
+                RefreshMenu();
+            });
         }
 
         // Mostra de novo a tela do topo da pilha (já montada antes).
@@ -387,6 +438,7 @@ namespace Game.UI
             if (stack.Count == 0) return;
             var top = stack[stack.Count - 1];
             if (built.TryGetValue(top.Id, out var pair)) RefreshScreen(pair.screen, top.Arg);
+            RefreshMenu();
         }
 
         // ---- Avisos e confirmação ----
@@ -404,8 +456,9 @@ namespace Game.UI
             label.schedule.Execute(() => label.RemoveFromHierarchy()).ExecuteLater((long)(Ui.ToastSeconds * 1000));
         }
 
-        // Janela simples com "Confirmar" e "Cancelar". Confirmar fecha a janela e roda onConfirm.
-        public void Confirm(string message, Action onConfirm)
+        // Janela simples com "Confirmar" e "Cancelar" (ou outros textos). Confirmar fecha a janela e roda onConfirm.
+        public void Confirm(string message, Action onConfirm,
+                            string confirmText = ScreenTexts.Confirm, string cancelText = ScreenTexts.Cancel)
         {
             CloseConfirmation();
             confirmation = new VisualElement();
@@ -418,10 +471,10 @@ namespace Game.UI
 
             var buttons = new VisualElement();
             buttons.AddToClassList("linha-botoes");
-            var confirm = new Button { name = "confirmar", text = ScreenTexts.Confirm };
+            var confirm = new Button { name = "confirmar", text = confirmText };
             confirm.AddToClassList("botao");
             confirm.AddToClassList("botao--primario");
-            var cancel = new Button { name = "cancelar", text = ScreenTexts.Cancel };
+            var cancel = new Button { name = "cancelar", text = cancelText };
             cancel.AddToClassList("botao");
             Game.UI.UiKit.OnClick(confirm, () =>
             {

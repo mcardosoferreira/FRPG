@@ -9,15 +9,15 @@
             <ui:Label name="posicao" class="anotacao" />
         </ui:VisualElement>
         <ui:VisualElement class="linha-paineis">
-            <ui:VisualElement class="painel painel--largo">
-                <ui:Label text="NOTAS E XP" class="rotulo" />
+            <ui:VisualElement class="painel painel--largo painel--esquerda">
+                <ui:Label text="Notas e XP" class="titulo-painel" />
                 <ui:ScrollView name="notas" class="lista" />
                 <ui:VisualElement name="subidas" />
             </ui:VisualElement>
             <ui:VisualElement class="painel painel--largo">
-                <ui:Label text="RODADA" class="rotulo" />
+                <ui:Label text="Rodada" class="titulo-painel" />
                 <ui:VisualElement name="outros-resultados" />
-                <ui:Label text="TABELA" class="rotulo" />
+                <ui:Label text="Tabela" class="titulo-painel titulo-painel--segundo" />
                 <ui:VisualElement name="tabela" />
             </ui:VisualElement>
         </ui:VisualElement>

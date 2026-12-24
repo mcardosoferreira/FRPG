@@ -2,21 +2,22 @@
     <!-- Tabela do campeonato. Os nomes (name) são o contrato com TabelaScreen.cs. -->
     <ui:VisualElement class="tela">
         <ui:VisualElement class="cabecalho">
-            <ui:Label text="Tabela" class="titulo-placar" />
-            <ui:Button name="voltar" text="Voltar" class="botao botao--pequeno" />
+            <ui:Label text="Tabela" class="titulo-tela" />
         </ui:VisualElement>
-        <ui:VisualElement class="linha linha--titulos">
-            <ui:Label text="#" class="rotulo col-num" />
-            <ui:Label text="TIME" class="rotulo col-nome" />
-            <ui:Label text="P" class="rotulo col-num" />
-            <ui:Label text="J" class="rotulo col-num" />
-            <ui:Label text="V" class="rotulo col-num" />
-            <ui:Label text="E" class="rotulo col-num" />
-            <ui:Label text="D" class="rotulo col-num" />
-            <ui:Label text="GP" class="rotulo col-num" />
-            <ui:Label text="GC" class="rotulo col-num" />
-            <ui:Label text="SG" class="rotulo col-num" />
+        <ui:VisualElement class="quadro">
+            <ui:VisualElement class="linha linha--titulos">
+                <ui:Label text="#" class="rotulo col-num" />
+                <ui:Label text="Time" class="rotulo col-nome" />
+                <ui:Label text="P" class="rotulo col-num" />
+                <ui:Label text="J" class="rotulo col-num" />
+                <ui:Label text="V" class="rotulo col-num" />
+                <ui:Label text="E" class="rotulo col-num" />
+                <ui:Label text="D" class="rotulo col-num" />
+                <ui:Label text="GP" class="rotulo col-num" />
+                <ui:Label text="GC" class="rotulo col-num" />
+                <ui:Label text="SG" class="rotulo col-num" />
+            </ui:VisualElement>
+            <ui:ListView name="lista-tabela" fixed-item-height="52" selection-type="None" class="lista" />
         </ui:VisualElement>
-        <ui:ListView name="lista-tabela" fixed-item-height="52" selection-type="None" class="lista" />
     </ui:VisualElement>
 </ui:UXML>

@@ -4,7 +4,7 @@ using UnityEngine.UIElements;
 namespace Game.UI
 {
     // Técnico: atributos, pontos de habilidade e as duas árvores (Motivador e Estrategista).
-    // Habilidade comprada em cor de estratégia; bloqueada em cor de cal, com o motivo embaixo.
+    // Habilidade comprada com borda verde; bloqueada em cinza, com o motivo embaixo.
     public class TecnicoScreen : IScreen
     {
         GameApp app;
@@ -19,7 +19,6 @@ namespace Game.UI
             atributos = raiz.Q<Label>("atributos");
             extras = raiz.Q<Label>("extras");
             pontos = raiz.Q<Label>("pontos");
-            UiKit.OnClick(raiz.Q<Button>("voltar"), () => app.Back());
             return raiz;
         }
 
@@ -67,7 +66,7 @@ namespace Game.UI
 
             if (no.Unlocked)
             {
-                caixa.Add(UiKit.NewLabel(no.BlockedReason, "motivo", "acento-estrategia"));
+                caixa.Add(UiKit.NewLabel(no.BlockedReason, "motivo", "acento-feito"));
                 return caixa;
             }
             var comprar = new Button { name = "habilidade-" + no.Id, text = ScreenTexts.Buy };

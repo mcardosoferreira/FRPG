@@ -1,62 +1,69 @@
-/* Tema "Prancheta Viva" (docs/arte/filosofia-prancheta-viva.md).
-   Cada acento só aparece com o sentido dele. */
+/* Tema da opção C: fundo escuro, topo verde e amarelo para o que está escolhido ou pede atenção.
+   Cada cor só aparece com o sentido dela. */
 :root {
-    --lousa: #0E1B17;      /* fundo */
-    --cal: #2C4A3F;        /* linhas e painéis */
-    --giz: #ECE6D6;        /* texto */
-    --traco: #E2A73E;      /* traço, conquista e subida de nível */
-    --tensao: #C4573D;     /* gol sofrido, cartão, perigo e erro */
-    --estrategia: #86AEBD; /* PA, ordens e técnico */
+    --fundo: #0F1311;
+    --painel: #1A201D;
+    --linha: #2D3732;          /* bordas e divisórias */
+    --texto: #EDF3EF;
+    --apagado: #A9B7AF;        /* texto secundário */
+    --trilho: #303B35;         /* fundo das barras */
+    --caixa: #27302B;          /* quadrados de atributo e botões neutros */
+    --topo: #0F4A28;
+    --topo-bloco: #0B3A1F;
+    --destaque: #FFC247;       /* escolhido, pendente, traço e conquista */
+    --destaque-texto: #1D1503; /* texto sobre o amarelo */
+    --destaque-fundo: #2C2715; /* fundo de um cartão escolhido */
+    --verde: #2EC27A;          /* feito, XP e moral */
+    --verde-botao: #17803F;
+    --perigo: #C93F2C;         /* fundo: erro e fora de posição */
+    --perigo-texto: #FFA899;   /* texto: gol sofrido, cartão, aviso e erro */
+    --ordem: #9CC8FF;          /* PA e ordens durante a partida */
 
-    color: var(--giz);
+    color: var(--texto);
     -unity-font-definition: url("../Fonts/InstrumentSans-Regular.ttf");
 }
 
 /* Fontes */
-.fonte-placar { -unity-font-definition: url("../Fonts/BigShoulders-Bold.ttf"); }       /* números grandes e placar */
-.fonte-texto { -unity-font-definition: url("../Fonts/InstrumentSans-Regular.ttf"); }   /* texto */
+.fonte-placar { -unity-font-definition: url("../Fonts/BigShoulders-Bold.ttf"); }       /* nome do jogo e placar */
 .fonte-texto-forte { -unity-font-definition: url("../Fonts/InstrumentSans-Bold.ttf"); }
-.fonte-anotacao { -unity-font-definition: url("../Fonts/InstrumentSerif-Italic.ttf"); } /* anotações */
-.fonte-rotulo { -unity-font-definition: url("../Fonts/JetBrainsMono-Regular.ttf"); }    /* rótulos pequenos e tabelas */
+.fonte-rotulo { -unity-font-definition: url("../Fonts/InstrumentSans-Regular.ttf"); }   /* números das tabelas */
 
-/* Base da tela: a lousa ocupa a janela inteira. */
+/* Base: o topo (quando aparece) e, embaixo dele, a tela. */
 .app {
     position: absolute;
     left: 0;
     top: 0;
     right: 0;
     bottom: 0;
-    background-color: var(--lousa);
-    align-items: center;
-    justify-content: center;
+    background-color: var(--fundo);
 }
 
 .titulo {
     font-size: 96px;
-    color: var(--giz);
 }
 
 .erro {
     font-size: 28px;
-    color: var(--tensao);
+    color: var(--perigo-texto);
     white-space: normal;
     max-width: 80%;
 }
 
-/* ---------- Telas (Task 4) ---------- */
+/* Os dados do jogo não abriram: a mensagem é a tela inteira. */
+.app > .erro { margin: auto; }
 
-/* Área onde a tela atual aparece: ocupa a janela toda. */
 .tela-host {
-    position: absolute;
-    left: 0;
-    top: 0;
-    right: 0;
-    bottom: 0;
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+    min-height: 0;
 }
 
 .tela {
     flex-grow: 1;
-    padding: 48px 72px;
+    flex-shrink: 1;
+    min-height: 0;
+    padding: 18px 36px;
 }
 
 .tela--centro {
@@ -64,86 +71,285 @@
     justify-content: center;
 }
 
+/* ---------- Topo ---------- */
+
+.topo {
+    flex-shrink: 0;
+    background-color: var(--topo);
+}
+
+.topo__linha {
+    flex-direction: row;
+    align-items: center;
+    height: 84px;
+    padding: 0 36px;
+}
+
+.escudo { width: 36px; height: 41px; flex-shrink: 0; }
+
+.topo__time {
+    -unity-font-definition: url("../Fonts/InstrumentSans-Bold.ttf");
+    font-size: 26px;
+    color: #F1FBF5;
+    margin-left: 16px;
+}
+
+/* Volta à tela inicial (nova temporada). */
+.topo__inicio {
+    font-size: 18px;
+    color: #CDEBD8;
+    background-color: rgba(0, 0, 0, 0);
+    border-width: 1px;
+    border-color: #3C7A56;
+    border-radius: 9px;
+    padding: 6px 16px;
+    margin: 0 0 0 20px;
+}
+
+.topo__inicio:hover { background-color: var(--topo-bloco); }
+
+.topo__partida {
+    flex-grow: 1;
+    flex-shrink: 1;
+    align-items: flex-end;
+    margin: 0 18px;
+}
+
+.topo__rodada { font-size: 22px; color: #CDEBD8; margin: 0; }
+
+.topo__motivo {
+    -unity-font-definition: url("../Fonts/InstrumentSans-Bold.ttf");
+    font-size: 19px;
+    color: var(--destaque);
+    margin: 0;
+}
+
+.topo__jogar {
+    -unity-font-definition: url("../Fonts/InstrumentSans-Bold.ttf");
+    font-size: 23px;
+    color: var(--destaque-texto);
+    background-color: var(--destaque);
+    border-width: 0;
+    border-radius: 12px;
+    height: 66px;
+    padding: 0 30px;
+    margin: 0;
+    flex-shrink: 0;
+}
+
+.topo__jogar:hover { background-color: #FFD27A; }
+.topo__jogar:disabled { opacity: 0.45; }
+
+.topo__menu {
+    flex-direction: row;
+    justify-content: center;
+    padding-bottom: 21px;
+}
+
+.bloco {
+    width: 168px;
+    height: 99px;
+    margin: 0 7px;
+    padding: 0;
+    border-width: 0;
+    border-radius: 21px;
+    align-items: center;
+    justify-content: center;
+    background-color: var(--topo-bloco);
+    color: #D9F2E2;
+}
+
+.bloco:hover { background-color: #14522E; }
+
+.bloco--ativo, .bloco--ativo:hover {
+    background-color: #F1FBF5;
+    color: #0F4A28;
+}
+
+.icone { width: 33px; height: 33px; flex-shrink: 0; }
+
+.bloco__texto {
+    -unity-font-definition: url("../Fonts/InstrumentSans-Bold.ttf");
+    font-size: 21px;
+    margin: 6px 0 0 0;
+    padding: 0;
+}
+
+.bloco__contagem {
+    position: absolute;
+    right: 11px;
+    top: 10px;
+    min-width: 30px;
+    height: 30px;
+    padding: 0 6px;
+    margin: 0;
+    border-radius: 15px;
+    -unity-font-definition: url("../Fonts/InstrumentSans-Bold.ttf");
+    font-size: 19px;
+    -unity-text-align: middle-center;
+    color: var(--destaque-texto);
+    background-color: var(--destaque);
+}
+
+/* Janela baixa: o menu fica numa linha só por bloco, para sobrar altura para a tela. */
+.app--baixa .topo__linha { height: 72px; }
+.app--baixa .topo__jogar { height: 54px; }
+.app--baixa .topo__menu { padding-bottom: 12px; }
+.app--baixa .bloco { flex-direction: row; height: 56px; border-radius: 14px; }
+.app--baixa .icone { width: 24px; height: 24px; }
+.app--baixa .bloco__texto { margin: 0 0 0 8px; font-size: 20px; }
+.app--baixa .bloco__contagem { right: -5px; top: -5px; }
+
+/* ---------- Estrutura das telas ---------- */
+
 .cabecalho {
     flex-direction: row;
-    justify-content: space-between;
     align-items: center;
-    margin-bottom: 24px;
+    justify-content: space-between;
+    min-height: 52px;
+    margin-bottom: 14px;
     /* Cabeçalho e rodapé não encolhem: quando falta altura, quem cede são os painéis do meio. */
     flex-shrink: 0;
 }
 
+.empurra { flex-grow: 1; }
+
 .rodape {
     flex-direction: row;
     align-items: center;
-    margin-top: 24px;
+    margin-top: 18px;
     flex-shrink: 0;
 }
 
 .linha-paineis {
     flex-direction: row;
     flex-grow: 1;
+    flex-shrink: 1;
+    min-height: 0;
 }
 
 /* Tipografia */
+.titulo-tela {
+    -unity-font-definition: url("../Fonts/InstrumentSans-Bold.ttf");
+    font-size: 38px;
+    margin: 0 18px 0 0;
+    padding: 0;
+}
+
+.titulo-painel {
+    -unity-font-definition: url("../Fonts/InstrumentSans-Bold.ttf");
+    font-size: 24px;
+    margin: 0 0 10px 0;
+    padding: 0;
+    flex-shrink: 0;
+}
+
+.titulo-painel--segundo { margin-top: 24px; }
+
 .titulo-placar {
     -unity-font-definition: url("../Fonts/BigShoulders-Bold.ttf");
     font-size: 64px;
-    color: var(--giz);
 }
 
 .rotulo {
-    -unity-font-definition: url("../Fonts/JetBrainsMono-Regular.ttf");
-    font-size: 16px;
-    color: var(--giz);
-    opacity: 0.7;
+    font-size: 19px;
+    color: var(--apagado);
     margin-top: 12px;
 }
 
 .anotacao {
-    -unity-font-definition: url("../Fonts/InstrumentSerif-Italic.ttf");
-    font-size: 24px;
-    color: var(--giz);
+    font-size: 21px;
+    color: var(--apagado);
     white-space: normal;
 }
 
+.anotacao--pequena {
+    font-size: 19px;
+    margin: 6px 0 0 0;
+    padding: 0;
+}
+
 .texto {
-    font-size: 24px;
+    font-size: 23px;
     white-space: normal;
 }
 
 .destaque {
     -unity-font-definition: url("../Fonts/InstrumentSans-Bold.ttf");
-    font-size: 36px;
+    font-size: 32px;
 }
 
-/* Motivo de um botão desligado: sempre visível ao lado do botão. */
+/* Motivo de um botão desligado, ou uma dica: sempre visível ao lado do título ou do botão. */
 .motivo {
-    -unity-font-definition: url("../Fonts/InstrumentSerif-Italic.ttf");
-    font-size: 22px;
-    margin-left: 16px;
-    margin-bottom: 8px;
+    font-size: 20px;
+    color: var(--apagado);
+    margin-left: 12px;
     white-space: normal;
+    flex-shrink: 1;
 }
 
 /* Acentos: cada cor só com o seu sentido. */
-.acento-traco { color: var(--traco); }
-.acento-tensao { color: var(--tensao); }
-.acento-estrategia { color: var(--estrategia); }
+.acento-traco { color: var(--destaque); }
+.acento-tensao { color: var(--perigo-texto); }
+.acento-estrategia { color: var(--ordem); }
+.acento-feito { color: var(--verde); }
+
+/* Cor da posição: no texto e, com .pos-fundo, também atrás dele. */
+.pos--GOL { color: #7FF0B0; }
+.pos--ZAG { color: #9CC8FF; }
+.pos--LAT { color: #7FDDF0; }
+.pos--VOL { color: #FFC46B; }
+.pos--MEI { color: #CDBBFF; }
+.pos--ATA { color: #FFB0A6; }
+.pos-fundo {
+    -unity-font-definition: url("../Fonts/InstrumentSans-Bold.ttf");
+    font-size: 20px;
+    -unity-text-align: middle-center;
+    width: 62px;
+    height: 36px;
+    margin: 0;
+    padding: 0;
+    border-radius: 6px;
+    flex-shrink: 0;
+}
+.pos-fundo.pos--GOL { background-color: #143D29; }
+.pos-fundo.pos--ZAG { background-color: #17304F; }
+.pos-fundo.pos--LAT { background-color: #123C46; }
+.pos-fundo.pos--VOL { background-color: #47330F; }
+.pos-fundo.pos--MEI { background-color: #33285A; }
+.pos-fundo.pos--ATA { background-color: #4E2323; }
 
 /* Painéis e botões */
 .painel {
-    background-color: rgba(44, 74, 63, 0.35);
-    border-width: 2px;
-    border-color: var(--cal);
-    border-radius: 6px;
+    background-color: var(--painel);
+    border-width: 1px;
+    border-color: var(--linha);
+    border-radius: 21px;
     padding: 20px 24px;
-    margin-right: 24px;
     min-width: 360px;
 }
 
+/* Painel com outro à direita. */
+.painel--esquerda { margin-right: 21px; }
+
 .painel--largo {
     flex-grow: 1;
+    flex-shrink: 1;
+}
+
+.linha-paineis > .painel--largo { flex-basis: 0; }
+
+/* Moldura de uma lista com títulos em cima. */
+.quadro {
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+    min-height: 0;
+    background-color: var(--painel);
+    border-width: 1px;
+    border-color: var(--linha);
+    border-radius: 15px;
+    overflow: hidden;
 }
 
 .coluna-botoes {
@@ -160,72 +366,85 @@
 
 .botao {
     -unity-font-definition: url("../Fonts/InstrumentSans-Bold.ttf");
-    font-size: 24px;
-    color: var(--giz);
-    background-color: var(--lousa);
-    border-width: 2px;
-    border-color: var(--cal);
-    border-radius: 6px;
-    padding: 10px 24px;
+    font-size: 21px;
+    color: var(--texto);
+    background-color: var(--painel);
+    border-width: 1px;
+    border-color: #7C8B83;
+    border-radius: 11px;
+    min-height: 50px;
+    padding: 6px 24px;
     margin: 6px 0;
 }
 
-.botao:hover {
-    background-color: var(--cal);
-}
+.botao:hover { background-color: var(--caixa); }
 
 .botao--primario {
-    border-color: var(--giz);
-    font-size: 28px;
+    color: #FFFFFF;
+    background-color: var(--verde-botao);
+    border-color: var(--verde-botao);
 }
+
+.botao--primario:hover { background-color: #1D9A4D; }
+
+.botao--destaque {
+    color: var(--destaque-texto);
+    background-color: var(--destaque);
+    border-color: var(--destaque);
+}
+
+.botao--destaque:hover { background-color: #FFD27A; }
 
 .botao--pequeno {
     font-size: 20px;
-    padding: 6px 16px;
+    min-height: 44px;
+    padding: 4px 18px;
 }
 
-.botao.acento-estrategia {
-    color: var(--estrategia);
-}
+.botao.acento-estrategia { color: var(--ordem); }
+.botao:disabled { opacity: 0.45; }
+/* Botão no meio de uma coluna: do tamanho do texto. */
+.botao--solto { align-self: flex-start; }
+.linha-botoes .botao { margin-left: 12px; }
+.cabecalho .botao { margin: 0 0 0 12px; flex-shrink: 0; }
 
-.botao:disabled {
-    opacity: 0.4;
-}
-
-.linha-botoes .botao {
-    margin-left: 12px;
-}
+/* Barra de rolagem fina e escura, sem as setas. */
+.unity-scroller--vertical { width: 12px; border-width: 0; background-color: rgba(0, 0, 0, 0); }
+.unity-scroller--vertical > .unity-scroller__low-button,
+.unity-scroller--vertical > .unity-scroller__high-button { display: none; }
+.unity-scroller--vertical > .unity-scroller__slider { margin: 0; }
+.unity-scroller--vertical .unity-base-slider__tracker { border-width: 0; background-color: rgba(0, 0, 0, 0); }
+.unity-scroller--vertical .unity-base-slider__dragger { left: 3px; width: 8px; border-width: 0; border-radius: 4px; background-color: #56655D; }
+.unity-scroller--vertical .unity-base-slider__dragger:hover { background-color: #7C8B83; }
 
 /* Listas (elenco e tabela) */
 .lista {
     flex-grow: 1;
+    flex-shrink: 1;
+    min-height: 0;
 }
 
 .linha {
     flex-direction: row;
     align-items: center;
     height: 52px;
-    padding: 0 12px;
+    padding: 0 18px;
     border-bottom-width: 1px;
-    border-color: var(--cal);
-    font-size: 22px;
+    border-color: var(--linha);
+    font-size: 21px;
 }
 
-.linha--titulos {
-    height: 36px;
-}
-
-.linha--titulos .rotulo {
-    margin-top: 0;
-}
-
-.linha--clicavel:hover {
-    background-color: rgba(44, 74, 63, 0.6);
-}
+.linha--titulos { height: 44px; flex-shrink: 0; }
+.linha--titulos .rotulo { margin-top: 0; }
+/* O nome ocupa o que sobra, para as colunas irem até a borda. */
+.quadro .col-nome { flex-grow: 1; flex-shrink: 1; }
+/* Os títulos do elenco param antes da barra de rolagem da lista. */
+.linha--com-rolagem { padding-right: 30px; }
+.linha--clicavel:hover { background-color: var(--caixa); }
 
 /* Linha do time do usuário na tabela. */
 .linha--usuario {
-    background-color: var(--cal);
+    background-color: #1C3A29;
     -unity-font-definition: url("../Fonts/InstrumentSans-Bold.ttf");
 }
 
@@ -237,6 +456,7 @@
 .linha-nome .rotulo {
     margin-top: 0;
     margin-left: 12px;
+    font-size: 16px;
 }
 
 .linha-attr {
@@ -244,22 +464,24 @@
     align-items: center;
     height: 40px;
     /* Tamanho herdado pelo nome e pelo número (sem isto ficavam com a letra padrão, pequena demais em 1280×720). */
-    font-size: 22px;
+    font-size: 21px;
 }
 
-.col-pos { width: 80px; }
-.col-nome { width: 380px; }
+.col-pos { width: 80px; -unity-font-definition: url("../Fonts/InstrumentSans-Bold.ttf"); }
+.rotulo.col-pos { -unity-font-definition: url("../Fonts/InstrumentSans-Regular.ttf"); }
+.col-nome { width: 420px; }
 .col-num { width: 80px; -unity-text-align: middle-right; padding-right: 12px; }
-.col-attrs { width: 360px; }
-.col-barra { width: 180px; margin-right: 24px; }
+.col-attrs { width: 360px; margin-left: 24px; }
+.col-barra { width: 220px; margin-right: 24px; }
+.linha .medidor.col-barra { margin-right: 24px; }
 .col-barra-larga { flex-grow: 1; margin: 0 16px; }
 
-/* Marca âmbar: oferta de traço pendente. */
+/* Marca amarela: oferta de traço pendente. */
 .marca-traco {
     width: 12px;
     height: 12px;
     border-radius: 6px;
-    background-color: var(--traco);
+    background-color: var(--destaque);
     margin-right: 8px;
 }
 
@@ -267,7 +489,7 @@
 .medidor {
     flex-direction: row;
     height: 12px;
-    background-color: var(--cal);
+    background-color: var(--trilho);
     border-radius: 6px;
     overflow: hidden;
     margin: 6px 0;
@@ -275,22 +497,15 @@
 
 .medidor__preenchimento {
     height: 100%;
-    background-color: var(--giz);
-    border-radius: 6px;
+    background-color: var(--verde);
 }
 
-.medidor--traco .medidor__preenchimento {
-    background-color: var(--traco);
-}
+.medidor--fadiga .medidor__preenchimento { background-color: #4ADE8B; }
 
-/* Quanto a barra vai crescer com o treino: XP em estratégia (ordem do técnico), fadiga em tensão. */
+/* Quanto a barra vai crescer com o treino. */
 .medidor__previsao {
     height: 100%;
-    background-color: var(--estrategia);
-}
-
-.medidor--fadiga .medidor__previsao {
-    background-color: var(--tensao);
+    background-color: var(--destaque);
 }
 
 /* Avisos (toast) no canto inferior direito. */
@@ -302,19 +517,22 @@
 }
 
 .aviso {
-    background-color: var(--cal);
-    color: var(--giz);
-    font-size: 22px;
+    background-color: var(--caixa);
+    border-width: 1px;
+    border-color: #4A5850;
+    color: var(--texto);
+    font-size: 21px;
     padding: 12px 20px;
-    border-radius: 6px;
+    border-radius: 12px;
     margin-top: 8px;
     max-width: 720px;
     white-space: normal;
 }
 
-.aviso--erro {
-    background-color: var(--tensao);
-}
+.aviso--erro { background-color: var(--perigo); color: #FFFFFF; border-color: var(--perigo); }
+
+/* Aviso de conquista: subida de nível em amarelo, com texto escuro. */
+.aviso--traco { background-color: var(--destaque); color: var(--destaque-texto); border-color: var(--destaque); }
 
 /* Janela de confirmação. */
 .modal-fundo {
@@ -323,166 +541,246 @@
     top: 0;
     right: 0;
     bottom: 0;
-    background-color: rgba(14, 27, 23, 0.85);
+    background-color: rgba(8, 11, 10, 0.8);
     align-items: center;
     justify-content: center;
 }
 
 .modal {
     max-width: 800px;
-    background-color: var(--lousa);
+    padding: 30px;
 }
 
-/* ---------- Semana: eventos, treino e técnico (Task 5) ---------- */
+/* ---------- Semana ---------- */
 
-/* Aviso de conquista: subida de nível em âmbar (texto escuro para ler bem sobre o âmbar). */
-.aviso--traco {
-    background-color: var(--traco);
-    color: var(--lousa);
+.campo-host--semana {
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+    min-height: 0;
 }
 
-/* Evento: as escolhas são botões largos com o texto quebrando em linhas. */
+.campo--semana { width: 100%; height: 100%; }
+
+.coluna-semana { width: 570px; flex-shrink: 0; }
+
+/* Um titular no campo: a imagem e, embaixo, posição e nome. */
+.titular { position: absolute; align-items: center; }
+.titular .rosto { width: 68px; height: 68px; }
+.titular__nome {
+    flex-direction: row;
+    align-items: center;
+    margin-top: 2px;
+    padding: 2px 9px;
+    border-radius: 6px;
+    background-color: rgba(15, 19, 17, 0.92);
+    -unity-font-definition: url("../Fonts/InstrumentSans-Bold.ttf");
+    font-size: 19px;
+}
+.titular__nome Label { margin: 0; padding: 0; white-space: nowrap; }
+.titular__nome .titular__posicao { margin-right: 6px; }
+
+.painel--tarefas { flex-shrink: 0; margin-bottom: 18px; }
+
+.tarefa {
+    flex-direction: row;
+    align-items: center;
+    height: 48px;
+    margin: 0;
+    padding: 0 6px;
+    border-width: 0;
+    border-bottom-width: 1px;
+    border-color: var(--linha);
+    border-radius: 0;
+    background-color: rgba(0, 0, 0, 0);
+}
+.tarefa:hover { background-color: var(--caixa); }
+.tarefa__ponto { width: 15px; height: 15px; border-radius: 8px; background-color: var(--destaque); flex-shrink: 0; }
+.tarefa__ponto--feito { background-color: var(--verde); }
+.tarefa__texto { -unity-font-definition: url("../Fonts/InstrumentSans-Bold.ttf"); font-size: 22px; color: var(--texto); margin: 0 0 0 16px; flex-grow: 1; -unity-text-align: middle-left; }
+.tarefa__valor { font-size: 20px; color: var(--apagado); margin: 0; }
+
+.painel--campeonato { flex-grow: 1; flex-shrink: 1; flex-basis: 0; min-height: 0; }
+.painel--campeonato .anotacao--pequena { margin: -6px 0 4px 0; flex-shrink: 0; }
+
+.linha-classificacao {
+    flex-direction: row;
+    align-items: center;
+    height: 38px;
+    flex-shrink: 0;
+    font-size: 20px;
+    border-left-width: 4px;
+    border-bottom-width: 1px;
+    border-left-color: rgba(0, 0, 0, 0);
+    border-bottom-color: var(--linha);
+}
+.linha-classificacao--titulos { color: var(--apagado); font-size: 18px; height: 32px; }
+/* Dentro do objetivo da diretoria. */
+.linha-classificacao--topo { border-left-color: var(--verde); }
+.linha-classificacao--usuario { background-color: #1C3A29; -unity-font-definition: url("../Fonts/InstrumentSans-Bold.ttf"); }
+.col-pos-tabela { width: 48px; -unity-text-align: middle-center; margin: 0; }
+.col-clube { flex-grow: 1; flex-shrink: 1; flex-basis: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; margin: 0; }
+.col-curta { width: 46px; -unity-text-align: middle-center; margin: 0; }
+
+/* ---------- Eventos ---------- */
+
+/* As escolhas são botões largos com o texto quebrando em linhas. */
 .escolha {
     white-space: normal;
     -unity-text-align: middle-left;
 }
 
 .linha-resultado {
-    font-size: 26px;
+    font-size: 24px;
     margin-top: 6px;
 }
 
-/* Treino */
-.linha-treino-topo {
-    align-items: center;
-    margin-bottom: 12px;
-}
+/* ---------- Treino ---------- */
 
-/* Treino já confirmado: o botão não reage ao mouse. */
-.linha-treino-topo #confirmar:disabled:hover {
-    background-color: var(--lousa);
-}
+.barras-vagas { flex-direction: row; flex-shrink: 0; }
+.barra-vaga { width: 33px; height: 12px; border-radius: 6px; margin-right: 8px; background-color: var(--trilho); }
+.barra-vaga--ocupada { background-color: var(--destaque); }
+.vagas { -unity-font-definition: url("../Fonts/InstrumentSans-Bold.ttf"); font-size: 22px; margin: 0 0 0 10px; flex-shrink: 0; }
+
+.grade-treino .unity-scroll-view__content-container { flex-direction: row; flex-wrap: wrap; }
+
+.celula-treino { width: 25%; padding: 0 15px 15px 0; }
 
 .linha-treino {
-    flex-direction: row;
-    align-items: center;
-    height: 60px;
-    padding: 0 12px;
-    border-bottom-width: 1px;
-    border-color: var(--cal);
-    font-size: 22px;
-}
-
-/* Mais específico que .medidor, que zera a margem lateral: separa XP, fadiga e foco. */
-.linha-treino .col-barra {
-    margin-right: 24px;
-}
-
-.linha-treino--escolhida {
-    background-color: rgba(134, 174, 189, 0.12);
-}
-
-/* Botãozinho de foco: o escolhido fica em estratégia (é uma ordem do técnico). */
-.chip {
-    -unity-font-definition: url("../Fonts/JetBrainsMono-Regular.ttf");
-    font-size: 18px;
-    color: var(--giz);
-    background-color: var(--lousa);
+    padding: 14px 16px;
     border-width: 2px;
-    border-color: var(--cal);
-    border-radius: 6px;
-    padding: 4px 12px;
-    margin: 0 4px;
+    border-color: var(--linha);
+    border-radius: 18px;
+    background-color: var(--painel);
 }
 
-.chip:hover {
-    background-color: var(--cal);
+.linha-treino:hover { border-color: #56655D; }
+.linha-treino--escolhida, .linha-treino--escolhida:hover { border-color: var(--destaque); background-color: var(--destaque-fundo); }
+
+.linha-treino Label { margin: 0; padding: 0; }
+.treino__topo { flex-direction: row; align-items: center; margin-bottom: 8px; }
+.linha-treino .treino__nome {
+    -unity-font-definition: url("../Fonts/InstrumentSans-Bold.ttf");
+    font-size: 22px;
+    margin-left: 12px;
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+.treino__nivel { -unity-font-definition: url("../Fonts/InstrumentSans-Bold.ttf"); font-size: 20px; color: var(--apagado); flex-shrink: 0; }
+.treino__medida { flex-direction: row; align-items: center; height: 32px; }
+.treino__rotulo { width: 78px; font-size: 19px; color: var(--apagado); flex-shrink: 0; }
+.treino__medida .medidor { flex-grow: 1; margin: 0 12px 0 0; }
+.treino__valor { -unity-font-definition: url("../Fonts/InstrumentSans-Bold.ttf"); width: 88px; font-size: 19px; color: #4ADE8B; flex-shrink: 0; white-space: nowrap; }
+.fadiga--media .treino__valor { color: #FFC46B; }
+.fadiga--media .medidor__preenchimento { background-color: #FFC46B; }
+.fadiga--alta .treino__valor { color: #FF8A7A; }
+.fadiga--alta .medidor__preenchimento { background-color: #FF8A7A; }
+.treino__focos { flex-direction: row; margin: 6px -3px 0 -3px; }
+
+/* Botãozinho: formação, posição na lista e foco do treino. */
+.chip {
+    -unity-font-definition: url("../Fonts/InstrumentSans-Bold.ttf");
+    font-size: 20px;
+    color: var(--texto);
+    background-color: var(--painel);
+    border-width: 1px;
+    border-color: var(--linha);
+    border-radius: 11px;
+    padding: 4px 18px;
+    margin: 0 5px;
 }
 
-.chip--ativo {
-    border-color: var(--estrategia);
-    color: var(--estrategia);
-    background-color: rgba(134, 174, 189, 0.18);
+.chip:hover { background-color: var(--caixa); }
+
+.chip--ativo, .chip--ativo:hover {
+    border-color: var(--destaque);
+    color: var(--destaque-texto);
+    background-color: var(--destaque);
 }
 
-.chip:disabled {
-    opacity: 0.4;
-}
+.chip:disabled { opacity: 0.45; }
 
-/* Técnico */
-.resumo-tecnico {
-    margin-bottom: 16px;
+.chip.pos--GOL { color: #7FF0B0; }
+.chip.pos--ZAG { color: #9CC8FF; }
+.chip.pos--LAT { color: #7FDDF0; }
+.chip.pos--VOL { color: #FFC46B; }
+.chip.pos--MEI { color: #CDBBFF; }
+.chip.pos--ATA { color: #FFB0A6; }
+
+/* Quadrado de um atributo: a sigla em cima, o valor embaixo. */
+.chip--atributo {
+    flex-grow: 1;
+    flex-basis: 0;
+    height: 62px;
+    margin: 0 3px;
+    padding: 0;
+    border-width: 0;
+    align-items: center;
+    justify-content: center;
+    background-color: var(--caixa);
 }
+.chip--atributo:hover { background-color: #38443E; }
+.chip--atributo.chip--ativo { background-color: var(--destaque); }
+.chip__sigla { -unity-font-definition: url("../Fonts/InstrumentSans-Regular.ttf"); font-size: 18px; }
+.chip__valor { font-size: 22px; }
+
+/* ---------- Técnico ---------- */
+
+.resumo-tecnico { flex-direction: row; align-items: center; flex-shrink: 0; margin-bottom: 14px; }
+.resumo-tecnico Label { margin: 0 28px 0 0; padding: 0; }
+.resumo-tecnico .destaque { font-size: 24px; }
 
 .habilidade {
-    border-width: 2px;
-    border-color: var(--cal);
-    border-radius: 6px;
+    border-width: 1px;
+    border-color: var(--linha);
+    border-radius: 14px;
     padding: 12px 16px;
-    background-color: rgba(14, 27, 23, 0.6);
+    background-color: var(--caixa);
     /* Não encolhe: se a árvore não couber, o ramo rola (ScrollView) em vez de as caixas se sobreporem. */
     flex-shrink: 0;
 }
 
-.habilidade--comprada {
-    border-color: var(--estrategia);
-}
+.habilidade--comprada { border-color: var(--verde); }
+.habilidade__nome { font-size: 24px; }
+.habilidade--comprada .habilidade__nome { color: var(--verde); }
 
-.habilidade__nome {
-    font-size: 26px;
-}
-
-.habilidade--comprada .habilidade__nome {
-    color: var(--estrategia);
-}
-
-/* Linha que liga uma habilidade à seguinte (fica na cor de estratégia quando a de cima já foi comprada). */
+/* Linha que liga uma habilidade à seguinte (verde quando a de cima já foi comprada). */
 .ligacao {
     width: 4px;
     height: 16px;
     flex-shrink: 0;
     align-self: center;
-    background-color: var(--cal);
+    background-color: var(--linha);
 }
 
-.ligacao--ativa {
-    background-color: var(--estrategia);
-}
+.ligacao--ativa { background-color: var(--verde); }
 
-/* ---------- Escalação (Task 6) ---------- */
+/* ---------- Escalação ---------- */
 
-.cabecalho--escalacao {
-    margin-bottom: 0;
-}
-
-.linha-escalacao-topo {
-    margin-top: 8px;
-}
-
-.linha-formacoes {
-    flex-direction: row;
-    margin-right: auto;
-}
+.cabecalho--escalacao { margin-bottom: 10px; }
+.linha-formacoes { flex-direction: row; flex-shrink: 0; }
+.linha-formacoes .chip { height: 44px; }
 
 /* Deixa a lista rolar dentro da tela em vez de empurrar o que vem abaixo. */
-.linha-paineis--escalacao {
-    flex-shrink: 1;
-    flex-basis: 0;
-    min-height: 0;
-}
+.linha-paineis--escalacao { flex-basis: 0; }
 
 /* Tática: o campo (o PitchElement desenha as linhas) e o banco logo abaixo. */
 .coluna-tatica {
-    width: 780px;
-    min-width: 730px;
-    /* Em janela estreita a tática encolhe antes da lista. */
-    flex-shrink: 100;
-    margin-right: 24px;
+    /* De 730 a 790: em janela estreita fica no mínimo, e a lista cede o resto. */
+    flex-basis: 730px;
+    max-width: 790px;
+    flex-grow: 100;
+    flex-shrink: 0;
+    margin-right: 27px;
 }
 
 .campo {
-    width: 640px;
-    height: 760px;
+    background-color: #1B6B3C;
+    border-radius: 12px;
 }
 
 /* Em janela baixa o campo encolhe até os cartões se encostarem; depois disso, o banco rola. */
@@ -492,19 +790,20 @@
     flex-shrink: 100;
 }
 
-.campo--escalacao {
-    width: 100%;
-    height: 100%;
-}
+.campo--escalacao { width: 100%; height: 100%; }
+
+.linha-banco-titulo { flex-direction: row; align-items: center; justify-content: space-between; height: 32px; flex-shrink: 0; }
+.titulo-banco { -unity-font-definition: url("../Fonts/InstrumentSans-Bold.ttf"); font-size: 20px; margin: 0; padding: 0; }
+.dica-escalacao { font-size: 18px; margin: 0; padding: 0; white-space: nowrap; }
 
 .slot-campo {
-    -unity-font-definition: url("../Fonts/JetBrainsMono-Regular.ttf");
-    font-size: 17px;
-    color: var(--giz);
-    background-color: var(--lousa);
+    -unity-font-definition: url("../Fonts/InstrumentSans-Regular.ttf");
+    font-size: 18px;
+    color: var(--texto);
+    background-color: var(--painel);
     border-width: 2px;
-    border-color: var(--cal);
-    border-radius: 6px;
+    border-color: var(--linha);
+    border-radius: 12px;
     padding: 0;
     margin: 0;
     width: 180px;
@@ -513,19 +812,11 @@
     white-space: nowrap;
 }
 
-.slot-campo:hover {
-    background-color: var(--cal);
-}
+.slot-campo:hover { border-color: #7C8B83; }
 
-/* Jogador escolhido para mover: ordem do técnico, então estratégia. */
-.slot-campo--escolhido {
-    border-color: var(--estrategia);
-    color: var(--estrategia);
-}
-
-.slot-campo:disabled {
-    opacity: 0.4;
-}
+/* Jogador escolhido para mover. */
+.slot-campo--escolhido, .slot-campo--escolhido:hover { border-color: var(--destaque); background-color: var(--destaque-fundo); }
+.slot-campo:disabled { opacity: 0.45; }
 
 /* Cartão do jogador na tática e no banco: imagem, nome, nível e posição; os 6 atributos; a fadiga. */
 .cartao {
@@ -535,14 +826,14 @@
     top: 2px;
     bottom: 3px;
     justify-content: space-between;
-    color: var(--giz);
+    color: var(--texto);
 }
 
 .cartao Label { margin: 0; padding: 0; }
 .cartao__topo { flex-direction: row; align-items: center; height: 39px; }
 .cartao__textos { flex-grow: 1; flex-shrink: 1; flex-basis: 0; margin-left: 6px; }
 .cartao__linha { flex-direction: row; align-items: center; justify-content: space-between; }
-.cartao__posicao { font-size: 13px; opacity: 0.8; flex-shrink: 0; }
+.pos-fundo.cartao__posicao { font-size: 15px; width: 40px; height: 19px; border-radius: 4px; }
 .cartao .cartao__nome {
     -unity-font-definition: url("../Fonts/InstrumentSans-Bold.ttf");
     font-size: 16px;
@@ -559,8 +850,8 @@
     padding: 0 5px;
     flex-shrink: 0;
     border-radius: 3px;
-    color: var(--lousa);
-    background-color: var(--giz);
+    color: var(--destaque-texto);
+    background-color: var(--destaque);
 }
 .cartao__atributos { flex-direction: row; }
 /* Cada atributo no seu quadrado: a sigla em cima, o valor embaixo. */
@@ -572,7 +863,7 @@
     align-items: center;
     justify-content: center;
     border-radius: 4px;
-    background-color: #22382F;
+    background-color: var(--caixa);
 }
 .cartao__atributo:first-child { margin-left: 0; }
 .cartao__sigla { font-size: 12px; height: 13px; opacity: 0.85; }
@@ -583,7 +874,7 @@
 }
 .cartao .cartao__fadiga { flex-grow: 0; flex-shrink: 0; height: 14px; border-radius: 3px; }
 .cartao__fadiga .medidor__valor { font-size: 13px; }
-.slot-campo--escolhido .cartao__nome { color: var(--estrategia); }
+.slot-campo--escolhido .cartao__nome { color: var(--destaque); }
 
 /* No banco: a imagem à esquerda e o resto ao lado, em três linhas. */
 .cartao--banco { flex-direction: row; align-items: center; top: 1px; bottom: 2px; }
@@ -618,11 +909,6 @@
 .rosto--22 { background-image: url("../Faces/rosto-22.png"); }
 .rosto--23 { background-image: url("../Faces/rosto-23.png"); }
 
-/* Fadiga no limite em que a escalação automática deixa o jogador fora. */
-.medidor--cansado .medidor__preenchimento {
-    background-color: var(--tensao);
-}
-
 /* Fora de posição: o jogador rende menos na partida. */
 .marca-fora {
     position: absolute;
@@ -635,8 +921,8 @@
     margin: 0;
     font-size: 17px;
     -unity-text-align: middle-center;
-    color: var(--giz);
-    background-color: var(--tensao);
+    color: #FFFFFF;
+    background-color: var(--perigo);
 }
 
 .banco {
@@ -663,10 +949,10 @@
     font-size: 20px;
     padding: 6px 12px;
     border-width: 2px;
-    border-color: var(--estrategia);
+    border-color: var(--destaque);
     border-radius: 6px;
-    color: var(--estrategia);
-    background-color: var(--lousa);
+    color: var(--destaque);
+    background-color: var(--painel);
 }
 
 .nome-completo {
@@ -674,10 +960,10 @@
     font-size: 20px;
     padding: 6px 8px;
     border-width: 1px;
-    border-color: var(--giz);
-    border-radius: 6px;
-    color: var(--giz);
-    background-color: var(--lousa);
+    border-color: var(--texto);
+    border-radius: 9px;
+    color: var(--texto);
+    background-color: var(--painel);
     white-space: nowrap;
 }
 
@@ -702,19 +988,19 @@
     height: 44px;
     padding: 0 8px;
     border-bottom-width: 1px;
-    border-color: var(--cal);
+    border-color: var(--linha);
     font-size: 20px;
     overflow: hidden;
 }
 
 .linha-elenco:hover {
-    background-color: rgba(44, 74, 63, 0.6);
+    background-color: var(--caixa);
 }
 
 /* Os títulos param antes da barra de rolagem da lista, para as colunas baterem. */
 .linha-elenco--titulos {
     height: 32px;
-    padding-right: 24px;
+    padding-right: 20px;
 }
 
 .linha-elenco--titulos:hover {
@@ -723,61 +1009,72 @@
 
 .linha-elenco--titulos .rotulo {
     margin-top: 0;
+    font-size: 16px;
 }
 
+.linha-elenco--titulos .col-valor { padding: 0; }
+
+.linha-elenco--titulos .col-fadiga { -unity-text-align: middle-center; }
+
 .linha-elenco--titular {
-    background-color: rgba(44, 74, 63, 0.35);
+    background-color: #1C2A22;
 }
 
 .linha-elenco--fora {
     opacity: 0.6;
 }
 
-.linha-elenco--escolhida {
-    background-color: rgba(134, 174, 189, 0.25);
+.linha-elenco--escolhida, .linha-elenco--escolhida:hover {
+    background-color: #4A3E1B;
 }
 
 /* Durante o arraste: com quem o jogador vai trocar de lugar. */
 .linha-elenco--alvo {
-    background-color: rgba(134, 174, 189, 0.4);
+    background-color: #5E4E20;
 }
 
 .linha-elenco .chip {
-    padding: 2px 4px;
+    height: 32px;
+    font-size: 18px;
+    border-radius: 6px;
+    padding: 0 4px;
     margin: 0 8px 0 0;
     -unity-text-align: middle-center;
 }
 
-.chip--fora {
-    border-color: var(--tensao);
-    color: var(--tensao);
+/* Mais específico que a cor da posição. */
+.chip.chip--fora {
+    border-color: #D9604C;
+    color: var(--perigo-texto);
 }
 
 .col-lugar { width: 92px; margin-right: 8px; flex-shrink: 0; }
 .linha-elenco > Label { margin-left: 0; margin-right: 0; }
 .col-origem { width: 58px; flex-shrink: 0; }
+.linha-elenco--titular .col-origem, .linha-elenco--banco .col-origem, .linha-elenco--fora .col-origem { -unity-font-definition: url("../Fonts/InstrumentSans-Bold.ttf"); }
 /* O nome é o mais importante: quando falta espaço, quem encolhe são as outras colunas (até o mínimo de
    dois algarismos; depois disso as da direita somem inteiras, ver EscalacaoScreen.AjustarColunas). Só um nome muito longo termina em "...". */
 .col-jogador { flex-grow: 1; flex-shrink: 0; flex-basis: 240px; max-width: 420px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .col-valor { width: 50px; min-width: 32px; flex-shrink: 1; -unity-text-align: middle-right; padding: 0 1px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.col-valor.col-idade { width: 56px; min-width: 46px; }
 .col-fadiga { width: 130px; min-width: 76px; flex-shrink: 1; flex-direction: row; align-items: center; padding-left: 12px; overflow: hidden; white-space: nowrap; }
 
-/* Barra com o número dentro: mais alta, e com cores em que o giz se lê cheia ou vazia. */
+/* Barra com o número dentro: mais alta, e com cores em que o texto claro se lê cheia ou vazia. */
 .medidor--com-valor {
     flex-grow: 1;
     height: 24px;
     margin: 0;
     border-radius: 4px;
-    background-color: rgba(44, 74, 63, 0.55);
+    background-color: var(--trilho);
 }
 
 .medidor--com-valor .medidor__preenchimento {
-    border-radius: 0;
-    background-color: #4B7A68;
+    background-color: #1F7A4A;
 }
 
+/* Fadiga no limite em que a escalação automática deixa o jogador fora. */
 .medidor--com-valor.medidor--cansado .medidor__preenchimento {
-    background-color: var(--tensao);
+    background-color: #B8402F;
 }
 
 .medidor__valor {
@@ -789,7 +1086,7 @@
     margin: 0;
     padding: 0;
     font-size: 18px;
-    color: var(--giz);
+    color: #FFFFFF;
     -unity-text-align: middle-center;
 }
 
@@ -809,18 +1106,18 @@
     max-height: 100%;
     margin: 0;
     padding: 8px 16px 12px 16px;
-    background-color: var(--lousa);
-    border-color: var(--estrategia);
+    background-color: var(--painel);
+    border-color: var(--destaque);
 }
 
 .linha-jogador {
     -unity-font-definition: url("../Fonts/InstrumentSans-Bold.ttf");
     font-size: 20px;
-    color: var(--giz);
-    background-color: var(--lousa);
+    color: var(--texto);
+    background-color: var(--painel);
     border-width: 0;
     border-bottom-width: 1px;
-    border-color: var(--cal);
+    border-color: var(--linha);
     border-radius: 0;
     margin: 0;
     padding: 8px 12px;
@@ -828,16 +1125,16 @@
 }
 
 .linha-jogador:hover {
-    background-color: var(--cal);
+    background-color: var(--caixa);
 }
 
 /* Vaga em que o jogador perde rendimento. */
 .linha-jogador--fora {
-    color: var(--tensao);
+    color: var(--perigo-texto);
 }
 
 .linha-jogador--atual {
-    color: var(--estrategia);
+    color: var(--destaque);
 }
 
 .linha-jogador:disabled {
@@ -849,6 +1146,7 @@
 /* Campo deitado: gol do mandante à esquerda, do visitante à direita. */
 .coluna-partida {
     margin-right: 24px;
+    flex-shrink: 0;
 }
 
 .campo-host--partida {
@@ -881,25 +1179,25 @@
 }
 
 /* Cores do relato pelo sentido (MatchLogStyle). */
-.relato--traco { color: var(--traco); }
+.relato--traco { color: var(--destaque); }
 .relato--gol {
-    color: var(--giz);
+    color: var(--texto);
     -unity-font-definition: url("../Fonts/InstrumentSans-Bold.ttf");
 }
-.relato--tensao { color: var(--tensao); }
-.relato--estrategia { color: var(--estrategia); }
+.relato--tensao { color: var(--perigo-texto); }
+.relato--estrategia { color: var(--ordem); }
 
-/* Painel de PA: por cima do campo (que fica parado na pausa), na cor de estratégia (PA e ordens).
+/* Painel de PA: por cima do campo (que fica parado na pausa), na cor das ordens.
    O relato continua à vista, para o jogador ler o que aconteceu antes de decidir. */
 .painel--decisao {
     position: absolute;
-    top: 150px;
-    left: 72px;
-    bottom: 48px;
+    top: 118px;
+    left: 36px;
+    bottom: 18px;
     width: 800px;
     margin-right: 0;
-    background-color: var(--lousa);
-    border-color: var(--estrategia);
+    background-color: var(--painel);
+    border-color: var(--ordem);
 }
 
 .pa-partida {
@@ -931,15 +1229,11 @@
 
 /* ---------- Pós-jogo, escolha de traço e fim de temporada (Task 9) ---------- */
 
-.botao.acento-traco {
-    color: var(--traco);
-}
-
-/* Cartão de subida de nível: âmbar, porque é conquista. */
+/* Cartão de subida de nível: amarelo, porque é conquista. */
 .cartao-nivel {
     border-width: 2px;
-    border-color: var(--traco);
-    border-radius: 6px;
+    border-color: var(--destaque);
+    border-radius: 14px;
     padding: 10px 16px;
     margin-top: 8px;
     flex-direction: row;
@@ -948,9 +1242,14 @@
 }
 
 .cartao-nivel .texto {
-    color: var(--traco);
+    color: var(--destaque);
     flex-shrink: 1;
 }
+
+/* Pós-jogo e fim da temporada: o nome ocupa o que sobra do painel. */
+.painel .linha .col-nome, .linha-nota .col-nome { width: auto; flex-grow: 1; flex-shrink: 1; flex-basis: 0; }
+.linha-nota .col-num { width: 100px; }
+.linha-nota .col-attrs { width: 190px; }
 
 .linha-nota {
     flex-direction: row;
@@ -958,7 +1257,7 @@
     height: 44px;
     font-size: 20px;
     border-bottom-width: 1px;
-    border-color: var(--cal);
+    border-color: var(--linha);
 }
 
 /* As três cartas de traço lado a lado. */
@@ -966,34 +1265,34 @@
     flex-direction: row;
     flex-grow: 1;
     align-items: stretch;
-    margin-top: 16px;
+    margin: 16px -12px 0 -12px;
 }
 
 .carta {
     flex-grow: 1;
     flex-basis: 0;
-    margin-right: 24px;
+    margin: 0 12px;
     padding: 24px;
     border-width: 2px;
-    border-color: var(--traco);
-    border-radius: 8px;
-    background-color: rgba(44, 74, 63, 0.35);
+    border-color: var(--destaque);
+    border-radius: 21px;
+    background-color: var(--painel);
     justify-content: space-between;
 }
 
 .carta--indisponivel {
-    border-color: var(--cal);
+    border-color: var(--linha);
     opacity: 0.6;
 }
 
 .carta__nome {
     -unity-font-definition: url("../Fonts/BigShoulders-Bold.ttf");
     font-size: 48px;
-    color: var(--traco);
+    color: var(--destaque);
 }
 
 .carta--indisponivel .carta__nome {
-    color: var(--giz);
+    color: var(--texto);
 }
 
 .historia-linha {

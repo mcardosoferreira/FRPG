@@ -7,17 +7,17 @@
                 <ui:Label name="posicao" class="destaque" />
                 <ui:Label name="objetivo" class="texto" />
                 <ui:Label name="pendentes" class="texto acento-traco" />
-                <ui:Button name="escolher-traco" text="Escolher traço" class="botao botao--pequeno acento-traco" />
+                <ui:Button name="escolher-traco" text="Escolher traço" class="botao botao--pequeno botao--destaque botao--solto" />
             </ui:VisualElement>
             <ui:Button name="menu" text="Menu" class="botao botao--pequeno" />
         </ui:VisualElement>
         <ui:VisualElement class="linha-paineis">
-            <ui:VisualElement class="painel painel--largo">
-                <ui:Label text="TABELA FINAL" class="rotulo" />
+            <ui:VisualElement class="painel painel--largo painel--esquerda">
+                <ui:Label text="Tabela final" class="titulo-painel" />
                 <ui:VisualElement name="tabela" />
             </ui:VisualElement>
             <ui:VisualElement class="painel painel--largo">
-                <ui:Label text="A HISTÓRIA DO SEU ELENCO" class="rotulo" />
+                <ui:Label text="A história do seu elenco" class="titulo-painel" />
                 <ui:ScrollView name="historia" class="lista" />
             </ui:VisualElement>
         </ui:VisualElement>

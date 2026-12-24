@@ -18,7 +18,6 @@ namespace Game.UI
         public VisualElement Build(VisualTreeAsset uxml)
         {
             var root = uxml.Instantiate();
-            UiKit.OnClick(root.Q<Button>("voltar"), () => app.Back());
             lista = root.Q<ListView>("lista-tabela");
             lista.makeItem = CriarLinha;
             lista.bindItem = (e, i) => PreencherLinha(e, linhas[i]);

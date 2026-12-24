@@ -44,6 +44,16 @@ namespace Game.UI
             return label;
         }
 
+        static readonly string[] Positions = { "GOL", "ZAG", "LAT", "VOL", "MEI", "ATA" };
+
+        // Pinta o texto com a cor da posição ("GOL", "ZAG"...). Outro texto ("Banco") fica sem cor de posição.
+        // Pode ser chamado de novo no mesmo elemento: a cor anterior sai.
+        public static T PaintPosition<T>(T element, string position) where T : VisualElement
+        {
+            foreach (var p in Positions) element.EnableInClassList("pos--" + p, p == position);
+            return element;
+        }
+
         // Dá um nome ao elemento (para achar com Q depois) e devolve o próprio elemento.
         public static T Named<T>(T element, string name) where T : VisualElement
         {

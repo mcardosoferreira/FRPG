@@ -1,34 +1,34 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements">
-    <!-- Hub da semana. Os nomes (name) são o contrato com SemanaScreen.cs. -->
+    <!-- Semana: os titulares no campo, o que falta fazer e o campeonato. Os nomes (name) são o contrato com SemanaScreen.cs. -->
     <ui:VisualElement class="tela">
-        <ui:VisualElement class="cabecalho">
-            <ui:Label name="rodada" class="titulo-placar" />
-            <ui:Button name="menu" text="Menu" class="botao botao--pequeno" />
-        </ui:VisualElement>
         <ui:VisualElement class="linha-paineis">
-            <ui:VisualElement class="painel painel--largo">
-                <ui:Label text="PRÓXIMO ADVERSÁRIO" class="rotulo" />
-                <ui:Label name="adversario" class="destaque" />
-                <ui:Label name="escalacao-adversario" class="anotacao acento-estrategia" />
-                <ui:Label text="CAMPEONATO" class="rotulo" />
-                <ui:Label name="posicao" class="texto" />
-                <ui:Label name="objetivo" class="anotacao" />
-                <ui:Label name="ofertas-traco" class="texto acento-traco" />
-                <ui:Button name="escolher-traco" text="Escolher traço" class="botao botao--pequeno acento-traco" />
+            <ui:VisualElement class="painel painel--largo painel--esquerda">
+                <ui:Label name="titulo-escalacao" class="titulo-painel" />
+                <ui:VisualElement name="campo" class="campo-host--semana" />
+                <ui:Label name="escalacao-adversario" class="anotacao anotacao--pequena" />
             </ui:VisualElement>
-            <ui:VisualElement class="painel">
-                <ui:Label text="SEMANA" class="rotulo" />
-                <ui:Button name="eventos" text="Eventos" class="botao" />
-                <ui:Button name="treino" text="Treino" class="botao" />
-                <ui:Button name="escalacao" text="Escalação" class="botao" />
-                <ui:Button name="elenco" text="Elenco" class="botao" />
-                <ui:Button name="tecnico" text="Técnico" class="botao acento-estrategia" />
-                <ui:Button name="tabela" text="Tabela" class="botao" />
+            <ui:VisualElement class="coluna-semana">
+                <ui:VisualElement class="painel painel--tarefas">
+                    <ui:Label text="Esta semana" class="titulo-painel" />
+                    <ui:Button name="escolher-traco" class="tarefa" />
+                    <ui:Button name="tarefa-tecnico" class="tarefa" />
+                    <ui:Button name="tarefa-treino" class="tarefa" />
+                    <ui:Button name="tarefa-escalacao" class="tarefa" />
+                    <ui:Button name="tarefa-eventos" class="tarefa" />
+                </ui:VisualElement>
+                <ui:VisualElement class="painel painel--campeonato">
+                    <ui:Label text="Campeonato" class="titulo-painel" />
+                    <ui:Label name="objetivo" class="anotacao anotacao--pequena" />
+                    <ui:VisualElement class="linha-classificacao linha-classificacao--titulos">
+                        <ui:Label text="#" class="col-pos-tabela" />
+                        <ui:Label text="Clube" class="col-clube" />
+                        <ui:Label text="J" class="col-curta" />
+                        <ui:Label text="V" class="col-curta" />
+                        <ui:Label text="P" class="col-curta" />
+                    </ui:VisualElement>
+                    <ui:ScrollView name="classificacao" class="lista" />
+                </ui:VisualElement>
             </ui:VisualElement>
-        </ui:VisualElement>
-        <ui:VisualElement class="rodape">
-            <ui:Button name="jogar" text="Jogar partida" class="botao botao--primario" />
-            <ui:Label name="motivo-bloqueio" class="motivo" />
         </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

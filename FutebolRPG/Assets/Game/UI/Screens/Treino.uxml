@@ -2,24 +2,15 @@
     <!-- Treino da semana. Os nomes (name) são o contrato com TreinoScreen.cs. -->
     <ui:VisualElement class="tela">
         <ui:VisualElement class="cabecalho">
-            <ui:Label text="Treino" class="titulo-placar" />
-            <ui:Button name="voltar" text="Voltar" class="botao botao--pequeno" />
-        </ui:VisualElement>
-        <ui:VisualElement class="linha-botoes linha-treino-topo">
-            <ui:Label name="vagas" class="destaque acento-estrategia" />
+            <ui:Label text="Treino" class="titulo-tela" />
+            <ui:VisualElement name="barras-vagas" class="barras-vagas" />
+            <ui:Label name="vagas" class="vagas" />
             <ui:Label name="motivo" class="motivo" />
+            <ui:Label name="dica" class="motivo" />
+            <ui:VisualElement class="empurra" />
             <ui:Button name="automatico" text="Automático" class="botao" />
             <ui:Button name="confirmar" text="Confirmar treino" class="botao botao--primario" />
         </ui:VisualElement>
-        <ui:VisualElement class="linha linha--titulos">
-            <ui:Label text="POS" class="rotulo col-pos" />
-            <ui:Label text="NOME" class="rotulo col-nome" />
-            <ui:Label text="NÍV" class="rotulo col-num" />
-            <ui:Label text="XP" class="rotulo col-barra" />
-            <ui:Label text="FADIGA" class="rotulo col-barra" />
-            <ui:Label text="FOCO" class="rotulo" />
-        </ui:VisualElement>
-        <ui:ScrollView name="lista-treino" class="lista" />
-        <ui:Label text="clique no jogador ou no foco para pôr ou tirar do treino · quem treina cansa, quem fica de fora recupera fadiga · o automático poupa os cansados" class="anotacao" />
+        <ui:ScrollView name="lista-treino" class="lista grade-treino" />
     </ui:VisualElement>
 </ui:UXML>

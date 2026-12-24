@@ -32,7 +32,6 @@ namespace Game.UI
             painelResultado = root.Q("painel-resultado");
             linhasResultado = root.Q("linhas-resultado");
 
-            UiKit.OnClick(root.Q<Button>("voltar"), () => app.Back());
             UiKit.OnClick(root.Q<Button>("continuar"), Continuar);
             return root;
         }
