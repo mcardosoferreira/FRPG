@@ -1,10 +1,8 @@
 using System;
-using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
-using Game.Core;
 
 namespace FutebolRPG.Prototipo
 {
@@ -20,29 +18,30 @@ namespace FutebolRPG.Prototipo
             string P(Vetor v) => N(v.X) + "," + N(v.Y);
             string Texto(string t) => "\"" + t + "\"";
 
-            string Jogo(Ficha[] fichas, ulong semente)
+            string Jogo(int caso, int jogo)
             {
-                var p = SimuladorDeJogo.Jogar(fichas, a, new XorShiftRandom(semente), true);
+                var p = Momento5.Jogar(caso, jogo, a);
                 var fotos = p.Fotos.Select(f => $"[{N(f.Tempo)},{P(f.Bola)},{f.Dono},{(f.Corte ? 1 : 0)},{string.Join(",", f.Jogadores.Select(P))}]");
                 var eventos = p.Eventos.Select(e => $"[{N(e.Tempo)},{Texto(e.Lance.ToString())},{e.Jogador},{e.Outro},{e.Decisao}]");
-                // Só as cinco melhores vistas de cada decisão, da maior para a menor, e a melhor pelas contas do jogo.
+                // Todas as opções, da maior nota vista para a menor: a primeira é a escolhida.
                 var decisoes = p.Decisoes.Select(d =>
                 {
-                    double melhor = d.Opcoes.Max(o => o.Nota);
-                    var ops = d.Opcoes.OrderByDescending(o => o.Vista).ToList();
-                    var mostra = ops.Take(5).Concat(ops.Skip(5).Where(o => o.Nota == melhor)).Select(o => $"[{(int)o.Acao},{o.Para},{P(o.Ponto)},{N(o.Chance)},{N(o.Nota, 3)},{N(o.Vista, 3)}]");
-                    return $"[{N(d.Tempo)},{d.Jogador},[{string.Join(",", mostra)}]]";
+                    var ops = d.Opcoes.OrderByDescending(o => o.Vista).Select(o =>
+                    {
+                        // Quem quase não atrapalha fica fora da conta mostrada.
+                        var contas = o.Contas.Where(c => o.Acao == Acao.Chutar || c[2] < 0.995).Select(c => $"[{string.Join(",", c.Select(v => N(v, 3)))}]");
+                        return $"[{(int)o.Acao},{o.Para},{P(o.Ponto)},{N(o.Chance, 4)},{N(o.Nota, 4)},{N(o.Vista, 4)},{N(o.Ganho, 4)},{N(o.Perda, 4)},[{string.Join(",", contas)}]]";
+                    });
+                    return $"[{N(d.Tempo)},{d.Jogador},[{string.Join(",", ops)}],[{string.Join(",", d.Fora.Select(Texto))}]]";
                 });
                 string Time(NumerosDoTime t) => $"[{t.Gols},{t.Chutes},{t.NoAlvo},{t.Passes},{t.Certos},{t.Disputas},{t.Dribles},{N(t.Posse, 1)}]";
                 return $"{{\"f\":[{string.Join(",", fotos)}],\"e\":[{string.Join(",", eventos)}],\"d\":[{string.Join(",", decisoes)}],\"t\":[{Time(p.Times[0])},{Time(p.Times[1])}]}}";
             }
 
-            var casos = new List<string>();
-            void Caso(string nome, Ficha[] fichas) => casos.Add($"{{\"nome\":{Texto(nome)},\"jogos\":[{string.Join(",", Enumerable.Range(0, 3).Select(i => Jogo(fichas, Medidas.Semente + (ulong)i)))}]}}");
-            Caso("Times iguais (tudo 10)", Medidas.Iguais());
-            foreach (string atributo in new[] { "Físico", "Drible", "Passe", "Mentalidade" }) Caso($"Azul com {atributo} 18", Medidas.Com(atributo, 18));
+            var casos = Momento5.Casos.Select((c, i) => $"{{\"nome\":{Texto(c.nome)},\"jogos\":[{string.Join(",", Enumerable.Range(0, Momento5.JogosPorCaso).Select(k => Jogo(i, k)))}]}}");
+            string contas = $"{{\"posse\":{N(a.GostoPelaPosse, 4)},\"chuteCerto\":{N(a.ChuteDaCerto, 4)}}}";
 
-            string dados = $"{{\"campo\":[{N(a.CampoX)},{N(a.CampoY)}],\"gol\":{N(a.LarguraDoGol)},\"vagas\":[{string.Join(",", Vagas.Select(Texto))}],\"casos\":[{string.Join(",", casos)}]}}";
+            string dados = $"{{\"campo\":[{N(a.CampoX)},{N(a.CampoY)}],\"gol\":{N(a.LarguraDoGol)},\"vagas\":[{string.Join(",", Vagas.Select(Texto))}],\"versao\":{Texto(Momento5.Versao(a))},\"k\":{contas},\"casos\":[{string.Join(",", casos)}]}}";
             string pasta = Path.GetDirectoryName(Path.GetFullPath(arquivo));
             Directory.CreateDirectory(pasta);
             File.WriteAllText(arquivo, File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "pagina5.html")).Replace("/*DADOS*/null", dados), new UTF8Encoding(false));

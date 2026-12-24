@@ -26,6 +26,12 @@
   #dados td:first-child { color:var(--a); text-align:right; } #dados td:last-child { color:var(--b); text-align:left; } #dados td:nth-child(2) { text-align:center; color:var(--fraco); }
   #lances { max-height:250px; overflow:auto; display:grid; gap:2px; } #lances button { background:none; border:0; text-align:left; padding:3px 6px; font-size:14px; display:grid; grid-template-columns:48px 1fr; }
   #lances button.agora { background:#2d3a35; } #lances .Gol, #lances .GolContra { color:var(--verde); font-weight:700; }
+  #opcoes th:not(:first-child) { text-align:right; } #opcoes td { padding:1px 6px; } #opcoes td:first-child { padding-left:0; }
+  #opcoes button { background:none; border:0; width:100%; text-align:left; padding:3px 6px; font-weight:inherit; font-size:14px; } #opcoes tr.aberta td { box-shadow:inset 0 1px #f2b33d, inset 0 -1px #f2b33d; } #opcoes tr:hover { background:#242c2a; }
+  #fora { margin-top:8px; } h3 { font-size:15px; margin:0 0 8px; } #conta { font-size:14px; display:grid; gap:6px; } #conta ul { margin:0; padding-left:18px; }
+  #conta:empty { display:none; } .formula { background:#111514; border-radius:6px; padding:8px 10px; }
+  .momento { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:10px; } .momento input { font:inherit; color:var(--texto); background:var(--painel); border:1px solid var(--linha); border-radius:6px; padding:6px 10px; width:220px; max-width:100%; }
+  details summary { cursor:pointer; font-weight:700; } details p, details li { font-size:14px; margin-top:8px; } details ul { margin:0; padding-left:18px; }
   #explica { min-height:44px; margin-bottom:6px; }
   @media (max-width:980px) { .grade { grid-template-columns:1fr; } .tempo { flex-wrap:wrap; } .tempo input { flex-basis:100%; order:3; } }
 </style>
@@ -44,11 +50,27 @@
         <button id="tocar">Pausar</button><button id="ritmo">1×</button><button id="anterior">‹ Decisão</button><button id="proxima">Decisão ›</button>
         <input id="linha" type="range" min="0" step="0.05" aria-label="Momento do jogo"><span id="relogio" class="num"></span>
       </div>
+      <div class="momento">
+        <button id="volta">‹ 0,25 s</button><button id="avanca">0,25 s ›</button>
+        <label for="codigo">Momento</label><input id="codigo" class="num" spellcheck="false" autocomplete="off"><button id="copiar">Copiar</button><button id="irCodigo">Ir</button>
+        <span id="aviso" class="fraco" role="status"></span>
+      </div>
+      <div class="painel" style="margin-top:14px" id="conta"></div>
+      <details class="painel" style="margin-top:14px"><summary>Como as notas são calculadas</summary>
+        <p>Toda opção usa a mesma fórmula: <b>chance × o que rende se der certo − chance de errar × o que custa se der errado</b>. A unidade é o centésimo de gol: nota 10 vale um décimo de gol.</p>
+        <ul>
+          <li><b>Chance do passe:</b> o jogo compara quando a bola passa em cada ponto do caminho e quando cada adversário chega lá. A folga vira porcentagem, e um Passe baixo ou uma distância maior deixam essa folga menos segura.</li>
+          <li><b>Chance de conduzir:</b> compara quem chega primeiro 4 metros adiante. Se o adversário chega antes, conta a disputa: Defesa dele contra Drible de quem conduz.</li>
+          <li><b>Chance do chute:</b> parte que cai dentro do gol (Finalização e distância), menos o que o goleiro alcança (Reflexo), vezes a chance de passar pelos marcadores.</li>
+          <li><b>O que rende e o que custa:</b> medido em milhares de jogos do próprio simulador. Para cada distância do gol, com e sem marcador perto: gols feitos menos sofridos nos 12 segundos seguintes.</li>
+          <li><b>Posse:</b> perder a bola custa mais 4 pontos. Esse valor é uma escolha de estilo, não uma medida.</li>
+          <li><b>Vista:</b> a nota mais um engano sorteado, menor para quem tem mais Mentalidade. O jogador escolhe a maior nota vista.</li>
+        </ul></details>
       <div class="painel" style="margin-top:14px"><h2>Números do jogo</h2><table id="dados" class="num"></table></div>
     </div>
     <div class="lado">
       <div class="painel"><h2 id="quem"></h2><p id="explica" class="fraco"></p><table id="opcoes" class="num"></table>
-        <p class="fraco" style="margin-top:8px">Nota: quanto a opção vale pelas contas do jogo, em chance de gol, com um desconto pelo risco de perder a bola. Vista: a nota que o jogador enxergou, com o engano da Mentalidade. Ele escolhe a maior vista.</p></div>
+        <p id="fora" class="fraco"></p><p class="fraco" style="margin-top:8px">Clique em uma opção para ver a conta. O jogador escolhe a maior nota vista.</p></div>
       <div class="painel"><h2>Lances</h2><div id="lances"></div></div>
     </div>
   </div>
@@ -98,7 +120,7 @@ function desenhar() {
   }
   const pe = a[3] >= 0 && b[3] === a[3] ? (a[3] < 5 ? 1.1 : -1.1) : 0;
   $('bola').setAttribute('cx', v(1) + pe); $('bola').setAttribute('cy', v(2));
-  $('linha').value = t; $('relogio').textContent = hora(t); $('tocar').textContent = tocando ? 'Pausar' : 'Tocar';
+  $('linha').value = t; $('relogio').textContent = hora(t); if (document.activeElement !== $('codigo')) $('codigo').value = codigo(); $('tocar').textContent = tocando ? 'Pausar' : 'Tocar';
   const gols = [0, 0];
   for (const e of jogo.e) if (e[1].startsWith('Gol') && e[0] <= t) gols[(e[2] < 5) === (e[1] === 'Gol') ? 0 : 1]++;
   $('placar').textContent = gols.join(' × ');
@@ -111,18 +133,59 @@ function desenhar() {
   const d = ultimo(jogo.d, t); if (d !== decisaoAtual) { decisaoAtual = d; pensar(d); }
 }
 
-const rotulo = o => o[0] === 0 ? 'Passar para o ' + (o[1] % 5 + 1) : ['', 'Conduzir', 'Chutar', 'Afastar'][o[0]];
-function pensar(i) {
-  const d = jogo.d[i];
-  if (!d) { $('quem').textContent = 'Ainda sem decisão'; $('explica').textContent = ''; $('opcoes').innerHTML = $('setas').innerHTML = ''; return; }
-  const f = jogo.f[ultimo(jogo.f, d[0])], x = f[5 + 2 * d[1]], y = f[6 + 2 * d[1]], esc = d[2][0], melhor = d[2].reduce((m, o) => o[5] > m[5] ? o : m);
-  const lado = o => { const dx = (o[2] - x) * (d[1] < 5 ? 1 : -1), dy = o[3] - y; return dx > 1 ? 'à frente' : dx < -1 ? 'para trás' : 'para o lado'; };
-  const cheio = o => rotulo(o) + (o[0] === 1 ? ' ' + lado(o) : '');
+// Da visão de quem ataca: o azul ataca para a direita, então a esquerda dele é o alto da tela.
+function rumo(o, x, y, azul) {
+  const dx = (o[2] - x) * (azul ? 1 : -1), dy = (o[3] - y) * (azul ? -1 : 1), lado = dy > 1 ? 'esquerda' : dy < -1 ? 'direita' : '';
+  return dx > 1 ? 'à frente' + (lado && ', ' + lado) : dx < -1 ? 'para trás' + (lado && ', ' + lado) : 'para a ' + lado;
+}
+const p1 = v => n(v * 100, 1).replace('-', '−').replace('−0,0', '0,0'), pct = v => n(v * 100) + '%', sinal = v => (v < 0 ? '−' : '+') + p1(Math.abs(v));
+let aberta = 0;
+
+function pensar(i, abre = 0) {
+  const d = jogo.d[i]; aberta = abre;
+  if (!d) { $('quem').textContent = 'Ainda sem decisão'; $('explica').textContent = ''; $('opcoes').innerHTML = $('setas').innerHTML = $('conta').innerHTML = $('fora').innerHTML = ''; return; }
+  const f = jogo.f[ultimo(jogo.f, d[0])], x = f[5 + 2 * d[1]], y = f[6 + 2 * d[1]], ops = d[2], esc = ops[0], melhor = ops.reduce((m, o) => o[5] > m[5] ? o : m);
+  const cheio = o => o[0] === 0 ? 'Passar para o ' + (o[1] % 5 + 1) : o[0] === 1 ? 'Conduzir ' + rumo(o, x, y, d[1] < 5) : o[0] === 2 ? 'Chutar' : 'Afastar';
   $('quem').textContent = `${hora(d[0])}: ${nome(d[1])} (${D.vagas[d[1] % 5]})`;
-  $('explica').textContent = esc === melhor ? `Escolheu ${cheio(esc).toLowerCase()}, a melhor opção.` : `Escolheu ${cheio(esc).toLowerCase()}. A melhor opção era ${cheio(melhor).toLowerCase()}.`;
-  $('opcoes').innerHTML = '<tr><th>Opção</th><th style="text-align:right">Dá certo</th><th style="text-align:right">Nota</th><th style="text-align:right">Vista</th></tr>' +
-    d[2].map(o => `<tr class="${o === esc ? 'escolhida' : ''}"><td>${cheio(o)}</td><td>${n(o[4] * 100)}%</td><td class="${o === melhor ? 'melhor' : ''}">${n(o[5] * 100, 1)}</td><td>${n(o[6] * 100, 1)}</td></tr>`).join('');
-  $('setas').innerHTML = d[2].slice().reverse().map(o => `<path d="M${x} ${y}L${o[2]} ${o[3]}" stroke="${o === esc ? '#fff' : '#000'}" stroke-opacity="${o === esc ? .9 : .3}" stroke-width="${o === esc ? .28 : .18}" ${o[0] === 1 ? 'stroke-dasharray=".6 .6"' : ''}/>`).join('');
+  $('explica').textContent = esc === melhor ? `Escolheu ${cheio(esc).toLowerCase()}, a melhor de ${ops.length} opções.` : `Escolheu ${cheio(esc).toLowerCase()}. A melhor de ${ops.length} opções era ${cheio(melhor).toLowerCase()}.`;
+  $('opcoes').innerHTML = '<tr><th>Opção</th><th>Dá certo</th><th>Nota</th><th>Vista</th></tr>' +
+    ops.map((o, k) => `<tr class="${k === 0 ? 'escolhida' : ''} ${k === aberta ? 'aberta' : ''}"><td><button data-k="${k}" aria-pressed="${k === aberta}">${cheio(o)}</button></td><td>${o[0] === 3 ? '–' : pct(o[4])}</td><td class="${o === melhor ? 'melhor' : ''}">${p1(o[5])}</td><td>${p1(o[6])}</td></tr>`).join('');
+  $('fora').innerHTML = d[3].length ? 'Fora da lista: ' + d[3].join('; ') + '.' : '';
+  $('conta').innerHTML = `<h3>A conta: ${cheio(ops[aberta]).toLowerCase()}</h3>` + conta(ops[aberta]);
+  $('setas').innerHTML = ops.map((o, k) => [o, k]).reverse().sort((a, b) => (a[1] === aberta) - (b[1] === aberta)).map(([o, k]) => {
+    const cor = k === aberta && k ? '#f2b33d' : k === 0 ? '#fff' : '#000', forte = k === 0 || k === aberta;
+    return `<path d="M${x} ${y}L${o[2]} ${o[3]}" stroke="${cor}" stroke-opacity="${forte ? .95 : .3}" stroke-width="${forte ? .28 : .18}" ${o[0] === 1 ? 'stroke-dasharray=".6 .6"' : ''}/>`;
+  }).join('');
+}
+
+// Refaz, em palavras e números, a conta que o jogo fez para a opção.
+function conta(o) {
+  const [acao, , , , chance, nota, vista, ganho, perda, partes] = o, linhas = [], seg = v => n(Math.abs(v), 1) + ' s';
+  if (acao === 0 || acao === 1) {
+    const quem = partes.slice().sort((a, b) => a[2] - b[2]).map(c => `<li>${nome(c[0])}: ${pct(c[2])} <span class="fraco">(${Math.abs(c[1]) < .05 ? 'chega junto' : c[1] > 0 ? 'chega ' + seg(c[1]) + ' atrasado' : 'chega ' + seg(c[1]) + ' antes'})</span></li>`).join('');
+    linhas.push(`<p><b>Dá certo, ${pct(chance)}.</b> ` + (quem ? `É a multiplicação da chance de cada adversário não ${acao ? 'tomar a bola' : 'cortar o passe'}:</p><ul>${quem}</ul>` : chance < .06 && !acao ? 'O companheiro está perto demais: chance fixa de 5%.</p>' : 'Nenhum adversário chega a tempo de atrapalhar.</p>'));
+    linhas.push(`<p><b>Se der certo, ${sinal(ganho)}.</b> O que rende ${acao ? 'chegar conduzindo' : 'receber'} naquele ponto.</p>`);
+    linhas.push(`<p><b>Se der errado, ${sinal(-perda)}.</b> ${p1(perda - D.k.posse)} pelo que o adversário ganha com a bola ali e ${p1(D.k.posse)} fixos por perder a posse.</p>`);
+    linhas.push(`<p class="formula num">${pct(chance)} × (${p1(ganho)}) − ${pct(1 - chance)} × (${p1(perda)}) = <b>${p1(nota)}</b></p>`);
+  } else if (acao === 2) {
+    const [noGol, goleiro, livre] = partes[0];
+    linhas.push(`<p><b>Dá certo, ${pct(chance)}.</b></p><ul><li>Cai dentro do gol: ${pct(noGol)}, pela Finalização e pela distância</li><li>Goleiro alcança: −${pct(goleiro)}</li><li>Passa pelos marcadores: × ${pct(livre)}</li><li>Desconto fixo: × ${pct(D.k.chuteCerto)}, porque todos se mexem durante o chute</li></ul>`);
+    linhas.push(`<p><b>Se entrar, +${p1(1)}</b> (um gol). <b>Se não entrar, ${sinal(-perda)}</b>, pelos rebotes.</p>`);
+    linhas.push(`<p class="formula num">${pct(chance)} × 100 + ${pct(1 - chance)} × ${p1(-perda)} = <b>${p1(nota)}</b></p>`);
+  } else {
+    linhas.push(`<p>O chutão entrega a bola, então não tem chance de dar certo. A nota é fixa: ${sinal(ganho)} do que costuma render e ${p1(perda)} de desconto por perder a posse.</p><p class="formula num">${p1(ganho)} − ${p1(perda)} = <b>${p1(nota)}</b></p>`);
+  }
+  linhas.push(`<p><b>Vista, ${p1(vista)}.</b> A nota com um engano sorteado de ${sinal(vista - nota)}. Quanto maior a Mentalidade, menor o engano.</p>`);
+  return linhas.join('');
+}
+
+// ---------- Código do momento ----------
+const codigo = () => { const c = Math.round(t * 100); return `T${+$('caso').value + 1}-J${+$('jogo').value + 1}-${Math.floor(c / 6000)}:${String(Math.floor(c % 6000 / 100)).padStart(2, '0')}.${String(c % 100).padStart(2, '0')}-${D.versao}`; };
+function irPara(texto) {
+  const m = /^\s*T(\d)-J(\d)-(\d+):(\d\d(?:[.,]\d+)?)(?:-([0-9a-f]{4}))?\s*$/i.exec(texto), aviso = x => { $('aviso').textContent = x; };
+  if (!m || !D.casos[m[1] - 1] || !D.casos[m[1] - 1].jogos[m[2] - 1]) return aviso('Código inválido. Exemplo: ' + codigo());
+  if (m[5] && m[5].toLowerCase() !== D.versao) return aviso(`Este código é da versão ${m[5]} e a página é da ${D.versao}: os jogos mudaram.`);
+  $('caso').value = m[1] - 1; $('jogo').value = m[2] - 1; abrir(); ir(m[3] * 60 + +m[4].replace(',', '.')); aviso('');
 }
 
 const ir = v => { tocando = false; t = Math.max(0, Math.min(+$('linha').max, v)); desenhar(); };
@@ -132,6 +195,21 @@ $('ritmo').onclick = () => { ritmo = { 1: 2, 2: 4, 4: 0.5, 0.5: 1 }[ritmo]; $('r
 $('linha').oninput = e => ir(+e.target.value);
 $('proxima').onclick = () => { const d = jogo.d[ultimo(jogo.d, t) + 1]; if (d) ir(d[0]); };
 $('anterior').onclick = () => { const d = jogo.d[ultimo(jogo.d, t) - 1]; if (d) ir(d[0]); };
+$('opcoes').onclick = e => { const b = e.target.closest('button'); if (!b) return; tocando = false; desenhar(); pensar(decisaoAtual, +b.dataset.k); $('opcoes').querySelector(`[data-k="${b.dataset.k}"]`).focus(); };
+const passo = v => ir(Math.round((t + v) * 4) / 4);
+$('volta').onclick = () => passo(-0.25); $('avanca').onclick = () => passo(0.25);
+$('irCodigo').onclick = () => irPara($('codigo').value);
+$('codigo').onfocus = () => { tocando = false; desenhar(); $('codigo').value = codigo(); $('codigo').select(); };
+$('codigo').onkeydown = e => { if (e.key === 'Enter') { irPara($('codigo').value); } };
+$('copiar').onclick = async () => {
+  tocando = false; desenhar(); const c = $('codigo').value = codigo();
+  try { await navigator.clipboard.writeText(c); $('aviso').textContent = 'Copiado.'; }
+  catch { $('codigo').focus(); $('codigo').select(); $('aviso').textContent = document.execCommand('copy') ? 'Copiado.' : 'Selecionado: copie com Ctrl+C.'; }
+};
+document.addEventListener('keydown', e => {
+  if (/INPUT|SELECT|BUTTON|SUMMARY/.test(e.target.tagName)) return;
+  if (e.key === ' ') { e.preventDefault(); $('tocar').click(); } else if (e.key === 'ArrowLeft') passo(-0.25); else if (e.key === 'ArrowRight') passo(0.25);
+});
 $('lances').onclick = e => { const b = e.target.closest('button'); if (b) ir(Math.max(0, jogo.e[b.dataset.i][0] - 0.01)); };
 requestAnimationFrame(function quadro(agora) {
   const dt = Math.min(0.1, (agora - antes) / 1000); antes = agora;

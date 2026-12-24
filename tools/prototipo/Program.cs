@@ -12,6 +12,7 @@ namespace FutebolRPG.Prototipo
     //   conferir          confere as regras do protótipo
     //   pagina [arquivo]  gera a página que mostra o passe (padrão: Reports/passe.html)
     //   conferir5 [jogos], pagina5 [arquivo], assinatura5: o mesmo para o jogo 5×5
+    //   momento5 <código> a situação e as contas de um instante copiado da página, como T1-J2-1:23.45-942d
     //   diagnostico5      o que acontece nos jogos 5×5 e quanto rende cada ação
     //   calibrar5 [vezes] mede as crenças dos jogadores, para copiar em AjustesJogo.cs
     //   passos5 [Ajuste=valor ...]  o mesmo jogo com passos menores
@@ -35,9 +36,10 @@ namespace FutebolRPG.Prototipo
             if (comando == "saldos5") { Medidas.Saldos(args.Skip(1).ToArray()); return 0; }
             if (comando == "conferir5" && args.Length <= 2) return Medidas.Conferir(args.Length > 1 ? int.Parse(args[1]) : 1000);
             if (comando == "pagina5" && args.Length <= 2) { Pagina5.Gerar(args.Length > 1 ? args[1] : Path.Combine("Reports", "5x5.html")); return 0; }
+            if (comando == "momento5" && args.Length == 2) return Momento5.Mostrar(args[1]);
             if (comando == "diagnostico5") { Medidas.Diagnostico(200); Medidas.Rendimento(1000); Medidas.Chutoes(200); return 0; }
             if (comando == "assinatura5" && args.Length == 1) { Console.WriteLine(Medidas.Assinatura(new AjustesJogo()).ToString("x16")); return 0; }
-            Console.Error.WriteLine("Comandos: conferir | pagina [arquivo] | assinatura | conferir5 [jogos] | pagina5 [arquivo] | diagnostico5 | assinatura5");
+            Console.Error.WriteLine("Comandos: conferir | pagina [arquivo] | assinatura | conferir5 [jogos] | pagina5 [arquivo] | momento5 <código> | diagnostico5 | calibrar5 | passos5 | saldos5 | assinatura5");
             return 2;
         }
 

@@ -85,7 +85,7 @@ namespace FutebolRPG.Prototipo
             _a = a; _rng = rng; _gravar = gravar;
             for (int i = 0; i < 10; i++)
                 _j[i] = new Jogador { Id = i, Time = i / 5, Vaga = i % 5, Ficha = fichas[i], Corpo = new Corredor(new Vetor(0, 0), fichas[i].Fisico, a) };
-            _av = new Avaliador(a, _j);
+            _av = new Avaliador(a, _j, gravar);
             if (gravar) _p.Fotos = new List<Foto>();
         }
 
