@@ -18,10 +18,13 @@ namespace FutebolRPG.Prototipo
             string P(Vetor v) => N(v.X) + "," + N(v.Y);
             string Texto(string t) => "\"" + t + "\"";
 
+            // Motivo, quem, destino, vaga, tempo parado e, para quem se desmarca, as nove notas.
+            string R(Razao r) => $"[{(int)r.Motivo},{r.Quem},{N(r.Destino.X, 1)},{N(r.Destino.Y, 1)},{N(r.Vaga.X, 1)},{N(r.Vaga.Y, 1)},{N(r.Parado)}{(r.Notas == null ? "" : ",[" + string.Join(",", r.Notas.Select(v => N(v))) + "]")}]";
+
             string Jogo(int caso, int jogo)
             {
                 var p = Momento5.Jogar(caso, jogo, a);
-                var fotos = p.Fotos.Select(f => $"[{N(f.Tempo)},{P(f.Bola)},{f.Dono},{(f.Corte ? 1 : 0)},{string.Join(",", f.Jogadores.Select(P))}]");
+                var fotos = p.Fotos.Select(f => $"[{N(f.Tempo)},{P(f.Bola)},{f.Dono},{(f.Corte ? 1 : 0)},{string.Join(",", f.Jogadores.Select(P))},[{string.Join(",", f.Razoes.Select(R))}]]");
                 var eventos = p.Eventos.Select(e => $"[{N(e.Tempo)},{Texto(e.Lance.ToString())},{e.Jogador},{e.Outro},{e.Decisao}]");
                 // Todas as opções, da maior nota vista para a menor: a primeira é a escolhida.
                 var decisoes = p.Decisoes.Select(d =>
@@ -39,7 +42,8 @@ namespace FutebolRPG.Prototipo
             }
 
             var casos = Momento5.Casos.Select((c, i) => $"{{\"nome\":{Texto(c.nome)},\"jogos\":[{string.Join(",", Enumerable.Range(0, Momento5.JogosPorCaso).Select(k => Jogo(i, k)))}]}}");
-            string contas = $"{{\"posse\":{N(a.GostoPelaPosse, 4)},\"chuteCerto\":{N(a.ChuteDaCerto, 4)}}}";
+            string contas = $"{{\"posse\":{N(a.GostoPelaPosse, 4)},\"chuteCerto\":{N(a.ChuteDaCerto, 4)},\"marcaA\":{N(a.MarcaA)},\"colaAte\":{N(a.ColaAte)},\"afrouxa\":{N(a.Afrouxa)},\"cerco\":{N(a.DistanciaDoCerco)},\"linhaPressao\":{N(a.LinhaDePressao)},"
+                + $"\"cobertura\":{N(a.Cobertura)},\"areaCobertura\":{N(a.AreaDaCobertura)},\"saiNosPes\":{N(a.SaiNosPes)},\"goleiroEspera\":{N(a.GoleiroEspera)},\"passeBom\":{N(a.PasseBomDoGoleiro)}}}";
 
             string dados = $"{{\"campo\":[{N(a.CampoX)},{N(a.CampoY)}],\"gol\":{N(a.LarguraDoGol)},\"vagas\":[{string.Join(",", Vagas.Select(Texto))}],\"versao\":{Texto(Momento5.Versao(a))},\"k\":{contas},\"casos\":[{string.Join(",", casos)}]}}";
             string pasta = Path.GetDirectoryName(Path.GetFullPath(arquivo));

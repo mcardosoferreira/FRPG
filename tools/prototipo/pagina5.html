@@ -29,7 +29,8 @@
   #opcoes th:not(:first-child) { text-align:right; } #opcoes td { padding:1px 6px; } #opcoes td:first-child { padding-left:0; }
   #opcoes button { background:none; border:0; width:100%; text-align:left; padding:3px 6px; font-weight:inherit; font-size:14px; } #opcoes tr.aberta td { box-shadow:inset 0 1px #f2b33d, inset 0 -1px #f2b33d; } #opcoes tr:hover { background:#242c2a; }
   #fora { margin-top:8px; } h3 { font-size:15px; margin:0 0 8px; } #conta { font-size:14px; display:grid; gap:6px; } #conta ul { margin:0; padding-left:18px; }
-  #conta:empty { display:none; } .formula { background:#111514; border-radius:6px; padding:8px 10px; }
+  #conta:empty, #porque:empty { display:none; } #porque { font-size:14px; display:grid; gap:6px; margin-top:14px; border:1px solid #f2b33d; } #porque h3 { margin:0; } #porque .cab { display:flex; justify-content:space-between; gap:10px; align-items:center; }
+  #campo g[role=button] { cursor:pointer; } #campo g[role=button]:focus-visible { outline:none; } #campo g[role=button]:focus-visible .aro { visibility:visible; stroke:#f2b33d; } .formula { background:#111514; border-radius:6px; padding:8px 10px; }
   .momento { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:10px; } .momento input { font:inherit; color:var(--texto); background:var(--painel); border:1px solid var(--linha); border-radius:6px; padding:6px 10px; width:220px; max-width:100%; }
   details summary { cursor:pointer; font-weight:700; } details p, details li { font-size:14px; margin-top:8px; } details ul { margin:0; padding-left:18px; }
   #explica { min-height:44px; margin-bottom:6px; }
@@ -39,13 +40,13 @@
 <body>
 <main>
   <div class="topo">
-    <div><h1>5×5, visto de cima</h1><p class="fraco">Cinco minutos de jogo. Azul ataca para a direita. Pause para ver o que o jogador com a bola estava pensando.</p></div>
+    <div><h1>5×5, visto de cima</h1><p class="fraco">Cinco minutos de jogo. Azul ataca para a direita. Pause para ver o que o jogador com a bola estava pensando, ou clique em qualquer jogador para saber por que ele está indo para lá.</p></div>
     <div class="escolha"><select id="caso" aria-label="Times"></select><select id="jogo" aria-label="Jogo"></select></div>
   </div>
   <div class="grade">
     <div>
       <div class="placar"><span>Azul</span><span id="placar" class="num"></span><span>Laranja</span></div>
-      <svg id="campo" role="img" aria-label="Campo com o jogo"></svg>
+      <svg id="campo" role="group" aria-label="Campo com o jogo"></svg>
       <div class="tempo">
         <button id="tocar">Pausar</button><button id="ritmo">1×</button><button id="anterior">‹ Decisão</button><button id="proxima">Decisão ›</button>
         <input id="linha" type="range" min="0" step="0.05" aria-label="Momento do jogo"><span id="relogio" class="num"></span>
@@ -55,6 +56,7 @@
         <label for="codigo">Momento</label><input id="codigo" class="num" spellcheck="false" autocomplete="off"><button id="copiar">Copiar</button><button id="irCodigo">Ir</button>
         <span id="aviso" class="fraco" role="status"></span>
       </div>
+      <div class="painel" id="porque"></div>
       <div class="painel" style="margin-top:14px" id="conta"></div>
       <details class="painel" style="margin-top:14px"><summary>Como as notas são calculadas</summary>
         <p>Toda opção usa a mesma fórmula: <b>chance × o que rende se der certo − chance de errar × o que custa se der errado</b>. A unidade é o centésimo de gol: nota 10 vale um décimo de gol.</p>
@@ -81,7 +83,7 @@ const $ = id => document.getElementById(id), [W, H] = D.campo;
 const n = (v, c = 0) => v.toLocaleString('pt-BR', { minimumFractionDigits: c, maximumFractionDigits: c });
 const hora = t => Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0');
 const nome = j => `${j % 5 + 1} ${j < 5 ? 'azul' : 'laranja'}`;
-let jogo, t = 0, tocando = true, ritmo = 1, antes = 0, decisaoAtual = -2, lanceAtual = -2;
+let jogo, t = 0, tocando = true, ritmo = 1, antes = 0, decisaoAtual = -2, lanceAtual = -2, sel = -1, selAtual = -1, fotoAtual = -1;
 
 D.casos.forEach((c, i) => $('caso').add(new Option(c.nome, i)));
 [1, 2, 3].forEach(i => $('jogo').add(new Option('Jogo ' + i, i - 1)));
@@ -89,8 +91,8 @@ D.casos.forEach((c, i) => $('caso').add(new Option(c.nome, i)));
 const g1 = H / 2 - D.gol / 2;
 $('campo').setAttribute('viewBox', `-2 -1 ${W + 4} ${H + 2}`);
 $('campo').innerHTML = `<g fill="none" stroke="#fff" stroke-opacity=".5" stroke-width=".12"><rect width="${W}" height="${H}"/><path d="M${W / 2} 0V${H}"/><circle cx="${W / 2}" cy="${H / 2}" r="4"/></g>
-  <g fill="#fff" fill-opacity=".35"><rect x="-1.2" y="${g1}" width="1.2" height="${D.gol}"/><rect x="${W}" y="${g1}" width="1.2" height="${D.gol}"/></g><g id="setas" stroke-linecap="round"></g>` +
-  Array.from({ length: 10 }, (_, j) => `<g id="j${j}"><circle r="1.35" fill="none" stroke="#fff" stroke-width=".2" visibility="hidden"/><circle r="1" fill="${j < 5 ? '#6db3ff' : '#ffa04d'}"/><text fill="#111">${j % 5 + 1}</text></g>`).join('') +
+  <g fill="#fff" fill-opacity=".35"><rect x="-1.2" y="${g1}" width="1.2" height="${D.gol}"/><rect x="${W}" y="${g1}" width="1.2" height="${D.gol}"/></g><g id="setas" stroke-linecap="round"></g><g id="plano"></g>` +
+  Array.from({ length: 10 }, (_, j) => `<g id="j${j}" role="button" tabindex="0" aria-label="Por que ${j % 5 + 1} ${j < 5 ? 'azul' : 'laranja'} está ali"><circle class="aro" r="1.35" fill="none" stroke="#fff" stroke-width=".2" visibility="hidden"/><circle r="1" fill="${j < 5 ? '#6db3ff' : '#ffa04d'}"/><text fill="#111">${j % 5 + 1}</text></g>`).join('') +
   '<circle id="bola" r=".4" fill="#fff" stroke="#111" stroke-width=".1"/>';
 
 const frases = {
@@ -100,7 +102,7 @@ const frases = {
 
 function abrir() {
   jogo = D.casos[$('caso').value].jogos[$('jogo').value];
-  t = 0; tocando = true; decisaoAtual = lanceAtual = -2;
+  t = 0; tocando = true; decisaoAtual = lanceAtual = -2; fotoAtual = -1;
   $('linha').max = jogo.f[jogo.f.length - 1][0];
   $('lances').innerHTML = jogo.e.map((e, i) => `<button data-i="${i}" class="${e[1]}"><span class="num">${hora(e[0])}</span><span>${frases[e[1]](nome(e[2]), e[3] >= 0 ? nome(e[3]) : '')}</span></button>`).join('');
   const [a, b] = jogo.t, pc = (x, y) => y ? n(100 * x / y) + '%' : '-', posse = a[7] + b[7];
@@ -130,6 +132,7 @@ function desenhar() {
     for (const x of $('lances').querySelectorAll('.agora')) x.classList.remove('agora');
     const x = $('lances').children[l]; if (x) { x.classList.add('agora'); $('lances').scrollTop = x.offsetTop - $('lances').offsetTop - 100; }
   }
+  if (i !== fotoAtual || sel !== selAtual) { fotoAtual = i; selAtual = sel; explicar(a); }
   const d = ultimo(jogo.d, t); if (d !== decisaoAtual) { decisaoAtual = d; pensar(d); }
 }
 
@@ -179,6 +182,44 @@ function conta(o) {
   return linhas.join('');
 }
 
+// ---------- Por que o jogador está indo para lá ----------
+const m1 = v => n(v, 1) + ' m';
+const titulos = ['Está com a bola', 'Segura a bola', 'Vai na bola solta', 'Vai receber o passe', 'Dá o bote em quem tem a bola', 'Cerca quem tem a bola, sem dar o bote', 'Faz a cobertura', 'Marca', 'Volta para a posição', 'Recua e espera a reposição', 'Procura espaço para receber', 'Fecha o ângulo do gol', 'Sai nos pés de quem ataca', 'Vai ao encontro do chute'];
+function explicar(f) {
+  if (sel < 0) { $('porque').innerHTML = $('plano').innerHTML = ''; return; }
+  const [m, quem, dx, dy, vx, vy, parado, notas] = f[25][sel], pos = j => [f[5 + 2 * j], f[6 + 2 * j]], [x, y] = pos(sel), dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  const meuGol = [sel < 5 ? 0 : W, H / 2], golDele = [W - meuGol[0], H / 2], bola = [f[1], f[2]], k = D.k, falta = dist([x, y], [dx, dy]), doGol = dist(bola, meuGol), rival = quem >= 0 ? nome(quem) : '';
+  const textos = [
+    () => 'As opções dele estão no quadro da decisão. O destino é o ponto para onde está conduzindo.',
+    () => `Repõe quando houver um passe com pelo menos ${pct(k.passeBom)} de chance, ou depois de ${n(k.goleiroEspera)} segundos.`,
+    () => 'É o jogador do time que chega primeiro na bola. O destino é o ponto do caminho dela que ele alcança a tempo.',
+    () => 'O passe é para ele, então tem preferência no próprio time para ir na bola. O destino é onde espera encontrá-la.',
+    () => `É o defensor que chega primeiro em ${rival}, que está a ${m1(doGol)} do gol defendido. A menos de ${n(k.linhaPressao)} m, o defensor vai para tomar a bola.`,
+    () => `É o defensor que chega primeiro em ${rival}, mas a bola está a ${m1(doGol)} do gol. A mais de ${n(k.linhaPressao)} m, ele só fecha o caminho, a ${n(k.cerco)} m de distância.`,
+    () => `A bola está a menos de ${n(k.areaCobertura)} m do gol e ele é o defensor livre mais recuado. Por isso larga a marcação e fica entre a bola e o gol, a até ${n(k.cobertura)} m dela.`,
+    () => { const g = dist(pos(quem), meuGol), folga = k.marcaA + k.afrouxa * Math.max(0, g - k.colaAte); return `${rival} é o adversário mais perto da posição dele que ainda não tem marcador. Está a ${m1(g)} do gol, então a marcação fica a uns ${m1(folga)}, do lado do gol. O destino é 70% esse ponto e 30% a posição dele, para não abandonar o lugar.`; },
+    () => 'Nenhum adversário sem marcador está a menos de 12 m da posição dele.',
+    () => 'O goleiro adversário está com a bola. O time todo recua para as posições e espera.',
+    () => 'Examinou nove lugares em volta da posição, a 4 m um do outro, e foi para o de maior nota (os números no campo). A nota soma: distância do adversário mais próximo, caminho livre até a bola e valor do lugar. Desconta lugares perto de um companheiro e longe de onde ele está.',
+    () => `Fica na linha entre a bola e o meio do gol. O Posicionamento decide o quanto erra essa linha; agora o erro o leva para ${m1(Math.abs(dy - (meuGol[1] + (bola[1] - meuGol[1]) * Math.min(1, Math.abs(dx - meuGol[0]) / Math.max(.1, Math.abs(bola[0] - meuGol[0]))))))} do ponto ideal.`,
+    () => `${rival} está com a bola a menos de ${n(k.saiNosPes)} m do gol, então o goleiro sai para disputar.`,
+    () => 'O chute saiu. Ele vai para o ponto do caminho da bola mais perto de onde está.' ];
+  const linhas = [`<div class="cab"><h3>${nome(sel)} (${D.vagas[sel % 5]}): ${titulos[m].toLowerCase()}${m === 7 ? ' ' + rival : ''}</h3><button id="fechar">Fechar</button></div>`];
+  if (parado > 0) linhas.push(`<p><b>Parado por mais ${n(parado, 1)} s</b>, porque perdeu uma disputa. Depois segue o plano abaixo.</p>`);
+  linhas.push(`<p>${textos[m]()}</p>`);
+  linhas.push(`<p class="fraco">Está a ${m1(falta)} do destino (linha amarela) e a ${m1(dist([x, y], [vx, vy]))} da posição tática (círculo tracejado), que acompanha a bola.</p>`);
+  $('porque').innerHTML = linhas.join('');
+  let s = `<circle cx="${vx}" cy="${vy}" r="1.3" fill="none" stroke="#fff" stroke-opacity=".8" stroke-width=".14" stroke-dasharray=".5 .4"/>`;
+  if (quem >= 0) { const [a, b] = pos(quem); s += `<circle cx="${a}" cy="${b}" r="1.5" fill="none" stroke="#ef6a5b" stroke-width=".22"/>`; }
+  if (notas) {
+    const lim = (v, max) => Math.max(1, Math.min(max - 1, v)), longe = notas.map((_, i) => dist([lim(vx + (Math.floor(i / 3) - 1) * 4, W), lim(vy + (i % 3 - 1) * 4, H)], [dx, dy])), melhor = longe.indexOf(Math.min(...longe));
+    s += notas.map((v, i) => { const a = lim(vx + (Math.floor(i / 3) - 1) * 4, W), b = lim(vy + (i % 3 - 1) * 4, H); return `<circle cx="${a}" cy="${b}" r=".95" fill="${i === melhor ? '#f2b33d' : '#111514'}" fill-opacity="${i === melhor ? 1 : .55}"/><text x="${a}" y="${b}" fill="${i === melhor ? '#111' : '#fff'}" style="font-size:.85px">${n(v, 1)}</text>`; }).join('');
+  }
+  s += `<path d="M${x} ${y}L${dx} ${dy}" stroke="#f2b33d" stroke-width=".26" stroke-linecap="round"/><circle cx="${dx}" cy="${dy}" r=".35" fill="#f2b33d"/><circle cx="${x}" cy="${y}" r="1.4" fill="none" stroke="#f2b33d" stroke-width=".28"/>`;
+  $('plano').innerHTML = s;
+}
+const escolher = j => { sel = sel === j ? -1 : j; tocando = false; desenhar(); };
+
 // ---------- Código do momento ----------
 const codigo = () => { const c = Math.round(t * 100); return `T${+$('caso').value + 1}-J${+$('jogo').value + 1}-${Math.floor(c / 6000)}:${String(Math.floor(c % 6000 / 100)).padStart(2, '0')}.${String(c % 100).padStart(2, '0')}-${D.versao}`; };
 function irPara(texto) {
@@ -195,6 +236,9 @@ $('ritmo').onclick = () => { ritmo = { 1: 2, 2: 4, 4: 0.5, 0.5: 1 }[ritmo]; $('r
 $('linha').oninput = e => ir(+e.target.value);
 $('proxima').onclick = () => { const d = jogo.d[ultimo(jogo.d, t) + 1]; if (d) ir(d[0]); };
 $('anterior').onclick = () => { const d = jogo.d[ultimo(jogo.d, t) - 1]; if (d) ir(d[0]); };
+$('campo').onclick = e => { const g = e.target.closest('g[role=button]'); if (g) escolher(+g.id.slice(1)); };
+$('campo').onkeydown = e => { const g = e.target.closest('g[role=button]'); if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); e.stopPropagation(); escolher(+g.id.slice(1)); } };
+$('porque').onclick = e => { if (e.target.id === 'fechar') escolher(sel); };
 $('opcoes').onclick = e => { const b = e.target.closest('button'); if (!b) return; tocando = false; desenhar(); pensar(decisaoAtual, +b.dataset.k); $('opcoes').querySelector(`[data-k="${b.dataset.k}"]`).focus(); };
 const passo = v => ir(Math.round((t + v) * 4) / 4);
 $('volta').onclick = () => passo(-0.25); $('avanca').onclick = () => passo(0.25);

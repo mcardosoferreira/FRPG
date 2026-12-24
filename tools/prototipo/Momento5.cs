@@ -39,6 +39,11 @@ namespace FutebolRPG.Prototipo
             var f = p.Fotos.Last(x => x.Tempo <= t + 1e-6 || x == p.Fotos[0]);
             Console.WriteLine($"{Casos[caso].nome}, jogo {jogo + 1}, {N(t, 2)} s. Bola em ({N(f.Bola.X)}; {N(f.Bola.Y)}), {(f.Dono >= 0 ? "com " + Nome(f.Dono) : "sem dono")}.");
             Console.WriteLine("Posições: " + string.Join("  ", Enumerable.Range(0, 10).Select(j => $"{Nome(j)} ({N(f.Jogadores[j].X)}; {N(f.Jogadores[j].Y)})")));
+            for (int j = 0; j < 10; j++)
+            {
+                var r = f.Razoes[j];
+                Console.WriteLine($"  {Nome(j)}: {r.Motivo}{(r.Quem >= 0 ? " " + Nome(r.Quem) : "")}, vai para ({N(r.Destino.X)}; {N(r.Destino.Y)}), vaga ({N(r.Vaga.X)}; {N(r.Vaga.Y)}){(r.Parado > 0 ? $", parado por {N(r.Parado, 2)} s" : "")}{(r.Notas == null ? "" : ", notas " + string.Join(" ", r.Notas.Select(v => N(v, 2))))}");
+            }
             Console.WriteLine("Lances em volta: " + string.Join("  ", p.Eventos.Where(e => Math.Abs(e.Tempo - t) <= 3).Select(e => $"{N(e.Tempo, 2)} {e.Lance} {Nome(e.Jogador)}{(e.Outro >= 0 ? " / " + Nome(e.Outro) : "")}")));
             var d = p.Decisoes.LastOrDefault(x => x.Tempo <= t + 1e-6);
             if (d == null) return 0;
