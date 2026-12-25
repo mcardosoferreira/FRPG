@@ -41,12 +41,15 @@ namespace FutebolRPG.Prototipo
             if (comando == "dominio5") { Medidas.MostrarDominios(args.Skip(1).ToArray()); return 0; }
             if (comando == "numeros5") { Medidas.Numeros(args.Skip(1).ToArray()); return 0; }
             if (comando == "conferir5" && args.Length <= 2) return Medidas.Conferir(args.Length > 1 ? int.Parse(args[1]) : 1000);
+            if (comando == "rebatidas5" && args.Length <= 2) return Medidas.ConferirRebatidas(args.Length > 1 ? int.Parse(args[1]) : 1000);
+            if (comando == "cobrancas5") { Medidas.Cobrancas(1000, args.Skip(1).ToArray()); return 0; }
+            if (comando == "bolafora5" && args.Length <= 2) return Medidas.ConferirBolaFora(args.Length > 1 ? int.Parse(args[1]) : 1000);
             if (comando == "pagina5" && args.Length <= 2) { Pagina5.Gerar(args.Length > 1 ? args[1] : Path.Combine("Reports", "5x5.html")); return 0; }
             if (comando == "momento5" && args.Length == 2) return Momento5.Mostrar(args[1]);
             if (comando == "chutao5") { Medidas.Chutao(); return 0; }
             if (comando == "diagnostico5") { Medidas.Diagnostico(200); Medidas.Rendimento(1000); Medidas.Chutoes(200); return 0; }
             if (comando == "assinatura5" && args.Length == 1) { Console.WriteLine(Medidas.Assinatura(new AjustesJogo()).ToString("x16")); return 0; }
-            Console.Error.WriteLine("Comandos: conferir | pagina [arquivo] | assinatura | conferir5 [jogos] | pagina5 [arquivo] | momento5 <código> | diagnostico5 | calibrar5 | passos5 | firmeza5 | numeros5 | dominio5 | saldos5 | assinatura5");
+            Console.Error.WriteLine("Comandos: conferir | pagina [arquivo] | assinatura | conferir5 [jogos] | rebatidas5 [jogos] | bolafora5 [jogos] | cobrancas5 | pagina5 [arquivo] | momento5 <código> | diagnostico5 | calibrar5 | passos5 | firmeza5 | numeros5 | dominio5 | saldos5 | assinatura5");
             return 2;
         }
 

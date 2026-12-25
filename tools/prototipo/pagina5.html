@@ -19,7 +19,7 @@
   .placar { display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:14px; font-size:18px; font-weight:700; margin-bottom:8px; }
   .placar span:first-child { text-align:right; color:var(--a); } .placar span:last-child { color:var(--b); } #placar { font-size:26px; }
   svg { display:block; width:100%; border-radius:10px; background:#1d5a38; } svg text { font:700 1.1px system-ui, sans-serif; text-anchor:middle; dominant-baseline:central; }
-  .tempo { display:flex; gap:10px; align-items:center; margin-top:10px; } .tempo input { flex:1; min-width:0; accent-color:var(--verde); } .tempo button { min-width:96px; } #ritmo { min-width:60px; }
+  .tempo { display:flex; gap:10px; align-items:center; margin-top:10px; } .tempo input { flex:1; min-width:0; accent-color:var(--verde); } .tempo button { min-width:96px; } #relogio { min-width:92px; } #relogio.parado { color:#f2b33d; } #ritmo { min-width:60px; }
   .num { font-variant-numeric:tabular-nums; }
   table { width:100%; border-collapse:collapse; font-size:14px; } th { font-weight:400; color:var(--fraco); text-align:left; } th, td { padding:4px 6px; } td { text-align:right; }
   #opcoes tr.escolhida { background:#2d3a35; font-weight:700; } #opcoes td:first-child { text-align:left; } #opcoes .melhor { color:var(--verde); }
@@ -40,7 +40,7 @@
 <body>
 <main>
   <div class="topo">
-    <div><h1>5×5, visto de cima</h1><p class="fraco">Cinco minutos de jogo. Azul ataca para a direita. Pause para ver o que o jogador com a bola estava pensando, ou clique em qualquer jogador para saber por que ele está indo para lá.</p></div>
+    <div><h1>5×5, visto de cima</h1><p class="fraco">Cinco minutos de jogo, com o relógio parado quando a bola sai. Azul ataca para a direita. Pause para ver o que o jogador com a bola estava pensando, ou clique em qualquer jogador para saber por que ele está indo para lá.</p></div>
     <div class="escolha"><select id="caso" aria-label="Times"></select><select id="jogo" aria-label="Jogo"></select></div>
   </div>
   <div class="grade">
@@ -65,7 +65,9 @@
           <li><b>Chance do passe:</b> em cada ponto do caminho, o jogo vê quantos metros faltam para cada adversário alcançar a bola quando ela passa. Se falta mais do que o toque pode desviar, o caminho está livre. O desvio cresce com a distância e com um Passe baixo, e também pode levar a bola para fora do campo. Quem já vem correndo continua correndo enquanto reage ao toque, e a conta vê isso.</li>
           <li><b>Passe enfiado:</b> em vez do pé, a bola vai para uma área aberta que o companheiro alcança antes de qualquer adversário. Entra na lista sempre que existe uma área assim, com o companheiro já correndo ou não.</li>
           <li><b>Chance de conduzir:</b> vê onde ele estará daqui a 0,75 segundo e se algum adversário chega lá antes. Se chega, conta a disputa: Defesa dele contra Drible de quem conduz. Com os dois iguais, ele toma a bola em 66% das vezes pela frente, 55% de lado e 28% por trás. Vale só o adversário mais perigoso. Com a bola o jogador corre mais devagar: de 50% (Drible 1) a 60% (Drible 20) da própria velocidade máxima. Com campo livre até o gol, conduz mais rápido: 75% com Drible 1, 85% com 10, 90% com 15 e 99% com 20.</li>
-          <li><b>Chance do chute:</b> parte que cai dentro do gol (Finalização e distância), menos o que o goleiro alcança (Reflexo), vezes a chance de passar pelos marcadores.</li>
+          <li><b>Chance do chute:</b> parte que cai dentro do gol (Finalização e distância), menos o que o goleiro alcança (Reflexo e força do chute), vezes a chance de passar pelos marcadores. De muito perto, o goleiro não tem tempo de esticar o corpo e cobre menos. A Finalização também dá força: 16 m/s no nível 1, 20 no 10 e 24 no 20.</li>
+          <li><b>Rebatida:</b> o goleiro só encaixa bola perto do corpo, e chute forte é mais difícil de encaixar. As outras ele rebate: em cheio, a bola volta; na ponta dos dedos, segue para a linha de fundo. Em 0,5% (Reflexo 1) a 0,1% (Reflexo 20) das rebatidas, ele falha e a bola entra.</li>
+          <li><b>Bola fora:</b> o relógio para. No tiro de meta, o goleiro busca a bola atrás da linha e os dois times voltam para a formação original. Se o último toque foi da defesa, é escanteio: o ala daquele lado busca a bola e cobra, os outros vão para os seus lugares e a defesa marca cada um individualmente. Quem cobra só pode passar. A bola volta ao jogo quando todos chegaram, ou depois de 8 segundos.</li>
           <li><b>O que rende e o que custa:</b> medido em milhares de jogos do próprio simulador. Para cada distância do gol, com e sem marcador perto: gols feitos menos sofridos nos 12 segundos seguintes.</li>
           <li><b>Posse:</b> perder a bola custa mais 4 pontos. Esse valor é uma escolha de estilo, não uma medida.</li>
           <li><b>Gosto pelo chute:</b> chutar vale 10 pontos a mais do que a conta diz, para o jogador arriscar de mais longe. Também é escolha de estilo. A menos de 13 metros do gol, chutar é sempre uma das opções.</li>
@@ -87,6 +89,8 @@ const D = /*DADOS*/null;
 const $ = id => document.getElementById(id), [W, H] = D.campo;
 const n = (v, c = 0) => v.toLocaleString('pt-BR', { minimumFractionDigits: c, maximumFractionDigits: c });
 const hora = t => Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0');
+// O tempo t é o assistido. O relógio do jogo desconta o que ficou parado.
+const parada = v => jogo.pa.find(p => v > p[0] + 1e-6 && v <= p[1] + 1e-6), rel = v => jogo.pa.reduce((s, p) => v > p[0] ? s - (Math.min(v, p[1]) - p[0]) : s, v);
 const nome = j => `${j % 5 + 1} ${j < 5 ? 'azul' : 'laranja'}`;
 let jogo, t = 0, tocando = true, ritmo = 1, antes = 0, decisaoAtual = -2, lanceAtual = -2, sel = -1, selAtual = -1, fotoAtual = -1;
 
@@ -99,7 +103,7 @@ function listarJogos() {
 listarJogos();
 
 const g1 = H / 2 - D.gol / 2;
-$('campo').setAttribute('viewBox', `-2 -1 ${W + 4} ${H + 2}`);
+$('campo').setAttribute('viewBox', `-3.6 -1 ${W + 7.2} ${H + 2}`);
 $('campo').innerHTML = `<g fill="none" stroke="#fff" stroke-opacity=".5" stroke-width=".12"><rect width="${W}" height="${H}"/><path d="M${W / 2} 0V${H}"/><circle cx="${W / 2}" cy="${H / 2}" r="4"/></g>
   <g fill="#fff" fill-opacity=".35"><rect x="-1.2" y="${g1}" width="1.2" height="${D.gol}"/><rect x="${W}" y="${g1}" width="1.2" height="${D.gol}"/></g><g id="setas" stroke-linecap="round"></g><g id="plano"></g>` +
   Array.from({ length: 10 }, (_, j) => `<g id="j${j}" role="button" tabindex="0" aria-label="Por que ${j % 5 + 1} ${j < 5 ? 'azul' : 'laranja'} está ali"><circle class="aro" r="1.35" fill="none" stroke="#fff" stroke-width=".2" visibility="hidden"/><circle r="1" fill="${j < 5 ? '#6db3ff' : '#ffa04d'}"/><text fill="#111">${j % 5 + 1}</text></g>`).join('') +
@@ -108,18 +112,19 @@ $('campo').innerHTML = `<g fill="none" stroke="#fff" stroke-opacity=".5" stroke-
 const frases = {
   Saida: () => 'Bola rolando', Passe: (a, b) => `${a} passa para ${b}`, PasseErrado: (a, b) => `${a} erra o passe, fica com ${b}`,
   Desarme: (a, b) => `${a} toma a bola de ${b}`, Drible: (a, b) => `${a} dribla ${b}`, Chute: a => `${a} chuta`, Defesa: (a, b) => `${a} defende o chute de ${b}`,
-  Bloqueio: (a, b) => `${a} bloqueia o chute de ${b}`, Gol: a => `Gol de ${a}`, GolContra: a => `Gol contra de ${a}`, ParaFora: a => `${a} manda para fora`, Recuperacao: a => `${a} fica com a bola solta`, Chutao: a => `${a} dá um chutão` };
+  Falha: (a, b) => `Falha do goleiro: ${a} desvia para dentro o chute de ${b}`, Bloqueio: (a, b) => `${a} bloqueia o chute de ${b}`, Gol: a => `Gol de ${a}`, GolContra: a => `Gol contra de ${a}`, ParaFora: a => `${a} manda para fora`, Recuperacao: a => `${a} fica com a bola solta`, Chutao: a => `${a} dá um chutão`,
+  Escanteio: a => `Escanteio para o ${a.slice(2)}: ${a} vai cobrar`, CobraEscanteio: a => `${a} cobra o escanteio`, TiroDeMeta: a => `${a} vai buscar a bola`, Repoe: a => `${a} volta com a bola e o jogo segue` };
 
 function abrir() {
   jogo = D.casos[$('caso').value].jogos[$('jogo').value];
   t = 0; tocando = true; decisaoAtual = lanceAtual = -2; fotoAtual = -1;
   $('linha').max = jogo.f[jogo.f.length - 1][0];
-  $('lances').innerHTML = jogo.e.map((e, i) => `<button data-i="${i}" class="${e[1]}"><span class="num">${hora(e[0])}</span><span>${frases[e[1]](nome(e[2]), e[3] >= 0 ? nome(e[3]) : '')}${['', ', de frente', ', de lado', ', por trás'][e[5] || 0]}</span></button>`).join('');
+  $('lances').innerHTML = jogo.e.map((e, i) => `<button data-i="${i}" class="${e[1]}"><span class="num">${hora(rel(e[0]))}</span><span>${frases[e[1]](nome(e[2]), e[3] >= 0 ? nome(e[3]) : '')}${['', ', de frente', ', de lado', ', por trás', ' e encaixa', ' e rebate'][e[5] || 0]}</span></button>`).join('');
   const fins = { Chute: 'e chuta', Desarme: 'e perde a bola', Drible: 'e dribla', Passe: 'e toca', PasseErrado: 'e erra o passe' };
-  $('corridas').innerHTML = jogo.co.map((x, i) => `<button data-i="${i}">${hora(x[0])} · ${nome(x[1])} conduz ${x[2]} m ${fins[x[3]] || ''}</button>`).join('');
+  $('corridas').innerHTML = jogo.co.map((x, i) => `<button data-i="${i}">${hora(rel(x[0]))} · ${nome(x[1])} conduz ${x[2]} m ${fins[x[3]] || ''}</button>`).join('');
   $('corridas').onclick = e => { const b = e.target.closest('button'); if (!b) return; const x = jogo.co[b.dataset.i]; t = Math.max(0, x[0] - .5); sel = -1; tocando = true; desenhar(); };
   const [a, b] = jogo.t, pc = (x, y) => y ? n(100 * x / y) + '%' : '-', posse = a[7] + b[7];
-  $('dados').innerHTML = [['Finalizações', x => x[1]], ['No alvo', x => x[2]], ['Passes', x => x[3]], ['Passes certos', x => pc(x[4], x[3])], ['Passes enfiados', x => x[8]], ['Enfiados certos', x => pc(x[9], x[8])], ['Dribles certos', x => `${x[6]} de ${x[5]}`], ['Posse', x => pc(x[7], posse)]]
+  $('dados').innerHTML = [['Finalizações', x => x[1]], ['No alvo', x => x[2]], ['Passes', x => x[3]], ['Passes certos', x => pc(x[4], x[3])], ['Passes enfiados', x => x[8]], ['Enfiados certos', x => pc(x[9], x[8])], ['Dribles certos', x => `${x[6]} de ${x[5]}`], ['Goleiro rebate', x => `${x[10]} de ${x[11]}`], ['Falhas do goleiro', x => x[12]], ['Escanteios', x => x[13]], ['Posse', x => pc(x[7], posse)]]
     .map(([r, f]) => `<tr><td>${f(a)}</td><td>${r}</td><td>${f(b)}</td></tr>`).join('');
   desenhar();
 }
@@ -135,7 +140,7 @@ function desenhar() {
   }
   const pe = a[3] >= 0 && b[3] === a[3] ? (a[3] < 5 ? 1.1 : -1.1) : 0;
   $('bola').setAttribute('cx', v(1) + pe); $('bola').setAttribute('cy', v(2));
-  $('linha').value = t; $('relogio').textContent = hora(t); if (document.activeElement !== $('codigo')) $('codigo').value = codigo(); $('tocar').textContent = tocando ? 'Pausar' : 'Tocar';
+  $('linha').value = t; $('relogio').textContent = hora(rel(t) + 1e-6) + (parada(t) ? ' parado' : ''); $('relogio').className = parada(t) ? 'num parado' : 'num'; if (document.activeElement !== $('codigo')) $('codigo').value = codigo(); $('tocar').textContent = tocando ? 'Pausar' : 'Tocar';
   const gols = [0, 0];
   for (const e of jogo.e) if (e[1].startsWith('Gol') && e[0] <= t) gols[(e[2] < 5) === (e[1] === 'Gol') ? 0 : 1]++;
   $('placar').textContent = gols.join(' × ');
@@ -147,6 +152,8 @@ function desenhar() {
   }
   if (i !== fotoAtual || sel !== selAtual) { fotoAtual = i; selAtual = sel; explicar(a); }
   const d = ultimo(jogo.d, t); if (d !== decisaoAtual) { decisaoAtual = d; pensar(d); }
+  // Com a bola fora, as linhas da decisão anterior só atrapalham.
+  const p = parada(t); $('setas').style.visibility = p && !(d >= 0 && jogo.d[d][0] > p[0]) ? 'hidden' : 'visible';
 }
 
 // Da visão de quem ataca: o azul ataca para a direita, então a esquerda dele é o alto da tela.
@@ -162,7 +169,7 @@ function pensar(i, abre = 0) {
   if (!d) { $('quem').textContent = 'Ainda sem decisão'; $('explica').textContent = ''; $('opcoes').innerHTML = $('setas').innerHTML = $('conta').innerHTML = $('fora').innerHTML = ''; return; }
   const f = jogo.f[ultimo(jogo.f, d[0])], x = f[5 + 2 * d[1]], y = f[6 + 2 * d[1]], ops = d[2], esc = ops[0], melhor = ops.reduce((m, o) => o[5] > m[5] ? o : m);
   const cheio = o => o[0] === 0 ? (o[10] ? 'Enfiar para o ' : 'Passar para o ') + (o[1] % 5 + 1) : o[0] === 1 ? 'Conduzir ' + rumo(o, x, y, d[1] < 5) : o[0] === 2 ? 'Chutar' : 'Dar um chutão';
-  $('quem').textContent = `${hora(d[0])}: ${nome(d[1])} (${D.vagas[d[1] % 5]})`;
+  $('quem').textContent = `${hora(rel(d[0]) + 1e-6)}: ${nome(d[1])} (${D.vagas[d[1] % 5]})`;
   $('explica').textContent = esc === melhor ? `Escolheu ${cheio(esc).toLowerCase()}, a melhor de ${ops.length} opções.` : `Escolheu ${cheio(esc).toLowerCase()}. A melhor de ${ops.length} opções era ${cheio(melhor).toLowerCase()}.`;
   $('opcoes').innerHTML = '<tr><th>Opção</th><th>Dá certo</th><th>Nota</th><th>Vista</th></tr>' +
     ops.map((o, k) => `<tr class="${k === 0 ? 'escolhida' : ''} ${k === aberta ? 'aberta' : ''}"><td><button data-k="${k}" aria-pressed="${k === aberta}">${cheio(o)}</button></td><td>${o[0] === 3 ? '–' : pct(o[4])}</td><td class="${o === melhor ? 'melhor' : ''}">${p1(o[5])}</td><td>${p1(o[6])}</td></tr>`).join('');
@@ -198,7 +205,8 @@ function conta(o) {
 
 // ---------- Por que o jogador está indo para lá ----------
 const m1 = v => n(v, 1) + ' m';
-const titulos = ['Está com a bola', 'Segura a bola', 'Vai na bola solta', 'Vai receber o passe', 'Dá o bote em quem tem a bola', 'Cerca quem tem a bola, sem dar o bote', 'Faz a cobertura', 'Marca', 'Volta para a posição', 'Recua e espera a reposição', 'Procura espaço para receber', 'Fecha o ângulo do gol', 'Sai nos pés de quem ataca', 'Vai ao encontro do chute', 'Domina a bola andando', 'Volta para trás da linha da bola', 'Corre para uma área aberta'];
+const titulos = ['Está com a bola', 'Segura a bola', 'Vai na bola solta', 'Vai receber o passe', 'Dá o bote em quem tem a bola', 'Cerca quem tem a bola, sem dar o bote', 'Faz a cobertura', 'Marca', 'Volta para a posição', 'Recua e espera a reposição', 'Procura espaço para receber', 'Fecha o ângulo do gol', 'Sai nos pés de quem ataca', 'Vai ao encontro do chute', 'Domina a bola andando', 'Volta para trás da linha da bola', 'Corre para uma área aberta', 'Vai buscar a bola', 'Traz a bola de volta', 'Volta para a formação original', 'Vai para o lugar dele no escanteio'];
+const papeis = ['', 'Cobra o escanteio. É o ala que joga desse lado.', 'Fica na primeira trave, a mais perto do canto.', 'Fica na segunda trave.', 'Fica recuado, um pouco depois do meio do campo.', 'É o goleiro de quem ataca e fica no próprio gol.', 'Fica a pouco mais de 5 m da bola e fecha parte do caminho para a área.', 'Marca quem está na primeira trave, do lado do gol.', 'Marca quem está na segunda trave, do lado do gol.', 'Marca quem ficou recuado e está pronto para o contra-ataque.', 'Fica em cima da linha, mais perto da primeira trave.'];
 const lugares = (vx, vy) => [...Array(9)].map((_, i) => [Math.max(1, Math.min(W - 1, vx + (Math.floor(i / 3) - 1) * 4)), Math.max(1, Math.min(H - 1, vy + (i % 3 - 1) * 4))]);
 function escolhido(vx, vy, dx, dy) { const longe = lugares(vx, vy).map(p => Math.hypot(p[0] - dx, p[1] - dy)); return longe.indexOf(Math.min(...longe)); }
 function ficou(notas, vx, vy, dx, dy) {
@@ -207,7 +215,7 @@ function ficou(notas, vx, vy, dx, dy) {
 }
 function explicar(f) {
   if (sel < 0) { $('porque').innerHTML = $('plano').innerHTML = ''; return; }
-  const [m, quem, dx, dy, vx, vy, parado, notas] = f[25][sel], pos = j => [f[5 + 2 * j], f[6 + 2 * j]], [x, y] = pos(sel), dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  const [m, quem, dx, dy, vx, vy, parado, notas, papel] = f[25][sel], pos = j => [f[5 + 2 * j], f[6 + 2 * j]], [x, y] = pos(sel), dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
   const meuGol = [sel < 5 ? 0 : W, H / 2], golDele = [W - meuGol[0], H / 2], bola = [f[1], f[2]], k = D.k, falta = dist([x, y], [dx, dy]), doGol = dist(bola, meuGol), rival = quem >= 0 ? nome(quem) : '';
   const textos = [
     () => 'As opções dele estão no quadro da decisão. O destino é o ponto para onde está conduzindo.',
@@ -226,11 +234,15 @@ function explicar(f) {
     () => 'O chute saiu. Ele vai para o ponto do caminho da bola mais perto de onde está.',
     () => 'Acabou de pegar a bola e ainda não pode decidir. Enquanto isso, já anda com ela. Examinou as oito direções e escolheu a que rende mais, descontando o risco de ser alcançado antes de terminar o domínio.',
     () => `A bola está a menos de ${n(k.recompoe)} m do gol, e o lugar dele na marcação ficava mais longe do gol do que ela. Então volta ${k.ficaAtras > 0 ? `até ficar pelo menos ${n(k.ficaAtras)} m mais perto do gol do que a bola` : 'até a linha da bola'}, mesmo largando o seu homem.`,
-    () => `Viu uma área aberta que alcança antes de qualquer adversário, e disparou para lá. Corre por até ${n(k.corridaDura)} segundos, mesmo sem garantia de passe: quem tem a bola decide se vale a pena lançar. Depois espera ${n(k.corridaPausa)} segundos para correr de novo. No máximo ${n(k.corridas)} do time correm ao mesmo tempo, e o fixo não corre.` ];
+    () => `Viu uma área aberta que alcança antes de qualquer adversário, e disparou para lá. Corre por até ${n(k.corridaDura)} segundos, mesmo sem garantia de passe: quem tem a bola decide se vale a pena lançar. Depois espera ${n(k.corridaPausa)} segundos para correr de novo. No máximo ${n(k.corridas)} do time correm ao mesmo tempo, e o fixo não corre.`,
+    () => 'A bola saiu pela linha de fundo e parou atrás dela. Ele contorna a trave para ir buscá-la. O relógio está parado.',
+    () => `Está com a bola na mão, a caminho do lugar de onde vai repor. A bola volta ao jogo quando todos chegarem, ou depois de ${n(k.esperaFora)} segundos.`,
+    () => 'A bola está fora e o relógio está parado. Os dois times voltam para os lugares da saída de bola, cada um no próprio campo.',
+    () => `Ninguém disputa a bola até a cobrança, e a defesa fica a pelo menos ${n(k.longeEscanteio)} m dela.` ];
   const linhas = [`<div class="cab"><h3>${nome(sel)} (${D.vagas[sel % 5]}): ${titulos[m].toLowerCase()}${m === 7 ? ' ' + rival : ''}</h3><button id="fechar">Fechar</button></div>`];
   if (parado > 0) linhas.push(`<p><b>Parado por mais ${n(parado, 1)} s</b>, porque perdeu uma disputa. Depois segue o plano abaixo.</p>`);
-  linhas.push(`<p>${textos[m]()}</p>`);
-  linhas.push(`<p class="fraco">Está a ${m1(falta)} do destino (linha amarela) e a ${m1(dist([x, y], [vx, vy]))} da posição tática (círculo tracejado), que acompanha a bola.</p>`);
+  linhas.push(`<p>${papel ? papeis[papel] + ' ' : ''}${textos[m]()}</p>`);
+  linhas.push(`<p class="fraco">Está a ${m1(falta)} do destino (linha amarela)${m > 16 ? '.' : ` e a ${m1(dist([x, y], [vx, vy]))} da posição tática (círculo tracejado), que acompanha a bola.`}</p>`);
   $('porque').innerHTML = linhas.join('');
   let s = `<circle cx="${vx}" cy="${vy}" r="1.3" fill="none" stroke="#fff" stroke-opacity=".8" stroke-width=".14" stroke-dasharray=".5 .4"/>`;
   if (quem >= 0) { const [a, b] = pos(quem); s += `<circle cx="${a}" cy="${b}" r="1.5" fill="none" stroke="#ef6a5b" stroke-width=".22"/>`; }
@@ -244,12 +256,22 @@ function explicar(f) {
 const escolher = j => { sel = sel === j ? -1 : j; tocando = false; desenhar(); };
 
 // ---------- Código do momento ----------
-const codigo = () => { const c = Math.round(t * 100); return `T${+$('caso').value + 1}-J${+$('jogo').value + 1}-${Math.floor(c / 6000)}:${String(Math.floor(c % 6000 / 100)).padStart(2, '0')}.${String(c % 100).padStart(2, '0')}-${D.versao}`; };
+const codigo = () => { const c = Math.round(rel(t) * 100), p = parada(t), e = p ? '+' + (t - p[0]).toFixed(2) : ''; return `T${+$('caso').value + 1}-J${+$('jogo').value + 1}-${Math.floor(c / 6000)}:${String(Math.floor(c % 6000 / 100)).padStart(2, '0')}.${String(c % 100).padStart(2, '0')}${e}-${D.versao}`; };
+// Do relógio do jogo para o tempo assistido; o arredondamento do código volta para o passo de 1/32 s.
+function assistido(relogio, espera) {
+  let v = relogio;
+  for (const p of jogo.pa) {
+    const parou = rel(p[0]);
+    if (espera > 0 && Math.abs(parou - relogio) < .04) { v = p[0] + espera; break; }
+    if (parou < relogio - .006) v += p[1] - p[0];
+  }
+  const passo = Math.round(v * 32) / 32; return Math.abs(passo - v) < .006 ? passo : v;
+}
 function irPara(texto) {
-  const m = /^\s*T(\d)-J(\d)-(\d+):(\d\d(?:[.,]\d+)?)(?:-([0-9a-f]{4}))?\s*$/i.exec(texto), aviso = x => { $('aviso').textContent = x; };
+  const m = /^\s*T(\d)-J(\d)-(\d+):(\d\d(?:[.,]\d+)?)(?:\+(\d+(?:[.,]\d+)?))?(?:-([0-9a-f]{4}))?\s*$/i.exec(texto), aviso = x => { $('aviso').textContent = x; };
   if (!m || !D.casos[m[1] - 1] || !D.casos[m[1] - 1].jogos[m[2] - 1]) return aviso('Código inválido. Exemplo: ' + codigo());
-  if (m[5] && m[5].toLowerCase() !== D.versao) return aviso(`Este código é da versão ${m[5]} e a página é da ${D.versao}: os jogos mudaram.`);
-  $('caso').value = m[1] - 1; listarJogos(); $('jogo').value = m[2] - 1; abrir(); ir(m[3] * 60 + +m[4].replace(',', '.')); aviso('');
+  if (m[6] && m[6].toLowerCase() !== D.versao) return aviso(`Este código é da versão ${m[6]} e a página é da ${D.versao}: os jogos mudaram.`);
+  $('caso').value = m[1] - 1; listarJogos(); $('jogo').value = m[2] - 1; abrir(); ir(assistido(m[3] * 60 + +m[4].replace(',', '.'), m[5] ? +m[5].replace(',', '.') : 0)); aviso('');
 }
 
 const ir = v => { tocando = false; t = Math.max(0, Math.min(+$('linha').max, v)); desenhar(); };

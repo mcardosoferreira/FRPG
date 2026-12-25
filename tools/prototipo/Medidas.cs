@@ -35,7 +35,7 @@ namespace FutebolRPG.Prototipo
         public class Media
         {
             public NumerosDoTime[] Soma = { new NumerosDoTime(), new NumerosDoTime() };
-            public int Jogos; public double MaiorEspera, Saldo, ErroDoSaldo;
+            public int Jogos; public double MaiorEspera, Saldo, ErroDoSaldo, Parado;
             public List<(double prevista, bool certo)> Passes = new List<(double, bool)>(), Chutes = new List<(double, bool)>();
             public double PorJogo(Func<NumerosDoTime, double> f) => (f(Soma[0]) + f(Soma[1])) / Jogos;
         }
@@ -53,10 +53,11 @@ namespace FutebolRPG.Prototipo
                 {
                     var s = m.Soma[t]; var x = p.Times[t];
                     s.Gols += x.Gols; s.Chutes += x.Chutes; s.Chutoes += x.Chutoes; s.NoAlvo += x.NoAlvo; s.Defesas += x.Defesas; s.Passes += x.Passes; s.Certos += x.Certos; s.Enfiados += x.Enfiados; s.EnfiadosCertos += x.EnfiadosCertos; s.Corridas += x.Corridas;
-                    s.Disputas += x.Disputas; s.Dribles += x.Dribles; s.Decisoes += x.Decisoes; s.Posse += x.Posse; s.Perda += x.Perda;
+                    s.Encaixadas += x.Encaixadas; s.Rebatidas += x.Rebatidas; s.Falhas += x.Falhas; s.Escanteios += x.Escanteios; s.GolsDeEscanteio += x.GolsDeEscanteio; s.Disputas += x.Disputas; s.Dribles += x.Dribles; s.Decisoes += x.Decisoes; s.Posse += x.Posse; s.Perda += x.Perda;
                 }
                 double d = p.Times[0].Gols - p.Times[1].Gols;
                 m.Saldo += d; quadrados += d * d;
+                m.Parado += p.Paradas.Sum(x => x.ate - x.de) / jogos;
                 m.MaiorEspera = Math.Max(m.MaiorEspera, p.MaiorEspera);
                 m.Passes.AddRange(p.PassesPrevistos); m.Chutes.AddRange(p.ChutesPrevistos);
             }
@@ -80,7 +81,8 @@ namespace FutebolRPG.Prototipo
                 + $"{N(m.PorJogo(x => x.Passes), 1)} passes ({N(100 * m.PorJogo(x => x.Certos) / m.PorJogo(x => x.Passes), 0)}% certos), "
                 + $"{N(m.PorJogo(x => x.Enfiados), 1)} enfiados ({N(100 * m.PorJogo(x => x.EnfiadosCertos) / Math.Max(0.001, m.PorJogo(x => x.Enfiados)), 0)}% certos) em {N(m.PorJogo(x => x.Corridas), 1)} corridas, "
                 + $"{N(m.PorJogo(x => x.Disputas), 1)} disputas ({N(100 * m.PorJogo(x => x.Dribles) / m.PorJogo(x => x.Disputas), 0)}% para quem tem a bola), "
-                + $"{N(m.PorJogo(x => x.Decisoes), 0)} decisões, bola com dono {N(m.PorJogo(x => x.Posse) / 3, 0)}% do tempo");
+                + $"{N(m.PorJogo(x => x.Decisoes), 0)} decisões, bola com dono {N(m.PorJogo(x => x.Posse) / 3, 0)}% do tempo, "
+                + $"{N(m.PorJogo(x => x.Escanteios), 1)} escanteios ({N(m.PorJogo(x => x.GolsDeEscanteio))} gol), relógio parado por {N(m.Parado, 0)} s");
         }
 
         public static int Conferir(int jogos)
@@ -126,11 +128,13 @@ namespace FutebolRPG.Prototipo
             Ver("Quem perde o bote espera para dar outro", bt.menor > a.PerdeuADisputa - 1e-6, $"menor intervalo do mesmo marcador: {N(bt.menor)} s");
             double lento = DemoraMais(a, 200, novos, 1), lentoAntes = DemoraMais(new AjustesJogo { DominioMaximo = 0.5 }, 200, novos, 1);
             Ver("Quem recebe um passe decide em até 1 segundo", lento == 0 && lentoAntes > 0, $"{N(100 * lento, 0)}% passam de 1 s (com o domínio de antes, {N(100 * lentoAntes, 0)}%)");
+            Rebatidas(a, jogos, novos, Ver);
+            BolaFora(a, jogos, novos, Ver);
             var tc = Tortos(a, 1500, novos);
             Ver("Chutão é muito menos preciso que o passe", tc.chutao > 2 * tc.passe, $"desvio típico em 10 m: {N(tc.chutao, 1)} m, contra {N(tc.passe, 1)} m do passe; {N(100 * tc.nossa, 0)}% ficam com o time, em {tc.quantos} chutões");
             var tf = Tortos(a, 1500, novos, "Finalização");
             Ver("Finalização não muda o chutão", Math.Abs(tf.chutao / tc.chutao - 1) < 0.2, $"{N(tf.chutao, 1)} m com Finalização 20, contra {N(tc.chutao, 1)} m com 10");
-            Ver("Cada ponto de atributo muda alguma coisa", CadaPonto(a), "os 19 aumentos, de 1 a 20, nas treze medidas");
+            Ver("Cada ponto de atributo muda alguma coisa", CadaPonto(a), "os 19 aumentos, de 1 a 20, nas quinze medidas");
             Ver("A bola nunca fica esquecida", igual.MaiorEspera < 15, $"maior tempo sem dono {N(igual.MaiorEspera, 1)} s");
             var um = SimuladorDeJogo.Jogar(Iguais(), a, new XorShiftRandom(Semente), true);
             var inicios = Enumerable.Range(0, Momento5.Casos.Length).SelectMany(c => Enumerable.Range(0, Momento5.JogosDo(c)).Select(k => string.Join(" ", Momento5.Jogar(c, k, a).Eventos.Take(5).Select(e => $"{e.Lance}{e.Jogador}/{e.Outro}")))).ToList();
@@ -195,7 +199,7 @@ namespace FutebolRPG.Prototipo
                 var p = SimuladorDeJogo.Jogar(Iguais(), a, new XorShiftRandom(Semente + desde + (ulong)i), true); int n = 0, c = 0, t = 0;
                 foreach (var d in p.Decisoes)
                 {
-                    int time = d.Jogador / 5, s = Avaliador.Frente(time); if (d.Jogador % 5 == 0) continue;
+                    int time = d.Jogador / 5, s = Avaliador.Frente(time); if (d.Jogador % 5 == 0 || d.Cobranca) continue;
                     var f = p.Fotos[(int)Math.Round(d.Tempo / a.Pensar)]; var eu = f.Jogadores[d.Jogador];
                     if ((new Vetor(time == 0 ? a.CampoX : 0, a.CampoY / 2) - eu).Tamanho < 13) continue;
                     if (!Enumerable.Range(0, 10).Where(q => q / 5 != time).All(q => { var v = f.Jogadores[q] - eu; return v.X * s < 0 || v.X * s > 10 || Math.Abs(v.Y) > 4; })) continue;
@@ -221,7 +225,7 @@ namespace FutebolRPG.Prototipo
             foreach (var p in Gravadas(a, jogos, desde))
                 foreach (var d in p.Decisoes)
                 {
-                    int time = d.Jogador / 5; if (d.Jogador % 5 == 0) continue;
+                    int time = d.Jogador / 5; if (d.Jogador % 5 == 0 || d.Cobranca) continue;
                     var f = p.Fotos[(int)Math.Round(d.Tempo / a.Pensar)]; var eu = f.Jogadores[d.Jogador];
                     var v = new Vetor(time == 0 ? a.CampoX : 0, a.CampoY / 2) - eu; if (v.Tamanho < 13 || v.Tamanho > 30) continue;
                     if (Enumerable.Range(0, 10).Any(q => { if (q / 5 == time || q % 5 == 0) return false; var w = f.Jogadores[q] - eu; double ao = w.Escalar(v.Direcao); return ao > 0 && ao < v.Tamanho && Math.Abs(w.Escalar(v.Direcao.Lado)) < a.FaixaLivre; })) continue;
@@ -290,10 +294,149 @@ namespace FutebolRPG.Prototipo
         }
 
         // Todo ponto conta: de um nível para o seguinte, cada medida muda sempre para o mesmo lado.
+        static double Rebate(Media m) => m.PorJogo(x => x.Rebatidas) / m.PorJogo(x => x.Rebatidas + x.Encaixadas);
+
+        // O que o goleiro faz com a bola que alcança, e para onde ela vai.
+        public static void Rebatidas(AjustesJogo a, int jogos, int desde, Action<string, bool, string> ver)
+        {
+            var igual = Medir(Iguais(), a, jogos, desde);
+            ver("O goleiro rebate a maioria das bolas", Rebate(igual) > 0.7 && Rebate(igual) < 0.8, $"rebate {N(100 * Rebate(igual), 1)}% de {N(igual.PorJogo(x => x.Rebatidas + x.Encaixadas), 1)} por jogo (futsal real: 71 a 76%)");
+            Vetor vinha = new Vetor(1, 0), cheio = SimuladorDeJogo.Rebote(vinha, vinha.Lado, 0, a), ponta = SimuladorDeJogo.Rebote(vinha, vinha.Lado, 1, a), meio = SimuladorDeJogo.Rebote(vinha, vinha.Lado, 0.6, a);
+            ver("Bola em cheio volta, e na ponta dos dedos segue", cheio.X < 0 && ponta.X > 0 && ponta.Tamanho > cheio.Tamanho && meio.Y > Math.Abs(meio.X), $"em cheio volta com {N(100 * cheio.Tamanho, 0)}% da velocidade; na ponta segue com {N(100 * ponta.Tamanho, 0)}%; entre as duas, sai para o lado");
+            var perto = new[] { 1, 10, 20 }.Select(r => Avaliador.Queima(a, r, 10).Chance).ToArray(); double tampado = Avaliador.Queima(new AjustesJogo { MeioCorpo = a.AlcanceParado, EsticaEm = 0.001 }, 20, 10).Chance;
+            ver("À queima-roupa, o goleiro não tampa o gol inteiro", perto.All(c => c > 0.25) && perto[0] > perto[2] && tampado < 0.01, $"a 3,7 m do gol e 1,2 m do goleiro, chance de {string.Join(", ", perto.Select(c => N(100 * c, 0) + "%"))} com Reflexo 1, 10 e 20 (sem a regra, {N(100 * tampado, 0)}%)");
+            Media Todos(int fin) { var f = Iguais(); foreach (var x in f) x.Finalizacao = fin; return Medir(f, a, jogos / 2, desde); }
+            double fraco = Rebate(Todos(1)), forte = Rebate(Todos(20));
+            ver("Chute forte é mais difícil de encaixar", fraco < Rebate(igual) && Rebate(igual) < forte, $"rebate {N(100 * fraco, 0)}%, {N(100 * Rebate(igual), 0)}% e {N(100 * forte, 0)}% com Finalização 1, 10 e 20 ({N(a.ForcaDoChute(1), 0)}, {N(a.ForcaDoChute(10), 1)} e {N(a.ForcaDoChute(20), 0)} m/s)");
+            // A falha é rara demais para contar nos jogos: aqui ela acontece 100 vezes mais.
+            var muito = new AjustesJogo { FalhaNo1 = 100 * a.FalhaNo1, FalhaNo20 = 100 * a.FalhaNo20 };
+            bool certo = true; string achou = "";
+            foreach (int r in new[] { 1, 10, 20 })
+            {
+                var f = Iguais(); f[0].Reflexo = f[5].Reflexo = r; var m = Medir(f, muito, jogos, desde);
+                double vezes = m.PorJogo(x => x.Rebatidas) * jogos, parte = m.PorJogo(x => x.Falhas) * jogos / vezes, devia = muito.Falha(r);
+                certo &= Math.Abs(parte - devia) < 3 * Math.Sqrt(devia * (1 - devia) / vezes); achou += $" Reflexo {r}: {N(parte, 2)}% (devia {N(devia, 2)}%);";
+            }
+            ver("O goleiro falha na medida do Reflexo", certo, "com a chance multiplicada e dividida por 100," + achou.TrimEnd(';'));
+            int falhas = 0, semGol = 0, direto = 0, rebatidas = 0;
+            foreach (var aj in new[] { a, muito })
+                for (int i = 0; i < jogos / 2; i++)
+                {
+                    var e = SimuladorDeJogo.Jogar(Iguais(), aj, new XorShiftRandom(Semente + (ulong)(desde + i))).Eventos;
+                    for (int k = 0; k + 1 < e.Count; k++)
+                    {
+                        if (e[k].Lance == Lance.Falha) { falhas++; if (e[k + 1].Lance != Lance.Gol || e[k + 1].Jogador != e[k].Outro) semGol++; }
+                        else if (e[k].Cos == -1 && (e[k].Lance == Lance.Defesa || e[k].Lance == Lance.Bloqueio || e[k].Lance == Lance.Recuperacao)) { rebatidas++; if (e[k + 1].Lance == Lance.GolContra && e[k + 1].Jogador == e[k].Jogador) direto++; }
+                    }
+                }
+            ver("Rebatida só entra direto por falha do goleiro", semGol == 0 && direto == 0 && falhas > 0, $"{falhas} falhas provocadas, {falhas - semGol} viraram gol de quem chutou; das outras {rebatidas} rebatidas, entraram {direto}");
+        }
+
+        // Tiro de meta, escanteio e relógio parado, conferidos nas posições gravadas de cada jogo.
+        static void BolaFora(AjustesJogo a, int jogos, int desde, Action<string, bool, string> ver)
+        {
+            var ps = Gravadas(a, jogos, (ulong)desde);
+            int escanteios = 0, errados = 0, metas = 0, naoBuscou = 0, foraDoLugar = 0, cobrancas = 0, desarrumadas = 0, tempoEsgotado = 0, pertoDaBola = 0, doisToques = 0, andou = 0, foraDoTempo = 0, soPasse = 0; double maior = 0;
+            foreach (var p in ps)
+            {
+                var ev = p.Eventos; Foto Em(double t) => p.Fotos[(int)Math.Round(t / a.Pensar)];
+                if (Math.Abs(p.Relogio(p.Fotos[p.Fotos.Count - 1].Tempo) - a.Duracao) > 1e-9) foraDoTempo++;
+                foreach (var (de, ate) in p.Paradas) maior = Math.Max(maior, ate - de);
+                if (p.Fotos.Any(f => f.Dono >= 0 && p.Espera(f.Tempo) > 0 && p.Paradas.All(q => q.ate != f.Tempo))) andou++; // parado com a bola em jogo
+                for (int i = 0; i < ev.Count; i++)
+                {
+                    var e = ev[i];
+                    if (e.Lance == Lance.ParaFora)
+                    {
+                        // Volta ao jogo com a cobrança, com o goleiro no lugar ou, no lateral, quando alguém pega a bola.
+                        var x = i + 1 < ev.Count ? ev[i + 1].Lance : Lance.Saida; bool fundo = x == Lance.Escanteio || x == Lance.TiroDeMeta;
+                        // O relógio para no passo em que ela sai e, na linha de fundo, só anda na cobrança ou com o goleiro no lugar.
+                        var parou = p.Paradas.FirstOrDefault(q => q.de >= e.Tempo - 1e-9 && q.de <= e.Tempo + a.Passo + 1e-9);
+                        bool acabou = p.Relogio(e.Tempo) > a.Duracao - a.Passo - 1e-9; // saiu no último passo: o jogo termina ali
+                        if (!acabou && (parou.ate <= parou.de || fundo && Math.Abs(parou.ate - ev.Skip(i).First(q => q.Lance == Lance.CobraEscanteio || q.Lance == Lance.Repoe).Tempo) > 1e-9)) andou++;
+                        if (!fundo) continue;
+                        var n = ev[i + 1]; var foto = p.Fotos.First(f => f.Tempo >= e.Tempo - 1e-9); int lado = foto.Bola.X < a.CampoX / 2 ? 0 : 1; // o gol daquele lado
+                        bool defesa = e.Jogador / 5 == lado;
+                        if (x == Lance.Escanteio)
+                        {
+                            escanteios++;
+                            bool alto = foto.Bola.Y < a.CampoY / 2; int certo = (1 - lado) == 0 ? (alto ? 2 : 3) : 5 + (alto ? 3 : 2);
+                            if (!defesa || n.Jogador != certo) errados++;
+                        }
+                        else { metas++; if (defesa || n.Jogador != lado * 5) errados++; }
+                    }
+                    else if (e.Lance == Lance.Repoe || e.Lance == Lance.CobraEscanteio)
+                    {
+                        int saiu = i - 1; while (ev[saiu].Lance != Lance.ParaFora) saiu--;
+                        var f = Em(e.Tempo); var antes = p.Fotos[p.Fotos.IndexOf(f) - 1]; bool esgotou = e.Tempo - ev[saiu].Tempo >= a.EsperaNaBolaFora - 1e-9;
+                        bool todos = Enumerable.Range(0, 10).All(j => (f.Jogadores[j] - antes.Razoes[j].Destino).Tamanho <= a.NoLugar + 1e-6);
+                        if (!todos) { if (esgotou) tempoEsgotado++; else desarrumadas++; }
+                        // Alguém precisa ter pegado a bola atrás da linha.
+                        if (!p.Fotos.Any(q => q.Tempo >= ev[saiu].Tempo && q.Tempo <= e.Tempo && q.Leva == e.Jogador && (q.Bola.X < 0 || q.Bola.X > a.CampoX))) naoBuscou++;
+                        if (e.Lance == Lance.Repoe)
+                        {
+                            if (!esgotou && Enumerable.Range(0, 10).Any(j => j / 5 == 0 ? f.Jogadores[j].X > a.CampoX / 2 : f.Jogadores[j].X < a.CampoX / 2)) foraDoLugar++;
+                            continue;
+                        }
+                        cobrancas++;
+                        if (Enumerable.Range(0, 10).Any(j => j / 5 != e.Jogador / 5 && (f.Jogadores[j] - f.Jogadores[e.Jogador]).Tamanho < a.LongeDoEscanteio - 1e-6)) pertoDaBola++;
+                        var d = p.Decisoes.First(q => q.Tempo >= e.Tempo - 1e-9); if (d.Cobranca && d.Jogador == e.Jogador && d.Opcoes.All(o => o.Acao == Acao.Passar)) soPasse++;
+                        var toque = ev.Skip(i + 1).FirstOrDefault(q => q.Lance == Lance.Passe || q.Lance == Lance.PasseErrado || q.Lance == Lance.Recuperacao || q.Lance == Lance.ParaFora);
+                        if (toque.Tempo > 0 && (toque.Lance == Lance.Recuperacao ? toque.Jogador : toque.Outro) == e.Jogador) doisToques++;
+                    }
+                }
+            }
+            double porJogo = (double)escanteios / jogos;
+            double gols = ps.Sum(p => p.Times.Sum(t => t.GolsDeEscanteio));
+            ver("Saem tantos escanteios quanto no futsal", porJogo >= 1.5 && porJogo <= 3.5, $"{N(porJogo, 1)} por jogo (futsal real: cerca de 2,3); {N(100 * gols / Math.Max(1, escanteios), 1)}% viram gol antes de o time perder a bola (real: 3,1%)");
+            ver("Escanteio só com último toque da defesa, cobrado pelo ala daquele lado", errados == 0 && escanteios > 0 && metas > 0, $"{escanteios} escanteios e {metas} tiros de meta conferidos, {errados} errados");
+            ver("Alguém busca a bola atrás da linha de fundo", naoBuscou == 0, $"{naoBuscou} vezes sem ninguém buscar");
+            ver("A bola só volta com todos nos lugares, ou depois da espera", desarrumadas == 0 && foraDoLugar == 0, $"{desarrumadas + foraDoLugar} fora do lugar antes da hora; em {tempoEsgotado} de {metas + cobrancas}, os {N(a.EsperaNaBolaFora, 0)} s acabaram antes");
+            ver("Na cobrança, a defesa fica longe da bola e quem cobra só passa, uma vez", pertoDaBola == 0 && doisToques == 0 && soPasse == cobrancas, $"{cobrancas} cobranças: {pertoDaBola} com defensor perto, {doisToques} com dois toques, {cobrancas - soPasse} sem passe");
+            ver("O relógio para com a bola fora, e todo jogo tem 5 minutos", andou == 0 && foraDoTempo == 0, $"andou em {andou} bolas fora; {foraDoTempo} jogos fora do tempo; parado por {N(ps.Average(p => p.Paradas.Sum(x => x.ate - x.de)), 0)} s por jogo, no máximo {N(maior, 1)} s seguidos");
+        }
+
+        // Para quem o escanteio vai e no que dá, com a nota de cada escolha.
+        public static void Cobrancas(int jogos, string[] trocas)
+        {
+            var a = Trocar(trocas); var conta = new Dictionary<string, double[]>(); int n = 0, gols = 0, chutes = 0;
+            foreach (var p in Gravadas(a, jogos, 200000))
+                for (int i = 0; i < p.Eventos.Count; i++)
+                {
+                    if (p.Eventos[i].Lance != Lance.CobraEscanteio) continue;
+                    n++; var e = p.Eventos[i]; var d = p.Decisoes.First(q => q.Tempo >= e.Tempo - 1e-9); int cobra = e.Jogador % 5;
+                    string Quem(Opcao o) => (o.Para % 5 == 4 ? "1a trave" : o.Para % 5 == 0 ? "goleiro" : o.Para % 5 == 1 ? "recuado" : "2a trave") + (o.Enfiado ? " enfiado" : "");
+                    var seg = p.Eventos.Skip(i + 1).TakeWhile(q => p.Relogio(q.Tempo) - p.Relogio(e.Tempo) < 6 && q.Lance != Lance.Saida).ToList();
+                    bool chuta = seg.Any(q => q.Lance == Lance.Chute && q.Jogador / 5 == e.Jogador / 5), faz = seg.Any(q => q.Lance == Lance.Gol && q.Jogador / 5 == e.Jogador / 5); if (chuta) chutes++; if (faz) gols++;
+                    foreach (var o in d.Opcoes)
+                    {
+                        if (!conta.TryGetValue(Quem(o), out var v)) conta[Quem(o)] = v = new double[7];
+                        v[0]++; v[1] += o.Chance; v[2] += o.Ganho; v[3] += o.Nota; if (o != d.Opcoes[d.Escolhida]) continue;
+                        v[4]++; if (seg.Count > 0 && seg[0].Lance == Lance.Passe) v[5]++; if (chuta) v[6]++;
+                    }
+                }
+            Console.WriteLine($"{string.Join(" ", trocas)}  {n} cobranças; em 6 s: {N(100.0 * chutes / n, 1)}% chutam, {N(100.0 * gols / n, 1)}% fazem gol");
+            foreach (var g in conta.OrderByDescending(x => x.Value[4])) { var v = g.Value; Console.WriteLine($"   {g.Key,-18} opção em {N(100 * v[0] / n, 0),3}%  chance {N(100 * v[1] / v[0], 0),3}%  ganho {N(100 * v[2] / v[0], 1),5}  nota {N(100 * v[3] / v[0], 1),5}  escolhida {N(100 * v[4] / n, 0),3}%  chega {N(100 * v[5] / Math.Max(1, v[4]), 0),3}%  chuta {N(100 * v[6] / Math.Max(1, v[4]), 0),3}%"); }
+        }
+
+        public static int ConferirBolaFora(int jogos)
+        {
+            int falhas = 0; var a = new AjustesJogo();
+            BolaFora(a, jogos, 100000, (regra, ok, medida) => { if (!ok) falhas++; Console.WriteLine($"{(ok ? "OK    " : "FALHOU")} {regra}: {medida}"); });
+            return falhas == 0 ? 0 : 1;
+        }
+
+        public static int ConferirRebatidas(int jogos)
+        {
+            int falhas = 0;
+            Rebatidas(new AjustesJogo(), jogos, 100000, (regra, ok, medida) => { if (!ok) falhas++; Console.WriteLine($"{(ok ? "OK    " : "FALHOU")} {regra}: {medida}"); });
+            return falhas == 0 ? 0 : 1;
+        }
+
         static bool CadaPonto(AjustesJogo a)
         {
             var medidas = new Func<int, double>[] { a.Velocidade, a.Aceleracao, n => -a.Desvio(n), n => -a.ErroDeForca(n), n => -a.DesvioDoChutao(n), n => -a.ErroDoChutao(n),
-                a.RitmoComBola, a.RitmoLivre, n => a.PesoDaDisputa * n, n => -a.Chute(n), n => -a.ReacaoGoleiro(n), n => -a.GoleiroMal(n), n => -a.Engano(n) };
+                a.RitmoComBola, a.RitmoLivre, n => a.PesoDaDisputa * n, n => -a.Chute(n), a.ForcaDoChute, n => -a.ReacaoGoleiro(n), n => -a.Falha(n), n => -a.GoleiroMal(n), n => -a.Engano(n) };
             return medidas.All(m => Enumerable.Range(1, 19).All(n => m(n + 1) > m(n)));
         }
 
@@ -435,12 +578,13 @@ namespace FutebolRPG.Prototipo
                 }
                 foreach (var (nome, lista) in new[] { ("Recebe", c.Recebe), ("RecebeMarcado", c.RecebeMarcado), ("Conduz", c.Conduz), ("ConduzMarcado", c.ConduzMarcado), ("Rouba", c.Rouba) })
                     for (int i = 0; i < lista.Length; i++) lista[i] = Novo(nome, i, lista[i]);
-                c.GoleiroRecebe = Novo("GoleiroRecebe", 0, c.GoleiroRecebe); c.ChuteErrado = Novo("ChuteErrado", 0, c.ChuteErrado); c.Chutao = Novo("Chutao", 0, c.Chutao);
+                c.GoleiroRecebe = Novo("GoleiroRecebe", 0, c.GoleiroRecebe); c.ChuteErrado = Novo("ChuteErrado", 0, c.ChuteErrado); c.Chutao = Novo("Chutao", 0, c.Chutao); c.Escanteio = Novo("Escanteio", 0, c.Escanteio);
                 Console.WriteLine($"  rodada {r}: maior mudança {N(maior, 3)}");
             }
             foreach (var (nome, lista) in new[] { ("Recebe", c.Recebe), ("RecebeMarcado", c.RecebeMarcado), ("Conduz", c.Conduz), ("ConduzMarcado", c.ConduzMarcado), ("Rouba", c.Rouba) })
                 Console.WriteLine($"        public double[] {nome} = {{ {string.Join(", ", lista.Select(v => N(v, 3)))} }};");
             Console.WriteLine($"        public double GoleiroRecebe = {N(c.GoleiroRecebe, 3)}, ChuteErrado = {N(c.ChuteErrado, 3)}, Chutao = {N(c.Chutao, 3)};");
+            Console.WriteLine($"        public double Escanteio = {N(c.Escanteio, 3)};");
             Resumo(Medir(Iguais(), a, 500));
         }
 
@@ -448,11 +592,12 @@ namespace FutebolRPG.Prototipo
         {
             const double janela = 12;
             var linhas = new List<(string, int, double)>();
-            var gols = p.Eventos.Where(e => e.Lance == Lance.Gol || e.Lance == Lance.GolContra).Select(e => (e.Tempo, time: e.Lance == Lance.Gol ? e.Jogador / 5 : 1 - e.Jogador / 5)).ToList();
-            double Rendeu(double t, int time) { foreach (var g in gols) if (g.Tempo >= t && g.Tempo < t + janela) return g.time == time ? 1 : -1; return 0; }
+            var gols = p.Eventos.Where(e => e.Lance == Lance.Gol || e.Lance == Lance.GolContra).Select(e => (Tempo: p.Relogio(e.Tempo), time: e.Lance == Lance.Gol ? e.Jogador / 5 : 1 - e.Jogador / 5)).ToList();
+            // Os 12 segundos são de jogo: não correm com a bola fora.
+            double Rendeu(double assistido, int time) { double t = p.Relogio(assistido); foreach (var g in gols) if (g.Tempo >= t && g.Tempo < t + janela) return g.time == time ? 1 : -1; return 0; }
             void Mais(string nome, double t, int quem, bool separa)
             {
-                if (t > a.Duracao - janela) return; // sem tempo para ver no que deu
+                if (p.Relogio(t) > a.Duracao - janela) return; // sem tempo para ver no que deu
                 var f = p.Fotos[Math.Min(p.Fotos.Count - 1, (int)Math.Round(t / a.Pensar))];
                 int time = quem / 5; var eu = f.Jogadores[quem];
                 double d = (eu - new Vetor(time == 0 ? a.CampoX : 0, a.CampoY / 2)).Tamanho;
@@ -461,10 +606,16 @@ namespace FutebolRPG.Prototipo
             }
             foreach (var e in p.Eventos)
             {
-                if (e.Lance == Lance.Passe) { if (e.Outro % 5 == 0) { if (e.Tempo <= a.Duracao - janela) linhas.Add(("GoleiroRecebe", 0, Rendeu(e.Tempo, e.Outro / 5))); } else Mais("Recebe", e.Tempo, e.Outro, true); }
+                if (e.Lance == Lance.Passe && e.Decisao >= 0 && p.Decisoes[e.Decisao].Cobranca && e.Outro % 5 != 0)
+                {
+                    var onde = p.Fotos[Math.Min(p.Fotos.Count - 1, (int)Math.Round(e.Tempo / a.Pensar))].Jogadores[e.Outro];
+                    if ((onde - new Vetor(e.Outro < 5 ? a.CampoX : 0, a.CampoY / 2)).Tamanho < a.PertoNoEscanteio) { if (p.Relogio(e.Tempo) <= a.Duracao - janela) linhas.Add(("Escanteio", 0, Rendeu(e.Tempo, e.Outro / 5))); }
+                    else Mais("Recebe", e.Tempo, e.Outro, true);
+                }
+                else if (e.Lance == Lance.Passe) { if (e.Outro % 5 == 0) { if (p.Relogio(e.Tempo) <= a.Duracao - janela) linhas.Add(("GoleiroRecebe", 0, Rendeu(e.Tempo, e.Outro / 5))); } else Mais("Recebe", e.Tempo, e.Outro, true); }
                 else if (e.Lance == Lance.PasseErrado) Mais("Rouba", e.Tempo, e.Outro, false);
                 else if (e.Lance == Lance.Desarme) Mais("Rouba", e.Tempo, e.Jogador, false);
-                else if (e.Tempo > a.Duracao - janela) continue;
+                else if (p.Relogio(e.Tempo) > a.Duracao - janela) continue;
                 else if (e.Lance == Lance.Chutao) linhas.Add(("Chutao", 0, Rendeu(e.Tempo, e.Jogador / 5)));
                 else if (e.Lance == Lance.Defesa || e.Lance == Lance.Bloqueio) linhas.Add(("ChuteErrado", 0, Rendeu(e.Tempo, e.Outro / 5)));
                 else if (e.Lance == Lance.ParaFora && e.Decisao >= 0 && p.Decisoes[e.Decisao].Opcoes[p.Decisoes[e.Decisao].Escolhida].Acao == Acao.Chutar) linhas.Add(("ChuteErrado", 0, Rendeu(e.Tempo, e.Jogador / 5)));
@@ -488,15 +639,15 @@ namespace FutebolRPG.Prototipo
             var linhas = new List<(string acao, double nota, double rendeu)>();
             foreach (var p in ps)
             {
-                var gols = p.Eventos.Where(e => e.Lance == Lance.Gol || e.Lance == Lance.GolContra).Select(e => (e.Tempo, time: e.Lance == Lance.Gol ? e.Jogador / 5 : 1 - e.Jogador / 5)).ToList();
+                var gols = p.Eventos.Where(e => e.Lance == Lance.Gol || e.Lance == Lance.GolContra).Select(e => (Tempo: p.Relogio(e.Tempo), time: e.Lance == Lance.Gol ? e.Jogador / 5 : 1 - e.Jogador / 5)).ToList();
                 foreach (var d in p.Decisoes)
                 {
                     int time = d.Jogador / 5; var o = d.Opcoes[d.Escolhida];
                     var eu = p.Fotos[(int)Math.Round(d.Tempo / a.Pensar)].Jogadores[d.Jogador];
                     double x = time == 0 ? eu.X : a.CampoX - eu.X, dx = (o.Ponto.X - eu.X) * (time == 0 ? 1 : -1);
                     string onde = x < 17 ? "1 defesa" : x < 33 ? "2 meio" : "3 ataque", rumo = o.Acao == Acao.Passar || o.Acao == Acao.Conduzir ? (dx > 1 ? " à frente" : dx < -1 ? " para trás" : " de lado") : "";
-                    double rendeu = 0;
-                    foreach (var g in gols) if (g.Tempo >= d.Tempo && g.Tempo < d.Tempo + janela) { rendeu = g.time == time ? 1 : -1; break; }
+                    double rendeu = 0, t = p.Relogio(d.Tempo);
+                    foreach (var g in gols) if (g.Tempo >= t && g.Tempo < t + janela) { rendeu = g.time == time ? 1 : -1; break; }
                     linhas.Add(($"{onde}, {(d.Jogador % 5 == 0 ? "goleiro " : "")}{o.Acao}{rumo}", o.Nota, rendeu));
                 }
             }
@@ -584,7 +735,7 @@ namespace FutebolRPG.Prototipo
                         double longe = 0; bool vale = true;
                         for (int y = x + 1; y <= x + 1 + olha; y++)
                         {
-                            if (f[y].Corte || f[y].Dono == j) { vale = false; break; }
+                            if (f[y].Corte || f[y].Dono == j || p.Espera(f[y].Tempo) > 0) { vale = false; break; }
                             longe = Math.Max(longe, (f[y].Jogadores[j] - de).Escalar(v.Direcao));
                         }
                         if (vale) l.Add((passe, longe));
@@ -646,10 +797,10 @@ namespace FutebolRPG.Prototipo
         // Só os números do jogo, para comparar com partidas reais.
         public static void Numeros(string[] trocas)
         {
-            var m = Medir(Iguais(), Trocar(trocas), 1500);
+            var m = Medir(Iguais(), Trocar(trocas), 3000);
             double chutes = m.PorJogo(x => x.Chutes), alvo = m.PorJogo(x => x.NoAlvo), gols = m.PorJogo(x => x.Gols);
             Resumo(m); Calibracao("Passe", m.Passes);
-            Console.WriteLine($"  {N(gols)} gols, {N(chutes, 1)} chutes, {N(alvo, 1)} no alvo ({N(100 * alvo / chutes, 0)}%), {N(100 * gols / chutes, 1)}% dos chutes viram gol  {string.Join(" ", trocas)}");
+            Console.WriteLine($"  {N(gols)} gols, {N(chutes, 1)} chutes, {N(alvo, 1)} no alvo ({N(100 * alvo / chutes, 0)}%), {N(100 * gols / chutes, 1)}% dos chutes viram gol, o goleiro rebate {N(100 * Rebate(m), 1)}%  {string.Join(" ", trocas)}");
         }
 
         // O mesmo jogo com passos cada vez menores: os números deveriam ficar parecidos.

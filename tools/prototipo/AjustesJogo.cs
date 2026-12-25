@@ -1,3 +1,5 @@
+using System;
+
 namespace FutebolRPG.Prototipo
 {
     // Números do 5×5. Como em Ajustes, são pontos de partida, não valores medidos.
@@ -95,10 +97,14 @@ namespace FutebolRPG.Prototipo
         public double BolaProtegida = 0.5;    // depois de ganhar a bola, ninguém disputa por este tempo
 
         // Chute.
-        public double ForcaDoChute = 20;                       // m/s
-        public double ChuteNo1 = 0.36, ChuteNo20 = 0.03;      // Finalização: desvio por metro
+        public double ChuteForcaNo1 = 16, ChuteForcaNo20 = 24; // Finalização: m/s
+        // Finalização: desvio por metro. Em curva: em linha reta, o 20 quase não errava e valia muito mais que o 15.
+        public double ChuteNo1 = 0.32, ChuteNo10 = 0.204, ChuteNo15 = 0.125, ChuteNo20 = 0.085;
         public double MiraDoCanto = 0.6;                       // metros para dentro da trave
         public double ReacaoGoleiroNo1 = 0.55, ReacaoGoleiroNo20 = 0; // Reflexo: segundos até saltar
+        // O goleiro não cobre 1 m para cada lado na hora: parte do meio corpo e leva um tempo para esticar.
+        // Sem isto, colado no atacante, ele tampava o gol inteiro e o chute à queima-roupa tinha chance zero.
+        public double MeioCorpo = 0.6, EsticaEm = 0.25; // metros; segundos, no mínimo (mais, se o Reflexo for baixo)
         public double AlcanceParado = 1.0, Salto = 9, AlcanceMaximo = 2.8;
         public double GoleiroMalNo1 = 1.2, GoleiroMalNo20 = 0.1; // Posicionamento: metros fora do lugar ideal
         public double AreaDoGoleiro = 5;         // metros do gol até onde ele sai atrás da bola
@@ -109,6 +115,24 @@ namespace FutebolRPG.Prototipo
         // Sem isto, o chute de longe nem entrava na lista e o gosto pelo chute não tinha efeito.
         public double ArriscaDe = 13;
         public double AlcanceDoBloqueio = 0.7;
+
+        // Rebatida: o goleiro só encaixa bola perto do corpo, e chute forte é mais difícil de encaixar.
+        public double EncaixaNoCorpo = 0.55, EncaixaAte = 1.2;             // chance no meio do corpo; metros em que ela chega a zero
+        public double EncaixaMenos = 0.08, ForcaComum = 18.5, EncaixaTeto = 1.6; // perda por m/s acima do comum; limite para bola fraca
+        public double VoltaDeCheio = 0.35, SegueDeRaspao = 0.7;           // parte da velocidade que sobra
+        public double VariacaoDaMao = 0.2;                                // desvio típico do ponto da batida, em parte do alcance
+        public double FalhaNo1 = 0.005, FalhaNo20 = 0.001;                // Reflexo: chance de a rebatida entrar no próprio gol
+
+        // Bola fora: o relógio para até ela voltar ao jogo. Desligar um dos dois serve só para comparar.
+        public bool RelogioPara = true, TemEscanteio = true;
+        public double AtrasDaLinha = 2;           // metros que a bola anda depois da linha de fundo, até alguém ir buscá-la
+        public double RitmoArrumando = 0.8;       // parte da velocidade máxima, enquanto todos vão para os lugares
+        public double NoLugar = 1;                // a menos disto, em metros, o jogador já está no lugar
+        public double EsperaNaBolaFora = 8;       // segundos: depois disto, a bola volta ao jogo mesmo com alguém fora do lugar
+        public double LongeDoEscanteio = 5;       // metros que quem defende guarda da bola até a cobrança
+        public double NaFrenteDaTrave = 2, DepoisDoMeio = 3, ColaNoEscanteio = 1; // metros: atacantes, o recuado e a marcação individual
+        // Quem fica a 5 m da bola não para na linha dela com o gol: fecha metade desse caminho e metade do passe para trás.
+        public double AbreABarreira = 0.5, PuxaParaABola = 0.7; // 0 = na linha do gol, 1 = de frente para o campo; metros que os marcadores se deslocam para o lado da bola
 
         // Chutão: último recurso, só apertado. O jogador escolhe a direção, mas a bola vai para uma área enorme,
         // para os lados e em força. Quem erra menos é quem tem mais Passe; a Finalização não conta.
@@ -142,6 +166,7 @@ namespace FutebolRPG.Prototipo
         // Vêm da própria simulação: o comando calibrar5 joga, mede e realimenta. Nunca ajustar à mão.
         // As listas vão pela distância até o gol, de 6 em 6 metros (o meio de cada faixa: 3, 9, 15...).
         public Crencas Crencas = new Crencas();
+        public double PertoNoEscanteio = 12; // metros do gol em que vale a crença do escanteio
         public double Marcado = 1.5, Livre = 4.5; // metros até o adversário mais próximo; entre os dois, mistura as crenças
 
         public double RitmoComBola(int drible) => Entre(drible, RitmoNo1, RitmoNo20);
@@ -151,7 +176,12 @@ namespace FutebolRPG.Prototipo
         public double Direcao(double cos) => cos >= 0 ? DesarmeDeLado + (DesarmeDeFrente - DesarmeDeLado) * cos : DesarmeDeLado + (DesarmeDeLado - DesarmePorTras) * cos;
         public double DesvioDoChutao(int passe) => Entre(passe, ChutaoNo1, ChutaoNo20);
         public double ErroDoChutao(int passe) => Entre(passe, ChutaoForcaNo1, ChutaoForcaNo20);
-        public double Chute(int finalizacao) => Entre(finalizacao, ChuteNo1, ChuteNo20);
+        public double Chute(int f) => f <= 10 ? ChuteNo1 + (ChuteNo10 - ChuteNo1) * (f - 1) / 9 : f <= 15 ? ChuteNo10 + (ChuteNo15 - ChuteNo10) * (f - 10) / 5 : ChuteNo15 + (ChuteNo20 - ChuteNo15) * (f - 15) / 5;
+        public double ForcaDoChute(int finalizacao) => Entre(finalizacao, ChuteForcaNo1, ChuteForcaNo20);
+        public double Falha(int reflexo) => Entre(reflexo, FalhaNo1, FalhaNo20);
+        // longe: metros entre o corpo e a bola; forca: velocidade dela ao chegar.
+        public double Encaixa(double longe, double forca)
+            => EncaixaNoCorpo * Math.Max(0, Math.Min(EncaixaTeto, 1 - EncaixaMenos * (forca - ForcaComum))) * Math.Max(0, 1 - longe / EncaixaAte);
         public double ReacaoGoleiro(int reflexo) => Entre(reflexo, ReacaoGoleiroNo1, ReacaoGoleiroNo20);
         public double GoleiroMal(int posicionamento) => Entre(posicionamento, GoleiroMalNo1, GoleiroMalNo20);
         public double Engano(int inteligencia) => Entre(inteligencia, EnganoNo1, EnganoNo20);
@@ -160,14 +190,17 @@ namespace FutebolRPG.Prototipo
     public class Crencas
     {
         // Receber um passe naquele ponto, com espaço e com adversário perto.
-        public double[] Recebe = { 0.361, 0.161, 0.058, 0.043, 0.029, 0.007, -0.003, -0.011, -0.017 };
-        public double[] RecebeMarcado = { 0.370, 0.083, 0.033, 0.032, 0.028, -0.003, -0.013, -0.023, -0.011 };
+        public double[] Recebe = { 0.452, 0.202, 0.094, 0.060, 0.041, 0.009, -0.001, -0.013, -0.024 };
+        public double[] RecebeMarcado = { 0.400, 0.102, 0.046, 0.046, 0.029, -0.004, -0.024, -0.041, -0.052 };
         // Chegar conduzindo.
-        public double[] Conduz = { 0.211, 0.130, 0.097, 0.068, 0.029, 0.011, 0.001, -0.011, -0.018 };
-        public double[] ConduzMarcado = { 0.252, 0.105, 0.061, 0.057, 0.036, 0.011, -0.004, -0.012, -0.023 };
+        public double[] Conduz = { 0.217, 0.160, 0.129, 0.090, 0.039, 0.017, 0.003, -0.012, -0.019 };
+        public double[] ConduzMarcado = { 0.274, 0.127, 0.087, 0.079, 0.051, 0.020, -0.005, -0.017, -0.031 };
         // Tomar a bola do adversário.
-        public double[] Rouba = { 0.328, 0.101, 0.074, 0.078, 0.038, 0.013, -0.010, -0.022, -0.024 };
-        public double GoleiroRecebe = -0.013, ChuteErrado = 0.026, Chutao = -0.050;
+        public double[] Rouba = { 0.260, 0.112, 0.110, 0.108, 0.052, 0.018, -0.007, -0.029, -0.039 };
+        public double GoleiroRecebe = -0.012, ChuteErrado = 0.055, Chutao = -0.048;
+        // Receber a cobrança de um escanteio perto do gol. À parte, porque a área está cheia:
+        // junto com as outras, ensinaria os jogadores a evitar o passe para a área no jogo aberto.
+        public double Escanteio = 0.097;
     }
 
     public class Ficha

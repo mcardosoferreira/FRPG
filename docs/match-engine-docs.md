@@ -2,24 +2,25 @@
 
 O que está definido até 25/12/2026 na engine em que os jogadores se movem de verdade pelo campo. Ela é um protótipo separado, em `tools/prototipo`, na branch `base-match-engine`. **O jogo ainda usa a engine antiga**, descrita em [engine-das-partidas.md](engine-das-partidas.md).
 
-Os números valem para a versão de regras `106fa0baae768dae`. Qualquer mudança de regra muda os resultados.
+Os números valem para a versão de regras `1e7db7c383fb4e8e`. Qualquer mudança de regra muda os resultados. As tabelas marcadas com **(etapa 19)** foram medidas antes da rebatida e do escanteio e ainda não foram refeitas.
 
 ## Em resumo
 
-- Dois times de cinco (goleiro, fixo, dois alas e pivô) jogam **5 minutos corridos**.
+- Dois times de cinco (goleiro, fixo, dois alas e pivô) jogam **5 minutos**, com o relógio parado quando a bola está fora.
 - Quem tem a bola compara todas as opções (passar, enfiar, conduzir, chutar, afastar), dá uma **nota em gols** a cada uma e escolhe a que parece melhor.
-- O que acontece depois vem do movimento: a bola rola, os jogadores correm, e fica com ela quem a alcança. Só há sorteio no erro do toque, no erro de avaliação, na disputa de bola, na posição do goleiro, nos rebotes e em qual time dá a saída.
-- São oito atributos, de 1 a 20. Com times iguais, saem em média **1,43 gol, 14 chutes e 80 passes** por jogo de 5 minutos.
-- **Pontos para sua análise:** a diferença entre 10 e 15 aparece pouco em cada lance, vários atributos só valem em um momento do jogo, e metade dos chutes sai de longe. Veja a [última seção](#o-que-vale-analisar).
+- O que acontece depois vem do movimento: a bola rola, os jogadores correm, e fica com ela quem a alcança. Só há sorteio no erro do toque, no erro de avaliação, na disputa de bola, na posição do goleiro, em segurar ou rebater, na variação da rebatida e em qual time dá a saída.
+- São oito atributos, de 1 a 20. Com times iguais, saem em média **1,8 gol, 16 chutes, 82 passes e 3 escanteios** por jogo de 5 minutos.
+- **Pontos para sua análise:** a diferença entre 10 e 15 aparece pouco em cada lance, vários atributos só valem em um momento do jogo, e muitos chutes saem de longe. Veja a [última seção](#o-que-vale-analisar).
 
 ## Estado atual
 
-- **Testes:** as 37 regras do 5×5 e as 9 do protótipo de passe passaram na última conferência completa, em 25/12/2026.
-- **Equilíbrio:** todos os atributos ajudam a vencer. O Drible é o mais forte, com 2,1 vezes a média dos outros. Em 25/12/2026 você subiu o limite de 2,5 para 3.
-- **Realismo:** os gols estão em mais do dobro da LNF, e os chutes, uns 45% acima. Metade dos chutes sai de longe.
+- **Testes:** as 49 regras do 5×5 e as 9 do protótipo de passe passaram na última conferência completa, em 25/12/2026.
+- **Equilíbrio:** todos os atributos ajudam a vencer. O Drible é o mais forte, com 2 vezes a média dos outros. Em 25/12/2026 você subiu o limite de 2,5 para 3.
+- **Realismo:** os gols estão em quase o triplo da LNF, e os chutes, uns 75% acima. Muitos chutes saem de longe.
 - **Freada:** quem perde o lance para em cerca de metade da distância de antes ou menos. Veja [Freada: corrigida](#freada-corrigida).
 - **Condução:** com campo livre até o gol, o jogador quase sempre conduz, e conduz mais rápido. Veja [Condução e desarme pela direção](#condução-e-desarme-pela-direção).
-- **Página:** 5 partidas, uma de cada tipo: times iguais e azul com Físico, Drible, Passe ou Inteligência 18.
+- **Bola fora e goleiro:** o goleiro rebate três em cada quatro defesas, há escanteio e tiro de meta, e o relógio para. Veja [Rebatida, escanteio e relógio parado](#rebatida-escanteio-e-relógio-parado).
+- **Página:** 4 partidas, duas com times iguais e duas com o azul com Finalização 18.
 - **À espera da sua decisão:** mais variedade entre as partidas ([alternativas A a E](#variedade-das-partidas)) e diferença maior entre os níveis ([proposta](#proposta-em-espera)). Nada disso foi aplicado.
 
 O caminho até aqui está em [Resultado após cada modificação](#resultado-após-cada-modificação).
@@ -50,7 +51,13 @@ O caminho até aqui está em [Resultado após cada modificação](#resultado-ap�
 | Freada | Freio mais forte, o tempo todo e igual para todos, sem depender de atributo |
 | Defesa e pontaria | A defesa recua menos para trás da bola, e o chute fica um pouco mais preciso para todos. Compensa o freio, que tinha derrubado os gols |
 | Evolução | Cada ponto de atributo, de 1 a 20, muda os valores. Não há degraus de 5 em 5 |
-| Partidas de teste | Cinco na página, e elas precisam ser diferentes entre si |
+| Partidas de teste | Poucas na página, e elas precisam ser diferentes entre si. Hoje são quatro |
+| Rebatida | O goleiro rebate a grande maioria das bolas, com base no futsal real. O ângulo segue a física, com uma pequena variação da mão. |
+| Falha do goleiro | Uma rebatida pode entrar no próprio gol: 0,5% das vezes com Reflexo 1 e 0,1% com 20. |
+| Força do chute | A Finalização também dá força ao chute, com a pontaria em curva para o atributo não disparar. |
+| Escanteio | O ala do lado cobra, o pivô fica na primeira trave, o outro ala na segunda e um jogador fica recuado, depois do meio. A defesa marca individualmente. |
+| Escanteio variado | Fica para depois: por enquanto, o cobrador escolhe sozinho, sem variação forçada |
+| Bola fora | O relógio para em toda bola fora. Quando ela sai em um chute, o goleiro vai buscá-la enquanto os times voltam para a formação original. |
 | Diferença entre níveis | Um 15 deve ser bem superior a um 10, principalmente no drible e na bola enfiada. **Ainda não aplicado:** você pediu para esperar |
 
 Os valores numéricos (metros, segundos, pesos) foram escolhas minhas, feitas para cumprir essas decisões e manter o equilíbrio. Todos podem mudar.
@@ -70,7 +77,7 @@ flowchart TD
     G -- perdeu --> A
     D -- passar ou enfiar --> H[A bola rola, todos correm]
     H --> A
-    D -- chutar --> I[Gol, defesa, bloqueio ou fora]
+    D -- chutar --> I[Gol, defesa, rebatida, bloqueio ou fora]
 ```
 
 - O campo tem 50 × 32 m, e o gol, 3,6 m.
@@ -112,11 +119,11 @@ Em centésimos de gol, pela distância até o gol adversário:
 
 | Situação | 3 m | 9 m | 15 m | 21 m | 27 m | 33 m | 39 m | 45 m | 51 m |
 |---|---|---|---|---|---|---|---|---|---|
-| Receber livre | 36,1 | 16,1 | 5,8 | 4,3 | 2,9 | 0,7 | −0,3 | −1,1 | −1,7 |
-| Receber marcado | 37,0 | 8,3 | 3,3 | 3,2 | 2,8 | −0,3 | −1,3 | −2,3 | −1,1 |
-| Conduzir livre | 21,1 | 13,0 | 9,7 | 6,8 | 2,9 | 1,1 | 0,1 | −1,1 | −1,8 |
-| Conduzir marcado | 25,2 | 10,5 | 6,1 | 5,7 | 3,6 | 1,1 | −0,4 | −1,2 | −2,3 |
-| Roubar a bola | 32,8 | 10,1 | 7,4 | 7,8 | 3,8 | 1,3 | −1,0 | −2,2 | −2,4 |
+| Receber livre | 45,2 | 20,2 | 9,4 | 6,0 | 4,1 | 0,9 | −0,1 | −1,3 | −2,4 |
+| Receber marcado | 40,0 | 10,2 | 4,6 | 4,6 | 2,9 | −0,4 | −2,4 | −4,1 | −5,2 |
+| Conduzir livre | 21,7 | 16,0 | 12,9 | 9,0 | 3,9 | 1,7 | 0,3 | −1,2 | −1,9 |
+| Conduzir marcado | 27,4 | 12,7 | 8,7 | 7,9 | 5,1 | 2,0 | −0,5 | −1,7 | −3,1 |
+| Roubar a bola | 26,0 | 11,2 | 11,0 | 10,8 | 5,2 | 1,8 | −0,7 | −2,9 | −3,9 |
 
 "Marcado" é ter um adversário a até 1,5 m; "livre", a mais de 4,5 m. Entre os dois, a conta mistura as linhas. Esses valores nunca são ajustados à mão: são medidos de novo a cada mudança de regra.
 
@@ -127,40 +134,40 @@ Em centésimos de gol, pela distância até o gol adversário:
 | **Passe** | Desvio e força de todo passe, inclusive a reposição do goleiro, e do **chutão**. Também a chance que o próprio jogador calcula antes de tocar | A qualidade de quem recebe |
 | **Drible** | Disputa, quando tem a bola. Velocidade ao conduzir e preferência por conduzir | O domínio da bola |
 | **Defesa** | Disputa, quando tenta tomar a bola | Interceptar passes, marcar e se posicionar |
-| **Finalização** | Desvio do chute e a chance que o jogador calcula | O chutão e a força do chute, igual para todos |
+| **Finalização** | Desvio e força do chute, e a chance que o jogador calcula. Chute mais forte é mais difícil de segurar | O chutão |
 | **Físico** | Velocidade máxima e arrancada, com e sem a bola. Decide quem chega primeiro, inclusive nas interceptações | Cansaço, que não existe ainda |
 | **Inteligência** | Tamanho do erro ao avaliar as opções, só com a bola | Correr, marcar e procurar espaço |
-| **Reflexo** | Tempo que o **goleiro** demora para saltar no chute | Jogadores de linha |
+| **Reflexo** | Tempo que o **goleiro** demora para saltar no chute, e a chance de falha na rebatida | Jogadores de linha |
 | **Posicionamento** | Quanto o **goleiro** erra o lugar ideal. Também a disputa, quando ele sai nos pés do atacante | Jogadores de linha |
 
 ### O que cada nível vale
 
-Os valores mudam em linha reta, ponto a ponto, menos a velocidade com campo livre, que sobe mais depressa a partir do 15. "Desvio" e "erro" são típicos (desvio padrão): cerca de dois em cada três lances erram menos do que isso. Os desvios valem para uma bola de 10 m e dobram em 20 m.
+Os valores mudam em linha reta, ponto a ponto, menos a velocidade com campo livre, que sobe mais depressa a partir do 15, e o desvio do chute, que melhora mais depressa entre 10 e 15. "Desvio" e "erro" são típicos (desvio padrão): cerca de dois em cada três lances erram menos do que isso. Os desvios valem para uma bola de 10 m e dobram em 20 m.
 
 **Com a bola.** A disputa é contra Defesa 10, com o marcador chegando de lado:
 
 | Nível | Passe: desvio | Passe: força | Chutão: desvio | Chutão: força | Drible: velocidade com a bola | Drible: com campo livre | Drible: ganha a disputa | Finalização: desvio |
 |---|---|---|---|---|---|---|---|---|
-| **1** | 2,10 m | 16,0% | 5,5 m | 35% | 50,0% | 75,0% | 27% | 3,60 m |
-| **2** | 1,99 m | 15,3% | 5,4 m | 34% | 50,5% | 76,1% | 29% | 3,43 m |
-| **3** | 1,89 m | 14,5% | 5,2 m | 33% | 51,1% | 77,2% | 31% | 3,25 m |
-| **4** | 1,78 m | 13,8% | 5,1 m | 33% | 51,6% | 78,3% | 33% | 3,08 m |
-| **5** | 1,68 m | 13,1% | 5,0 m | 32% | 52,1% | 79,4% | 35% | 2,91 m |
-| **6** | 1,57 m | 12,3% | 4,8 m | 31% | 52,6% | 80,6% | 37% | 2,73 m |
-| **7** | 1,47 m | 11,6% | 4,7 m | 30% | 53,2% | 81,7% | 39% | 2,56 m |
-| **8** | 1,36 m | 10,8% | 4,6 m | 29% | 53,7% | 82,8% | 41% | 2,38 m |
-| **9** | 1,26 m | 10,1% | 4,4 m | 29% | 54,2% | 83,9% | 43% | 2,21 m |
+| **1** | 2,10 m | 16,0% | 5,5 m | 35% | 50,0% | 75,0% | 27% | 3,20 m |
+| **2** | 1,99 m | 15,3% | 5,4 m | 34% | 50,5% | 76,1% | 29% | 3,07 m |
+| **3** | 1,89 m | 14,5% | 5,2 m | 33% | 51,1% | 77,2% | 31% | 2,94 m |
+| **4** | 1,78 m | 13,8% | 5,1 m | 33% | 51,6% | 78,3% | 33% | 2,81 m |
+| **5** | 1,68 m | 13,1% | 5,0 m | 32% | 52,1% | 79,4% | 35% | 2,68 m |
+| **6** | 1,57 m | 12,3% | 4,8 m | 31% | 52,6% | 80,6% | 37% | 2,56 m |
+| **7** | 1,47 m | 11,6% | 4,7 m | 30% | 53,2% | 81,7% | 39% | 2,43 m |
+| **8** | 1,36 m | 10,8% | 4,6 m | 29% | 53,7% | 82,8% | 41% | 2,30 m |
+| **9** | 1,26 m | 10,1% | 4,4 m | 29% | 54,2% | 83,9% | 43% | 2,17 m |
 | **10** | 1,15 m | 9,4% | 4,3 m | 28% | 54,7% | 85,0% | 45% | 2,04 m |
-| **11** | 1,05 m | 8,6% | 4,2 m | 27% | 55,3% | 86,0% | 47% | 1,86 m |
-| **12** | 0,94 m | 7,9% | 4,1 m | 26% | 55,8% | 87,0% | 49% | 1,69 m |
-| **13** | 0,84 m | 7,2% | 3,9 m | 26% | 56,3% | 88,0% | 51% | 1,52 m |
-| **14** | 0,73 m | 6,4% | 3,8 m | 25% | 56,8% | 89,0% | 53% | 1,34 m |
-| **15** | 0,63 m | 5,7% | 3,7 m | 24% | 57,4% | 90,0% | 55% | 1,17 m |
-| **16** | 0,52 m | 4,9% | 3,5 m | 23% | 57,9% | 91,8% | 57% | 0,99 m |
-| **17** | 0,42 m | 4,2% | 3,4 m | 22% | 58,4% | 93,6% | 59% | 0,82 m |
-| **18** | 0,31 m | 3,5% | 3,3 m | 22% | 58,9% | 95,4% | 61% | 0,65 m |
-| **19** | 0,21 m | 2,7% | 3,1 m | 21% | 59,5% | 97,2% | 63% | 0,47 m |
-| **20** | 0,10 m | 2,0% | 3,0 m | 20% | 60,0% | 99,0% | 65% | 0,30 m |
+| **11** | 1,05 m | 8,6% | 4,2 m | 27% | 55,3% | 86,0% | 47% | 1,88 m |
+| **12** | 0,94 m | 7,9% | 4,1 m | 26% | 55,8% | 87,0% | 49% | 1,72 m |
+| **13** | 0,84 m | 7,2% | 3,9 m | 26% | 56,3% | 88,0% | 51% | 1,57 m |
+| **14** | 0,73 m | 6,4% | 3,8 m | 25% | 56,8% | 89,0% | 53% | 1,41 m |
+| **15** | 0,63 m | 5,7% | 3,7 m | 24% | 57,4% | 90,0% | 55% | 1,25 m |
+| **16** | 0,52 m | 4,9% | 3,5 m | 23% | 57,9% | 91,8% | 57% | 1,17 m |
+| **17** | 0,42 m | 4,2% | 3,4 m | 22% | 58,4% | 93,6% | 59% | 1,09 m |
+| **18** | 0,31 m | 3,5% | 3,3 m | 22% | 58,9% | 95,4% | 61% | 1,01 m |
+| **19** | 0,21 m | 2,7% | 3,1 m | 21% | 59,5% | 97,2% | 63% | 0,93 m |
+| **20** | 0,10 m | 2,0% | 3,0 m | 20% | 60,0% | 99,0% | 65% | 0,85 m |
 
 **Sem a bola, Inteligência e goleiro.** A disputa é contra Drible 10, chegando de lado, e o erro na nota está em centésimos de gol:
 
@@ -227,7 +234,7 @@ Chance de quem tem a bola **ficar com ela**:
 | De lado | 71% | 73% | 75% | 77% | 79% | 81% | 83% |
 | Por trás | 86% | 87% | 88% | 89% | 90% | 91% | 92% |
 
-O que aconteceu em 1.000 jogos, com todos em 10:
+O que aconteceu em 1.000 jogos, com todos em 10 **(etapa 19)**:
 
 | O marcador vem | Disputas por jogo | Parte do total | Toma a bola |
 |---|---|---|---|
@@ -268,7 +275,7 @@ Exemplo calculado: um marcador parado a 2,5 m da linha do passe, bem no meio do 
 | **19** | 100% | 99% | 98% | 88% |
 | **20** | 100% | 100% | 99% | 93% |
 
-O que aconteceu em 2.000 jogos, com todos em 10. A quantidade soma os dois times:
+O que aconteceu em 2.000 jogos, com todos em 10. A quantidade soma os dois times **(etapa 19)**:
 
 | Distância | No pé: por jogo | No pé: certos | Enfiado: por jogo | Enfiado: certos |
 |---|---|---|---|---|
@@ -304,6 +311,8 @@ O que os jogadores escolhem com a frente vazia:
 
 A chance junta três partes: cair dentro do gol, passar pelo goleiro e passar pelos marcadores. O total é multiplicado por 75%, porque todos se mexem durante o chute.
 
+**(etapa 19)**
+
 | Distância | Chutes por jogo | Chance prevista | Viraram gol |
 |---|---|---|---|
 | 0 a 3 m | 0,2 | 63% | 70% |
@@ -329,32 +338,32 @@ Quase não acontece: menos de uma vez a cada 30 jogos. O time fica com a bola em
 
 ### Goleiro
 
-Alcance ao saltar para o lado, sem contar a corrida antes do salto. O máximo é 2,8 m:
+Alcance ao saltar para o lado, sem contar a corrida antes do salto, em um chute com Finalização 10. O máximo é 2,8 m:
 
-| Reflexo | Chute de 6 m | Chute de 10 m |
-|---|---|---|
-| **1** | 1,0 m | 1,0 m |
-| **2** | 1,0 m | 1,0 m |
-| **3** | 1,0 m | 1,3 m |
-| **4** | 1,0 m | 1,5 m |
-| **5** | 1,0 m | 1,8 m |
-| **6** | 1,0 m | 2,0 m |
-| **7** | 1,0 m | 2,3 m |
-| **8** | 1,0 m | 2,6 m |
-| **9** | 1,0 m | 2,8 m |
-| **10** | 1,2 m | 2,8 m |
-| **11** | 1,4 m | 2,8 m |
-| **12** | 1,7 m | 2,8 m |
-| **13** | 1,9 m | 2,8 m |
-| **14** | 2,2 m | 2,8 m |
-| **15** | 2,5 m | 2,8 m |
-| **16** | 2,7 m | 2,8 m |
-| **17** | 2,8 m | 2,8 m |
-| **18** | 2,8 m | 2,8 m |
-| **19** | 2,8 m | 2,8 m |
-| **20** | 2,8 m | 2,8 m |
+| Reflexo | Chute de 1,5 m | Chute de 6 m | Chute de 10 m |
+|---|---|---|---|
+| **1** | 0,6 m | 0,7 m | 0,9 m |
+| **2** | 0,6 m | 0,7 m | 1,0 m |
+| **3** | 0,6 m | 0,8 m | 1,1 m |
+| **4** | 0,6 m | 0,8 m | 1,4 m |
+| **5** | 0,6 m | 0,8 m | 1,6 m |
+| **6** | 0,6 m | 0,8 m | 1,9 m |
+| **7** | 0,6 m | 0,9 m | 2,2 m |
+| **8** | 0,6 m | 0,9 m | 2,4 m |
+| **9** | 0,6 m | 1,0 m | 2,7 m |
+| **10** | 0,6 m | 1,1 m | 2,8 m |
+| **11** | 0,6 m | 1,4 m | 2,8 m |
+| **12** | 0,7 m | 1,6 m | 2,8 m |
+| **13** | 0,7 m | 1,9 m | 2,8 m |
+| **14** | 0,7 m | 2,2 m | 2,8 m |
+| **15** | 0,7 m | 2,4 m | 2,8 m |
+| **16** | 0,7 m | 2,7 m | 2,8 m |
+| **17** | 0,8 m | 2,8 m | 2,8 m |
+| **18** | 0,8 m | 2,8 m | 2,8 m |
+| **19** | 0,8 m | 2,8 m | 2,8 m |
+| **20** | 0,8 m | 2,8 m | 2,8 m |
 
-**Aqui há pontos sem efeito.** Em chutes de 10 m, o alcance para de subir no nível 9. Em chutes de 6 m, só começa a subir no 10.
+**Aqui há pontos sem efeito.** Em chutes de 10 m, o alcance para de subir no nível 10. Em chutes de 6 m, quase não sobe até o 9 e para no 17. Em chutes de 1,5 m, o Reflexo quase não muda o alcance.
 
 ## O que os jogadores fazem sem a bola
 
@@ -390,16 +399,17 @@ Por jogo de 5 minutos, somando os dois times:
 
 | | Protótipo | LNF 2024 |
 |---|---|---|
-| Gols | 1,43 | 0,62 |
-| Chutes | 13,7 | 9,4 |
-| No alvo | 5,5 (40%) | 3,6 (38%) |
-| Chutes que viram gol | 10% | 7% |
-| Passes | 80 (89% certos) | não medido |
-| Passes enfiados | 38 (87% certos) | não medido |
-| Corridas para área aberta | 142 | não medido |
-| Disputas de bola | 40,5 | não medido |
+| Gols | 1,82 | 0,62 |
+| Chutes | 16,5 | 9,4 |
+| No alvo | 6,4 (39%) | 3,6 (38%) |
+| Chutes que viram gol | 11% | 7% |
+| Passes | 82 (86% certos) | não medido |
+| Passes enfiados | 39 (83% certos) | não medido |
+| Corridas para área aberta | 143 | não medido |
+| Disputas de bola | 43 | não medido |
+| Escanteios | 3,1 | não medido |
 
-A LNF vem das tabelas oficiais dos times em 304 jogos, convertidas para 5 minutos. O número de gols vem de 4.000 jogos.
+A LNF vem das tabelas oficiais dos times em 304 jogos, convertidas para 5 minutos. Os números do protótipo vêm de 3.000 jogos.
 
 ### Resultado após cada modificação
 
@@ -427,7 +437,11 @@ Médias por jogo de 5 minutos, com times iguais. "Mais forte" compara o atributo
 | 18 | Defesa recua menos e pontaria um pouco melhor | 0,65 | 9,1 | 87% | Drible 2,2 | Passaram |
 | 19 | Campo livre, desarme pela direção e domínio mais rápido | 1,43 | 13,7 | 89% | Drible 2,1 | Passaram, com o limite em 3 |
 
-Esses gols vêm da conferência de cada etapa e oscilam um pouco. A última coluna usa o limite de cada época: 2,5 até a etapa 18 e 3 na 19.
+| 20 | Rebatida, falha do goleiro e força do chute | 1,41 | 13,3 | – | – | Só as novas |
+| 21 | Chute à queima-roupa | 1,74 | 14,5 | 89% | Drible 2,1 | Só as novas |
+| 22 | Escanteio, relógio parado e tiro de meta | 1,82 | 16,5 | 86% | Drible 2,0 | Passaram |
+
+Esses gols vêm da conferência de cada etapa e oscilam um pouco. A última coluna usa o limite de cada época: 2,5 até a etapa 18 e 3 a partir da 19.
 
 O que falhou, e como foi resolvido:
 
@@ -442,18 +456,18 @@ O limite era 2,5 até a etapa 18. Na 19, a medição rápida deu 2,5, bem no lim
 
 Um **time inteiro** com 15 contra um com 10 naquele atributo, e tudo o mais igual a 10:
 
-| Atributo | Saldo de gols em 5 min | Vitória / empate / derrota em 40 min | Placar médio em 40 min |
+| Atributo | Saldo de gols em 5 min | Vitória / empate / derrota em 40 min (etapa 19) | Placar médio em 40 min (etapa 19) |
 |---|---|---|---|
-| Drible | +0,38 ± 0,03 | 80 / 5 / 15% | 8,5 a 5,4 |
-| Finalização | +0,26 ± 0,03 | 68 / 8 / 25% | 7,9 a 6,1 |
-| Físico | +0,23 ± 0,03 | 64 / 13 / 23% | 6,8 a 5,1 |
-| Posicionamento | +0,20 ± 0,02 | 59 / 14 / 27% | 5,8 a 4,5 |
+| Drible | +0,45 ± 0,03 | 80 / 5 / 15% | 8,5 a 5,4 |
+| Finalização | +0,40 ± 0,03 | 68 / 8 / 25% | 7,9 a 6,1 |
+| Físico | +0,27 ± 0,03 | 64 / 13 / 23% | 6,8 a 5,1 |
+| Reflexo | +0,25 ± 0,02 | 55 / 14 / 31% | 5,8 a 4,8 |
+| Defesa | +0,21 ± 0,02 | 55 / 12 / 33% | 6,1 a 5,1 |
 | Inteligência | +0,17 ± 0,02 | 58 / 11 / 31% | 6,6 a 5,4 |
-| Defesa | +0,15 ± 0,01 | 55 / 12 / 33% | 6,1 a 5,1 |
 | Passe | +0,13 ± 0,01 | 51 / 17 / 32% | 6,5 a 5,8 |
-| Reflexo | +0,13 ± 0,01 | 55 / 14 / 31% | 5,8 a 4,8 |
+| Posicionamento | +0,13 ± 0,03 | 59 / 14 / 27% | 5,8 a 4,5 |
 
-A mesma comparação com **15 contra 1**, em 40 minutos:
+A mesma comparação com **15 contra 1**, em 40 minutos **(etapa 19)**:
 
 | Atributo | Vitória / empate / derrota | Placar médio |
 |---|---|---|
@@ -470,7 +484,7 @@ Os testes de 40 minutos usam 240 jogos: diferenças de até uns 6 pontos nas por
 
 ### Drible e Passe em detalhe
 
-Em 5 minutos:
+Em 5 minutos **(etapa 19)**:
 
 | Caso | Vitória / empate / derrota | O que muda no jogo |
 |---|---|---|
@@ -485,40 +499,163 @@ Em 5 minutos:
 
 ### Regras conferidas
 
-As 37 passaram na última conferência completa. As principais:
+As 49 passaram na última conferência completa, em 25/12/2026. As principais, fora as [12 da rebatida e da bola fora](#regras-da-rebatida-e-da-bola-fora):
 
 | Regra | Resultado |
 |---|---|
-| Times iguais não têm lado favorecido | Saldo 0,00 ± 0,02 |
-| Todo atributo ajuda a vencer | O que menos ajuda é o Reflexo |
+| Times iguais não têm lado favorecido | Saldo 0,04 ± 0,02 em 1.000 jogos; 0,01 ± 0,01 em outros 20.000 |
+| Todo atributo ajuda a vencer | Os que menos ajudam são Passe e Posicionamento |
 | Cada ponto, de 1 a 20, muda todas as medidas | Conferido nos 19 aumentos |
-| Chutão é muito menos preciso que o passe | 4,8 m contra 1,2 m, em 10 m |
-| Nenhum atributo vale mais que 3 vezes a média dos outros | Drible: 2,1 |
-| Com campo livre até o gol, quase sempre conduzem | 94% das decisões; sem a regra, 72% |
-| Desarme por trás é mais difícil que de lado, e de lado mais que de frente | Toma a bola em 31%, 51% e 62% |
+| Chutão é muito menos preciso que o passe | 4,6 m contra 1,2 m, em 10 m |
+| Nenhum atributo vale mais que 3 vezes a média dos outros | Drible: 2,0 |
+| Com campo livre até o gol, quase sempre conduzem | 93% das decisões; sem a regra, 75% |
+| Desarme por trás é mais difícil que de lado, e de lado mais que de frente | Toma a bola em 32%, 51% e 66% |
 | Quem perde o bote espera para dar outro | Menor intervalo: 1,00 s |
-| Quem recebe um passe decide em até 1 segundo | Nenhum passa disso; antes, 61% passavam |
-| Com a frente livre, dominam mais para a frente | 72% frente, 18% lado, 11% trás |
-| Com a frente vazia, conduzem para a frente mais do que tocam | 88% contra 9% |
-| Quem está na linha da bola não foge dela | 0,7 vez por jogo; sem a regra, 2,2 |
-| Quem perde o lance não vai parar longe | Passe perdido: 3,3 m; bote errado: 1,0 m. Com o freio antigo, 6,1 e 2,9 m |
+| Quem recebe um passe decide em até 1 segundo | Nenhum passa disso; antes, 64% passavam |
+| Com a frente livre, dominam mais para a frente | 69% frente, 18% lado, 12% trás |
+| Com a frente vazia, conduzem para a frente mais do que tocam | 86% contra 10% |
+| Quem está na linha da bola não foge dela | 0,7 vez por jogo; sem a regra, 2,0 |
+| Quem perde o lance não vai parar longe | Passe perdido: 3,4 m; bote errado: 1,0 m. Com o freio antigo, 6,4 e 2,9 m |
 | O tempo previsto para chegar à bola bate com a corrida | Maior diferença: 0,004 s |
-| A chance prevista combina com o que acontece | Passe: 96% previsto, 93% real. Chute: 28% e 27% |
-| As partidas da página começam diferentes | 5 inícios diferentes em 5 partidas |
-| Passo de cálculo menor não muda o resultado | 2% de diferença nos gols |
+| A chance prevista combina com o que acontece | Passe: 96% previsto, 91% real. Chute: 28% e 27% |
+| As partidas da página começam diferentes | 4 inícios diferentes em 4 partidas |
+| Passo de cálculo menor não muda o resultado | 1% de diferença nos gols |
+
+## Rebatida, escanteio e relógio parado
+
+As etapas 20 a 22 do histórico. O desenho completo está em [Rebatida, escanteio e relógio parado](superpowers/specs/2026-12-25-rebatida-escanteio-relogio-design.md).
+
+### O que mudou
+
+| | Antes | Agora |
+|---|---|---|
+| Defesas em que o goleiro rebate | 24% | 75% |
+| Bola pela linha de fundo | Volta sempre com o goleiro | Tiro de meta ou escanteio |
+| Relógio | 5 minutos corridos | Para em toda bola fora |
+| Força do chute | Igual para todos | Depende da Finalização |
+| Alcance do goleiro no instante do chute | 1 m para cada lado | 0,6 m, e leva pelo menos 0,25 s para esticar |
+
+### Rebatida
+
+- **Segurar:** só bola que passa a menos de 1,2 m do corpo. A chance é de 55% no meio do corpo e cai até zero em 1,2 m. Chute mais forte é mais difícil de segurar.
+- **Rebater:** no meio do corpo, a bola volta para a frente com 35% da velocidade. Entre o meio e a ponta, sai para o lado. Na ponta dos dedos, segue para a linha de fundo com até 70%. Um pequeno sorteio, a variação da mão, evita rebotes sempre iguais.
+- **Jogador de linha que bloqueia:** usa a mesma conta, mas nunca segura a bola.
+- **Falha do goleiro:** é o único jeito de uma rebatida entrar direto no gol. O gol conta para quem chutou.
+
+### Força do chute, pontaria e falha, nível a nível
+
+O desvio é o típico em 10 m. A falha é a chance por rebatida:
+
+| Nível | Finalização: força | Finalização: desvio | Reflexo: falha |
+|---|---|---|---|
+| **1** | 16,0 m/s | 3,20 m | 0,50% |
+| **2** | 16,4 m/s | 3,07 m | 0,48% |
+| **3** | 16,8 m/s | 2,94 m | 0,46% |
+| **4** | 17,3 m/s | 2,81 m | 0,44% |
+| **5** | 17,7 m/s | 2,68 m | 0,42% |
+| **6** | 18,1 m/s | 2,56 m | 0,39% |
+| **7** | 18,5 m/s | 2,43 m | 0,37% |
+| **8** | 18,9 m/s | 2,30 m | 0,35% |
+| **9** | 19,4 m/s | 2,17 m | 0,33% |
+| **10** | 19,8 m/s | 2,04 m | 0,31% |
+| **11** | 20,2 m/s | 1,88 m | 0,29% |
+| **12** | 20,6 m/s | 1,72 m | 0,27% |
+| **13** | 21,1 m/s | 1,57 m | 0,25% |
+| **14** | 21,5 m/s | 1,41 m | 0,23% |
+| **15** | 21,9 m/s | 1,25 m | 0,21% |
+| **16** | 22,3 m/s | 1,17 m | 0,18% |
+| **17** | 22,7 m/s | 1,09 m | 0,16% |
+| **18** | 23,2 m/s | 1,01 m | 0,14% |
+| **19** | 23,6 m/s | 0,93 m | 0,12% |
+| **20** | 24,0 m/s | 0,85 m | 0,10% |
+
+A pontaria melhora mais depressa entre 10 e 15. Em linha reta, o nível 20 quase não errava e valia muito mais do que o 15.
+
+### Chute à queima-roupa: corrigido
+
+Você apontou o momento `T1-J1-0:52.79-1089`: o 5 laranja, a 1,2 m do goleiro, tinha 0% de chance. **A causa:** o goleiro cobria 1 m para cada lado na hora, e tão perto isso tampava o gol inteiro. Agora ele parte de 0,6 m e precisa de tempo para esticar o corpo. A chance desse chute passou para cerca de 45%.
+
+### Bola fora
+
+O relógio para no instante em que a bola sai e volta assim:
+
+| Situação | Quem repõe | Quando o relógio volta |
+|---|---|---|
+| Lateral | O jogador mais perto, do outro time | Quando ele pega a bola |
+| Tiro de meta: último toque do ataque | O goleiro, que busca a bola 2 m atrás da linha e volta para a frente do gol | Quando ele está de volta e todos estão na formação original |
+| Escanteio: último toque da defesa | O ala daquele lado, que busca a bola e a leva ao canto | Na cobrança |
+
+- No tiro de meta e no escanteio, a espera máxima é de 8 segundos. A bola nunca volta sem quem foi buscá-la.
+- O relógio fica parado por 45 segundos em média, somando o jogo todo.
+
+### Escanteio
+
+| Quem ataca | Lugar | Quem o marca |
+|---|---|---|
+| Ala do lado do escanteio | No canto, com a bola | O ala mais perto, a 5,5 m |
+| Pivô | 2 m à frente da 1ª trave | O fixo |
+| Outro ala | 2 m à frente da 2ª trave | O outro ala |
+| Fixo | 3 m depois do meio | O pivô, pronto para o contra-ataque |
+
+- Os marcadores ficam do lado do gol e um pouco para o lado da bola. O goleiro fica na linha, mais perto da 1ª trave.
+- Quem cobra só pode passar, e só toca de novo na bola depois de outro jogador.
+- O valor de receber um escanteio é medido à parte (9,7 centésimos de gol). Misturado com o resto, ensinava os jogadores a evitar o passe para a área no jogo aberto.
+
+### Conta do passe perto da linha: corrigida
+
+O jogador achava que quase todo passe dado a menos de 1 m de uma linha sairia do campo, e dava a ele 5% de chance. Atrapalhava o escanteio e também o jogo normal, perto das laterais.
+
+### Resultados
+
+Por jogo de 5 minutos, times iguais:
+
+| | Protótipo | Futsal real |
+|---|---|---|
+| Gols | 1,82 | 0,62 (LNF) |
+| Chutes | 16,5 | 9,4 (LNF) |
+| Defesas rebatidas | 73 a 75% | [71 a 76%](https://pdfs.semanticscholar.org/c85c/0a85eaa3e6ed9fd6c95b6d7dea3716cdcb66.pdf) |
+| Escanteios | 3,1 | [cerca de 2,3](https://www.fifatrainingcentre.com/en/game/tournaments/fifa-futsal-world-cup/corners.php) |
+| Escanteios que viram gol | 2,8% | 3,1% |
+
+O peso de cada atributo está em [Vantagem de cada atributo](#vantagem-de-cada-atributo). O Reflexo quase dobrou, de +0,13 para +0,25, e o Posicionamento caiu de +0,20 para +0,13.
+
+### Regras da rebatida e da bola fora
+
+Na conferência completa, em 25/12/2026, passaram as 9 regras do passe e as 49 do 5×5: as 37 que já existiam e 12 novas. As novas:
+
+| Regra | Resultado |
+|---|---|
+| O goleiro rebate a maioria das bolas | 75% de 7,9 por jogo; em outros 3.000 jogos, 73% |
+| Bola em cheio volta, e na ponta dos dedos segue | Volta com 35% da velocidade; segue com 70% |
+| À queima-roupa, o goleiro não tampa o gol inteiro | Chance de 48, 47 e 44% com Reflexo 1, 10 e 20; sem a regra, 0% |
+| Chute forte é mais difícil de segurar | Rebate 67, 75 e 82% com Finalização 1, 10 e 20 |
+| O goleiro falha na medida do Reflexo | 0,50, 0,31 e 0,10% com Reflexo 1, 10 e 20 |
+| Rebatida só entra direto por falha do goleiro | Nenhuma das outras 7.105 entrou |
+| Saem tantos escanteios quanto no futsal | 3,1 por jogo |
+| Escanteio só com último toque da defesa, cobrado pelo ala do lado | Nenhum erro em 3.144 escanteios e 4.816 tiros de meta |
+| Alguém busca a bola atrás da linha de fundo | Sempre |
+| A bola só volta com todos nos lugares, ou depois da espera | Nenhuma exceção em 7.959 |
+| Na cobrança, a defesa fica longe, e quem cobra só passa, uma vez | Nenhuma exceção em 3.143 |
+| O relógio para com a bola fora, e todo jogo tem 5 minutos | Nenhuma exceção em 1.000 jogos |
+
+### O que ainda pode melhorar
+
+- **Escanteio pouco variado:** cerca de 75% das cobranças vão para a 1ª trave, e o recuado quase nunca recebe. Você decidiu deixar assim por enquanto.
+- **Gols em alta:** 1,82 por jogo, quase o triplo da LNF. Você aprovou ficar acima da média.
+- **Drible com nível 20:** medido antes do escanteio, valia cerca de 3,1 vezes a média dos outros. A regra só confere o nível 15.
 
 ## O que vale analisar
 
-1. **A diferença entre 10 e 15 é pequena em cada lance.** Com 15 contra 10, o time ganha 67% das disputas em vez de 59% e acerta 90% dos passes enfiados em vez de 88%. O efeito só aparece somando um jogo inteiro.
-2. **O Passe rende acima de 15.** Contra um time com 10, o saldo é de +0,13 gol com Passe 15 e chega a +0,21 com Passe 20.
-3. **O Drible é o atributo mais forte.** Vale 2,1 vezes a média dos outros, e o limite é 3. Ele agora pesa na disputa, na velocidade e na vontade de conduzir. Aumentar só ele quebra a regra de equilíbrio; os outros precisam subir junto.
-4. **Reflexo e Posicionamento só valem para o goleiro.** Para os outros quatro, são pontos sem efeito. **E o Reflexo quase não conta abaixo de 10:** um goleiro 15 rende quase o mesmo contra um 10 e contra um 1, porque a maioria dos gols sai de perto, onde só um Reflexo alto dá tempo de saltar.
+1. **A diferença entre 10 e 15 é pequena em cada lance.** Com 15 contra 10, o time ganha 66% das disputas em vez de 58% e acerta 86% dos passes enfiados em vez de 83%. O efeito só aparece somando um jogo inteiro.
+2. **O Passe rende acima de 15.** Contra um time com 10, o saldo é de +0,13 gol com Passe 15 e chegava a +0,21 com Passe 20 na etapa 19.
+3. **O Drible é o atributo mais forte.** Vale 2 vezes a média dos outros, e o limite é 3. Ele agora pesa na disputa, na velocidade e na vontade de conduzir. Aumentar só ele quebra a regra de equilíbrio; os outros precisam subir junto.
+4. **Reflexo e Posicionamento só valem para o goleiro.** Para os outros quatro, são pontos sem efeito. **E o Reflexo quase não contava abaixo de 10, na etapa 19:** um goleiro 15 rendia quase o mesmo contra um 10 e contra um 1, porque a maioria dos gols sai de perto, onde só um Reflexo alto dá tempo de saltar.
 5. **A Defesa só vale no bote.** Quem intercepta um passe é quem chega primeiro, não o melhor defensor.
 6. **A Inteligência só vale com a bola.** Ela não melhora a marcação nem as corridas.
-7. **Quase metade dos passes é enfiada.** São 38 de 80, e cerca de um terço deles tem menos de 10 m.
+7. **Quase metade dos passes é enfiada.** São 39 de 82, e cerca de um terço deles tem menos de 10 m.
 8. **O campo é maior que o do futsal.** Tem 50 × 32 m, contra os 40 × 20 m usuais. Isso dá mais espaço para correr e enfiar.
-9. **Os gols estão em mais do dobro da LNF:** 1,43 contra 0,62 em 5 minutos. Você aprovou ficar acima da média. Se achar demais, dá para baixar pela pontaria ou pelo goleiro, sem mexer na condução.
-10. **Metade dos chutes sai de mais de 9 m.** O time chega conduzindo à zona dos 13 m e chuta dali, com chance quase zero.
+9. **Os gols estão em quase o triplo da LNF:** 1,82 contra 0,62 em 5 minutos. Você aprovou ficar acima da média. Se achar demais, dá para baixar pela pontaria ou pelo goleiro, sem mexer na condução.
+10. **Muitos chutes saem de longe:** a distância média é de 8,8 m. O time chega conduzindo à zona dos 13 m e chuta dali, com chance quase zero.
 
 ### Condução e desarme pela direção
 
@@ -631,7 +768,7 @@ Os outros seis atributos também teriam o efeito aumentado, para o Drible não d
 
 ### O que ainda não existe
 
-Faltas, cartões, cansaço, substituições, bola aérea, escanteio (a bola pela linha de fundo volta sempre com o goleiro), táticas diferentes, posição improvisada e ligação com o jogo principal.
+Faltas, cartões, cansaço, substituições, bola aérea, jogadas ensaiadas de escanteio, táticas diferentes, posição improvisada e ligação com o jogo principal.
 
 ## Onde mexer
 

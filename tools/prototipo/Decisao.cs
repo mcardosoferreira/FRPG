@@ -30,6 +30,7 @@ namespace FutebolRPG.Prototipo
         public int Jogador;
         public List<Opcao> Opcoes = new List<Opcao>();
         public int Escolhida;
+        public bool Cobranca; // cobrança de escanteio: só pode passar
         public double Torto; // quanto o toque saiu para o lado, em metros a cada metro; só registro
         public List<string> Fora = new List<string>(); // nos jogos gravados: o que não entrou na lista e por quê
     }
@@ -48,11 +49,13 @@ namespace FutebolRPG.Prototipo
         readonly AjustesJogo _a;
         readonly Jogador[] _todos;
         readonly bool _detalhar;
+        bool _cobranca;
         public Avaliador(AjustesJogo a, Jogador[] todos, bool detalhar = false) { _a = a; _todos = todos; _detalhar = detalhar; }
 
-        public Decisao Decidir(Jogador j, double agora, IRandom rng)
+        public Decisao Decidir(Jogador j, double agora, IRandom rng, bool cobranca = false)
         {
-            var d = new Decisao { Tempo = agora, Jogador = j.Id };
+            var d = new Decisao { Tempo = agora, Jogador = j.Id, Cobranca = cobranca };
+            _cobranca = cobranca;
             foreach (var c in _todos)
             {
                 if (c.Time != j.Time || c == j) continue;
@@ -62,7 +65,8 @@ namespace FutebolRPG.Prototipo
                 }
                 else if (_detalhar) d.Fora.Add("Passar para o 1: o goleiro não pode receber a bola de volta");
             }
-            if (!j.Goleiro)
+            if (cobranca) { if (_detalhar) d.Fora.Add("Conduzir e chutar: na cobrança do escanteio, só pode passar"); }
+            else if (!j.Goleiro)
             {
                 int fora = 0;
                 foreach (var dir in Direcoes)
@@ -220,6 +224,9 @@ namespace FutebolRPG.Prototipo
             return solto * Ler(livre, d) + (1 - solto) * Ler(marcado, d);
         }
 
+        double Receber(Vetor p, int time) => _cobranca && (p - GolContra(time)).Tamanho < _a.PertoNoEscanteio ? _a.Crencas.Escanteio
+            : Valor(_a.Crencas.Recebe, _a.Crencas.RecebeMarcado, p, time);
+
         // O que o adversário ganha tomando a bola naquele ponto.
         double Perda(Vetor p, int time) => _a.GostoPelaPosse + Ler(_a.Crencas.Rouba, (p - GolDe(time)).Tamanho);
 
@@ -238,7 +245,7 @@ namespace FutebolRPG.Prototipo
             var ponto = c.Corpo.Posicao + c.Corpo.Velocidade * 0.5;
             ponto = new Vetor(Math.Max(1, Math.Min(_a.CampoX - 1, ponto.X)), Math.Max(1, Math.Min(_a.CampoY - 1, ponto.Y)));
             double chance = ChanceDoPasse(j, c, de, ponto, _a.VelocidadeNaChegada, agora, out _, out var ondePerde, out var contas);
-            double vale = c.Goleiro ? _a.Crencas.GoleiroRecebe : Valor(_a.Crencas.Recebe, _a.Crencas.RecebeMarcado, ponto, j.Time);
+            double vale = c.Goleiro ? _a.Crencas.GoleiroRecebe : Receber(ponto, j.Time);
             double perda = Perda(ondePerde, j.Time);
             return new Opcao { Acao = Acao.Passar, Para = c.Id, Ponto = ponto, Chance = chance, Ganho = vale, Perda = perda, Contas = contas, Nota = chance * vale - (1 - chance) * perda };
         }
@@ -272,7 +279,7 @@ namespace FutebolRPG.Prototipo
             {
                 if (!Dentro(ponto) || (ponto - j.Corpo.Posicao).Tamanho < 4 || Folga(c, ponto, 0) < 0) return;
                 double chance = ChanceDoPasse(j, c, j.Corpo.Posicao, ponto, _a.ChegadaNoEspaco, agora, out var recebe, out var ondePerde, out var contas);
-                double vale = Valor(_a.Crencas.Recebe, _a.Crencas.RecebeMarcado, recebe, j.Time), perda = Perda(ondePerde, j.Time), nota = chance * vale - (1 - chance) * perda;
+                double vale = Receber(recebe, j.Time), perda = Perda(ondePerde, j.Time), nota = chance * vale - (1 - chance) * perda;
                 if (melhor == null || nota > melhor.Nota) melhor = new Opcao { Acao = Acao.Passar, Enfiado = true, Para = c.Id, Ponto = ponto, Chance = chance, Ganho = vale, Perda = perda, Contas = contas, Nota = nota };
             }
             if (c.CorreAte > agora)
@@ -297,7 +304,8 @@ namespace FutebolRPG.Prototipo
             for (double t = 0.1; t < bola.Parada; t += 0.1)
             {
                 var b = bola.Em(t);
-                if (!Dentro(b)) break;
+                // O limite é a linha, e não 1 m antes dela: senão, quem toca de perto da linha acha que todo passe sai.
+                if (b.X < 0 || b.Y < 0 || b.X > _a.CampoX || b.Y > _a.CampoY) break;
                 if (c.Corpo.TempoAte(b, _a.Alcance) + _a.Reacao <= t && c.Corpo.Consegue(b, t, _a.Alcance, _a.FreioNaBola)) { quando = t; break; }
             }
             if (quando < 0) return 0.05; // a bola sai ou para antes de ele chegar
@@ -454,7 +462,7 @@ namespace FutebolRPG.Prototipo
                 var ate = m.Corpo.Posicao - de;
                 double aoLongo = ate.Escalar(direcao);
                 if (aoLongo <= 0.3 || aoLongo >= distancia + 0.5) continue;
-                double quando = aoLongo / _a.ForcaDoChute, escala = distancia / aoLongo; // leva para a linha do gol
+                double quando = aoLongo / _a.ForcaDoChute(j.Ficha.Finalizacao), escala = distancia / aoLongo; // leva para a linha do gol
                 double meio = ate.Escalar(lateral) * escala;
                 double alcance = (m.Goleiro ? AlcanceDoGoleiro(m, quando) + Corrida(m, quando) : _a.AlcanceDoBloqueio) * escala;
                 if (m.Goleiro) entra -= Entre(Math.Max(de1, meio - alcance), Math.Min(ate1, meio + alcance));
@@ -471,8 +479,20 @@ namespace FutebolRPG.Prototipo
             return Math.Min(g.Corpo.Aceleracao * t * t / 2, g.Corpo.Maxima * t);
         }
 
-        // Até onde o goleiro chega saltando, tanto tempo depois do chute.
+        // Até onde o goleiro chega, tanto tempo depois do chute: estica o corpo cada vez mais rápido e depois salta.
         public double AlcanceDoGoleiro(Jogador g, double depois)
-            => Math.Min(_a.AlcanceMaximo, _a.AlcanceParado + _a.Salto * Math.Max(0, depois - _a.ReacaoGoleiro(g.Ficha.Reflexo)));
+        {
+            double reage = _a.ReacaoGoleiro(g.Ficha.Reflexo), estica = Math.Max(reage, _a.EsticaEm), parte = Math.Min(1, depois / estica);
+            double Saltando(double t) => Math.Min(_a.AlcanceMaximo, _a.AlcanceParado + _a.Salto * Math.Max(0, t - reage));
+            return parte >= 1 ? Saltando(depois) : _a.MeioCorpo + (Saltando(estica) - _a.MeioCorpo) * parte * parte;
+        }
+
+        // Só para testes: chute a 3,7 m do gol, com o goleiro 1,2 m à frente da bola e ninguém mais por perto.
+        public static Opcao Queima(AjustesJogo a, int reflexo, int finalizacao)
+        {
+            Jogador Em(int id, double x, double y, Ficha f) => new Jogador { Id = id, Time = id / 5, Vaga = id % 5, Ficha = f, Corpo = new Corredor(new Vetor(x, y), f.Fisico, a) };
+            var chuta = Em(4, a.CampoX - 3.7, a.CampoY / 2 + 2, new Ficha { Finalizacao = finalizacao });
+            return new Avaliador(a, new[] { chuta, Em(5, a.CampoX - 2.5, a.CampoY / 2 + 2.1, new Ficha { Reflexo = reflexo }) }, true).Chute(chuta);
+        }
     }
 }
