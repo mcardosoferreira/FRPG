@@ -56,6 +56,7 @@
         <label for="codigo">Momento</label><input id="codigo" class="num" spellcheck="false" autocomplete="off"><button id="copiar">Copiar</button><button id="irCodigo">Ir</button>
         <span id="aviso" class="fraco" role="status"></span>
       </div>
+      <div class="painel" style="margin-top:14px"><h2>Corridas com campo livre</h2><div id="corridas" class="momento"></div></div>
       <div class="painel" id="porque"></div>
       <div class="painel" style="margin-top:14px" id="conta"></div>
       <details class="painel" style="margin-top:14px"><summary>Como as notas são calculadas</summary>
@@ -63,12 +64,12 @@
         <ul>
           <li><b>Chance do passe:</b> em cada ponto do caminho, o jogo vê quantos metros faltam para cada adversário alcançar a bola quando ela passa. Se falta mais do que o toque pode desviar, o caminho está livre. O desvio cresce com a distância e com um Passe baixo, e também pode levar a bola para fora do campo. Quem já vem correndo continua correndo enquanto reage ao toque, e a conta vê isso.</li>
           <li><b>Passe enfiado:</b> em vez do pé, a bola vai para uma área aberta que o companheiro alcança antes de qualquer adversário. Entra na lista sempre que existe uma área assim, com o companheiro já correndo ou não.</li>
-          <li><b>Chance de conduzir:</b> vê onde ele estará daqui a 0,75 segundo e se algum adversário chega lá antes. Se chega, conta a disputa: Defesa dele contra Drible de quem conduz. Vale só o adversário mais perigoso. Com a bola o jogador corre mais devagar: de 50% (Drible 1) a 60% (Drible 20) da própria velocidade máxima.</li>
+          <li><b>Chance de conduzir:</b> vê onde ele estará daqui a 0,75 segundo e se algum adversário chega lá antes. Se chega, conta a disputa: Defesa dele contra Drible de quem conduz. Com os dois iguais, ele toma a bola em 66% das vezes pela frente, 55% de lado e 28% por trás. Vale só o adversário mais perigoso. Com a bola o jogador corre mais devagar: de 50% (Drible 1) a 60% (Drible 20) da própria velocidade máxima. Com campo livre até o gol, conduz mais rápido: 75% com Drible 1, 85% com 10, 90% com 15 e 99% com 20.</li>
           <li><b>Chance do chute:</b> parte que cai dentro do gol (Finalização e distância), menos o que o goleiro alcança (Reflexo), vezes a chance de passar pelos marcadores.</li>
           <li><b>O que rende e o que custa:</b> medido em milhares de jogos do próprio simulador. Para cada distância do gol, com e sem marcador perto: gols feitos menos sofridos nos 12 segundos seguintes.</li>
           <li><b>Posse:</b> perder a bola custa mais 4 pontos. Esse valor é uma escolha de estilo, não uma medida.</li>
           <li><b>Gosto pelo chute:</b> chutar vale 10 pontos a mais do que a conta diz, para o jogador arriscar de mais longe. Também é escolha de estilo. A menos de 13 metros do gol, chutar é sempre uma das opções.</li>
-          <li><b>Gosto por conduzir:</b> levar a bola para a frente vale 2 pontos a mais do que a conta diz, para o jogador avançar quando há campo vazio. Também é escolha de estilo.</li>
+          <li><b>Gosto por conduzir:</b> levar a bola para a frente vale 3 × espaço × (0,5 + Drible ÷ 20) pontos a mais do que a conta diz. O espaço vai de 0 a 1: são os metros livres naquela direção, até 12. Também é escolha de estilo.</li>
           <li><b>Chutão:</b> só entra na lista com um adversário a menos de 2,5 metros e longe do gol. O jogador escolhe uma de cinco direções, mas o erro para os lados e na força é muito maior que o de um passe. Um Passe alto diminui um pouco esse erro.</li>
           <li><b>Vista:</b> a nota mais um engano sorteado, menor para quem tem mais Inteligência. O jogador escolhe a maior nota vista.</li>
         </ul></details>
@@ -113,7 +114,10 @@ function abrir() {
   jogo = D.casos[$('caso').value].jogos[$('jogo').value];
   t = 0; tocando = true; decisaoAtual = lanceAtual = -2; fotoAtual = -1;
   $('linha').max = jogo.f[jogo.f.length - 1][0];
-  $('lances').innerHTML = jogo.e.map((e, i) => `<button data-i="${i}" class="${e[1]}"><span class="num">${hora(e[0])}</span><span>${frases[e[1]](nome(e[2]), e[3] >= 0 ? nome(e[3]) : '')}</span></button>`).join('');
+  $('lances').innerHTML = jogo.e.map((e, i) => `<button data-i="${i}" class="${e[1]}"><span class="num">${hora(e[0])}</span><span>${frases[e[1]](nome(e[2]), e[3] >= 0 ? nome(e[3]) : '')}${['', ', de frente', ', de lado', ', por trás'][e[5] || 0]}</span></button>`).join('');
+  const fins = { Chute: 'e chuta', Desarme: 'e perde a bola', Drible: 'e dribla', Passe: 'e toca', PasseErrado: 'e erra o passe' };
+  $('corridas').innerHTML = jogo.co.map((x, i) => `<button data-i="${i}">${hora(x[0])} · ${nome(x[1])} conduz ${x[2]} m ${fins[x[3]] || ''}</button>`).join('');
+  $('corridas').onclick = e => { const b = e.target.closest('button'); if (!b) return; const x = jogo.co[b.dataset.i]; t = Math.max(0, x[0] - .5); sel = -1; tocando = true; desenhar(); };
   const [a, b] = jogo.t, pc = (x, y) => y ? n(100 * x / y) + '%' : '-', posse = a[7] + b[7];
   $('dados').innerHTML = [['Finalizações', x => x[1]], ['No alvo', x => x[2]], ['Passes', x => x[3]], ['Passes certos', x => pc(x[4], x[3])], ['Passes enfiados', x => x[8]], ['Enfiados certos', x => pc(x[9], x[8])], ['Dribles certos', x => `${x[6]} de ${x[5]}`], ['Posse', x => pc(x[7], posse)]]
     .map(([r, f]) => `<tr><td>${f(a)}</td><td>${r}</td><td>${f(b)}</td></tr>`).join('');
@@ -174,11 +178,11 @@ function pensar(i, abre = 0) {
 function conta(o) {
   const [acao, , , , chance, nota, vista, ganho, perda, partes, , gosto] = o, linhas = [], seg = v => n(Math.abs(v), 1) + ' s';
   if (acao === 0 || acao === 1) {
-    const quem = partes.slice().sort((a, b) => a[2] - b[2]).map(c => c[0] < 0 ? `<li>Bola não sair do campo: ${pct(c[2])}</li>` : `<li>${nome(c[0])}: ${pct(c[2])} <span class="fraco">(${!acao ? (c[1] < .05 ? 'alcança a bola' : 'fica a ' + n(c[1], 1) + ' m de alcançar a bola') : Math.abs(c[1]) < .05 ? 'chega junto' : c[1] > 0 ? 'chega ' + seg(c[1]) + ' atrasado' : 'chega ' + seg(c[1]) + ' antes'})</span></li>`).join('');
+    const quem = partes.slice().sort((a, b) => a[2] - b[2]).map(c => c[0] < 0 ? `<li>Bola não sair do campo: ${pct(c[2])}</li>` : `<li>${nome(c[0])}: ${pct(c[2])} <span class="fraco">(${!acao ? (c[1] < .05 ? 'alcança a bola' : 'fica a ' + n(c[1], 1) + ' m de alcançar a bola') : Math.abs(c[1]) < .05 ? 'chega junto' : c[1] > 0 ? 'chega ' + seg(c[1]) + ' atrasado' : 'chega ' + seg(c[1]) + ' antes'}${acao ? (c[3] >= .5 ? ', pela frente' : c[3] > -.5 ? ', de lado' : ', por trás') : ''})</span></li>`).join('');
     linhas.push(`<p><b>Dá certo, ${pct(chance)}.</b> ` + (quem ? `${acao ? 'Vale o adversário mais perigoso, porque em tão pouco tempo há no máximo uma disputa. Chance de cada um não tomar a bola' : 'É a multiplicação da chance de cada adversário não cortar o passe'}:</p><ul>${quem}</ul>` : chance < .06 && !acao ? 'O companheiro está perto demais, ou a bola sai ou para antes de ele chegar: chance fixa de 5%.</p>' : 'Nenhum adversário chega a tempo de atrapalhar.</p>'));
-    linhas.push(`<p><b>Se der certo, ${sinal(ganho)}.</b> O que rende ${acao ? 'chegar conduzindo' : 'receber'} naquele ponto.</p>`);
+    linhas.push(`<p><b>Se der certo, ${sinal(ganho)}.</b> O que rende ${acao ? 'chegar conduzindo' : 'receber'} ${acao ? 'no ponto até onde ele corre sem ser alcançado' : 'naquele ponto'}.</p>`);
     linhas.push(`<p><b>Se der errado, ${sinal(-perda)}.</b> ${p1(perda - D.k.posse)} pelo que o adversário ganha com a bola ali e ${p1(D.k.posse)} fixos por perder a posse.</p>`);
-    if (gosto) linhas.push(`<p><b>Gosto por conduzir, +${p1(gosto)}.</b> Um valor fixo de estilo, só para conduzir para a frente.</p>`);
+    if (gosto) linhas.push(`<p><b>Gosto por conduzir, +${p1(gosto)}.</b> Vem do espaço livre naquela direção e do Drible.</p>`);
     linhas.push(`<p class="formula num">${pct(chance)} × (${p1(ganho)}) − ${pct(1 - chance)} × (${p1(perda)})${gosto ? ' + ' + p1(gosto) : ''} = <b>${p1(nota)}</b></p>`);
   } else if (acao === 2) {
     const [noGol, goleiro, livre] = partes[0];

@@ -44,6 +44,7 @@ namespace FutebolRPG.Prototipo
         public Lance Lance;
         public int Jogador, Outro; // Outro = -1 quando não há
         public int Decisao;        // índice em Decisoes; -1 quando não há
+        public double Cos;         // na disputa, de onde vem o marcador: 1 = de frente, 0 = de lado, -1 = por trás
     }
 
     public class Foto { public double Tempo; public Vetor Bola; public Vetor[] Jogadores; public int Dono; public bool Corte; public Razao[] Razoes; }
@@ -483,7 +484,7 @@ namespace FutebolRPG.Prototipo
                 bool reagindo = _dono == null && (_rola == Rola.Passe || _rola == Rola.Chute) && _t < _inicioDaBola + _a.Reacao - 1e-9;
                 if (resto <= 1e-9) { }
                 else if (j == _dono && j.Goleiro) j.Corpo.Andar(j.Corpo.Posicao, resto);
-                else if (!reagindo) j.Corpo.Andar(j.Destino, resto, j == _dono ? _a.RitmoComBola(j.Ficha.Drible) : Ritmo(j), (!j.Dispara || j.Freia && _dono == null && j.Id == _alvoDoPasse) && j != _dono, j == _dono && _dominando ? _a.FreioNoDominio : NaBola(j) ? _a.FreioNaBola : 0);
+                else if (!reagindo) j.Corpo.Andar(j.Destino, resto, j == _dono ? _av.Ritmo(j, j.Destino) : Ritmo(j), (!j.Dispara || j.Freia && _dono == null && j.Id == _alvoDoPasse) && j != _dono, j == _dono && _dominando ? _a.FreioNoDominio : NaBola(j) ? _a.FreioNaBola : 0);
                 else j.Corpo.Andar(j.Corpo.Posicao + j.Corpo.Velocidade, resto, Math.Min(1, j.Corpo.Velocidade.Tamanho / j.Corpo.Maxima));
                 j.Corpo.Posicao = new Vetor(Math.Max(0, Math.Min(_a.CampoX, j.Corpo.Posicao.X)), Math.Max(0, Math.Min(_a.CampoY, j.Corpo.Posicao.Y)));
             }
@@ -516,16 +517,19 @@ namespace FutebolRPG.Prototipo
             {
                 double quando = _t + parte * _a.Passo;
                 _p.Times[d.Time].Disputas++;
-                if (_rng.NextDouble() < _av.ChanceDeDesarme(m, d))
+                // Parado, vale como se corresse para o gol.
+                var rumo = d.Corpo.Velocidade.Tamanho > 1 ? d.Corpo.Velocidade.Direcao : new Vetor(Avaliador.Frente(d.Time), 0);
+                double cos = rumo.Escalar((m.Corpo.Posicao - d.Corpo.Posicao).Direcao);
+                if (_rng.NextDouble() < _av.ChanceDeDesarme(m, d, cos))
                 {
-                    Anotar(Lance.Desarme, m, d, _p.Decisoes.Count - 1, quando);
+                    Anotar(Lance.Desarme, m, d, _p.Decisoes.Count - 1, quando, cos);
                     Parar(d, antes[d.Id], parte, quando);
                     _semDonoDesde = quando;
                     Dominar(m, quando);
                     return;
                 }
                 _p.Times[d.Time].Dribles++;
-                Anotar(Lance.Drible, d, m, _p.Decisoes.Count - 1, quando);
+                Anotar(Lance.Drible, d, m, _p.Decisoes.Count - 1, quando, cos);
                 Parar(m, antes[m.Id], parte, quando);
                 _protegidaAte = quando + _a.BolaProtegida;
             }
@@ -680,8 +684,8 @@ namespace FutebolRPG.Prototipo
 
         // ---------- Registro ----------
 
-        void Anotar(Lance l, Jogador j, Jogador outro, int decisao, double quando = -1)
-            => _p.Eventos.Add(new Evento { Tempo = quando < 0 ? _t : quando, Lance = l, Jogador = j.Id, Outro = outro?.Id ?? -1, Decisao = decisao });
+        void Anotar(Lance l, Jogador j, Jogador outro, int decisao, double quando = -1, double cos = 0)
+            => _p.Eventos.Add(new Evento { Tempo = quando < 0 ? _t : quando, Lance = l, Jogador = j.Id, Outro = outro?.Id ?? -1, Decisao = decisao, Cos = cos });
 
         void Fotografar()
         {

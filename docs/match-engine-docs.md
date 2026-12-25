@@ -2,22 +2,23 @@
 
 O que está definido até 25/12/2026 na engine em que os jogadores se movem de verdade pelo campo. Ela é um protótipo separado, em `tools/prototipo`, na branch `base-match-engine`. **O jogo ainda usa a engine antiga**, descrita em [engine-das-partidas.md](engine-das-partidas.md).
 
-Os números valem para a versão de regras `4f3434c19fec4efb`. Qualquer mudança de regra muda os resultados.
+Os números valem para a versão de regras `106fa0baae768dae`. Qualquer mudança de regra muda os resultados.
 
 ## Em resumo
 
 - Dois times de cinco (goleiro, fixo, dois alas e pivô) jogam **5 minutos corridos**.
 - Quem tem a bola compara todas as opções (passar, enfiar, conduzir, chutar, afastar), dá uma **nota em gols** a cada uma e escolhe a que parece melhor.
 - O que acontece depois vem do movimento: a bola rola, os jogadores correm, e fica com ela quem a alcança. Só há sorteio no erro do toque, no erro de avaliação, na disputa de bola, na posição do goleiro, nos rebotes e em qual time dá a saída.
-- São oito atributos, de 1 a 20. Com times iguais, saem em média **0,68 gol, 9 chutes e 92 passes** por jogo de 5 minutos.
-- **Pontos para sua análise:** a diferença entre 10 e 15 aparece pouco em cada lance, vários atributos só valem em um momento do jogo, e mais da metade dos chutes sai de longe. Veja a [última seção](#o-que-vale-analisar).
+- São oito atributos, de 1 a 20. Com times iguais, saem em média **1,43 gol, 14 chutes e 80 passes** por jogo de 5 minutos.
+- **Pontos para sua análise:** a diferença entre 10 e 15 aparece pouco em cada lance, vários atributos só valem em um momento do jogo, e metade dos chutes sai de longe. Veja a [última seção](#o-que-vale-analisar).
 
 ## Estado atual
 
-- **Testes:** as 32 regras do 5×5 e as 9 do protótipo de passe passaram na última conferência completa, em 25/12/2026.
-- **Equilíbrio:** todos os atributos ajudam a vencer. O Drible é o mais forte, com 2,2 vezes a média dos outros (o limite é 2,5).
-- **Realismo:** gols, chutes e pontaria estão perto da LNF. Mais da metade dos chutes ainda sai de longe.
+- **Testes:** as 37 regras do 5×5 e as 9 do protótipo de passe passaram na última conferência completa, em 25/12/2026.
+- **Equilíbrio:** todos os atributos ajudam a vencer. O Drible é o mais forte, com 2,1 vezes a média dos outros. Em 25/12/2026 você subiu o limite de 2,5 para 3.
+- **Realismo:** os gols estão em mais do dobro da LNF, e os chutes, uns 45% acima. Metade dos chutes sai de longe.
 - **Freada:** quem perde o lance para em cerca de metade da distância de antes ou menos. Veja [Freada: corrigida](#freada-corrigida).
+- **Condução:** com campo livre até o gol, o jogador quase sempre conduz, e conduz mais rápido. Veja [Condução e desarme pela direção](#condução-e-desarme-pela-direção).
 - **Página:** 5 partidas, uma de cada tipo: times iguais e azul com Físico, Drible, Passe ou Inteligência 18.
 - **À espera da sua decisão:** mais variedade entre as partidas ([alternativas A a E](#variedade-das-partidas)) e diferença maior entre os níveis ([proposta](#proposta-em-espera)). Nada disso foi aplicado.
 
@@ -35,12 +36,17 @@ O caminho até aqui está em [Resultado após cada modificação](#resultado-ap�
 | Chutão | Último recurso da defesa: o jogador escolhe a direção, mas a bola vai para uma área enorme, para os lados e em força. Depende do Passe, não da Finalização |
 | Goleiro | Segue a regra do futsal: depois de soltar a bola, só a recebe de volta se um adversário tocar nela |
 | Condução | Quem está com a bola corre menos do que quem está sem, e o Drible define quanto. Com a frente vazia, prefere conduzir a tocar |
+| Campo livre | Quem vê campo livre até o gol deve conduzir quase sempre. Velocidade com a bola, nesse caso: 75% da máxima com Drible 1, 85% com 10, 90% com 15 e 99% com 20 |
+| Gosto por conduzir | Depende do espaço livre e do Drible, em vez de um valor fixo |
+| Desarme | Mais difícil por trás do que de lado, e de lado mais do que de frente. Um bote por segundo para cada marcador |
+| Domínio | Um passe torto atrasa menos a decisão: no máximo 0,25 s a mais |
+| Equilíbrio | O atributo mais forte pode valer até 3 vezes a média dos outros |
 | Chute | Preferência por chutar maior, para se aproximar da Liga Nacional de Futsal (LNF); chute sempre permitido a até 13 m do gol |
 | Gols | Podem ficar acima da média da LNF, porque o jogo fica mais interessante |
 | Passe enfiado | O passador lança quando acredita que o companheiro chega antes do defensor. Os companheiros correm para áreas abertas mesmo sem garantia de receber |
 | Força do Passe | Entre os atributos mais fortes |
 | Conta do passe | Medir melhor os defensores, melhorar quem recebe e contar o risco de a bola sair |
-| Domínio | O jogador pode dominar para qualquer direção, sem recuar à toa |
+| Direção do domínio | O jogador pode dominar para qualquer direção, sem recuar à toa |
 | Freada | Freio mais forte, o tempo todo e igual para todos, sem depender de atributo |
 | Defesa e pontaria | A defesa recua menos para trás da bola, e o chute fica um pouco mais preciso para todos. Compensa o freio, que tinha derrubado os gols |
 | Evolução | Cada ponto de atributo, de 1 a 20, muda os valores. Não há degraus de 5 em 5 |
@@ -53,7 +59,7 @@ Os valores numéricos (metros, segundos, pesos) foram escolhas minhas, feitas pa
 
 ```mermaid
 flowchart TD
-    A[Jogador recebe a bola] --> B[Domina: 0,5 a 1 s, já andando]
+    A[Jogador recebe a bola] --> B[Domina: até 1 s, já andando]
     B --> C[Dá uma nota a cada opção]
     C --> D{Maior nota vista}
     D -- conduzir --> E[Anda com a bola]
@@ -76,7 +82,7 @@ flowchart TD
 | Conduzindo sem ninguém por perto, reavaliar | 0,5 s |
 | Conduzindo com um adversário a menos de 2,5 m, reavaliar | 0,25 s |
 | Reagir a um passe ou chute dos outros | 0,25 s |
-| Depois de receber, poder decidir | 0,5 s, e até 1 s se o passe veio torto |
+| Depois de receber, poder decidir | 0,5 s, e até 0,75 s se o passe veio torto. Como o jogo pensa a cada 0,25 s, dá até 1 s |
 
 - **Arrancar depende do Físico; frear e virar, não.** O freio é igual para todos: 8 m/s², quase o dobro da arrancada. Da velocidade máxima, um jogador com Físico 10 para em cerca de 3,4 m; antes eram 6,6 m. Dominando a bola ou indo buscá-la, o freio é um pouco mais forte (8,4 e 10,5 m/s²).
 - A mesma semente gera sempre a mesma partida, com resultado igual no .NET e no Mono do Unity.
@@ -95,10 +101,10 @@ A unidade é o gol. Na página, a nota aparece em centésimos: nota 10 vale um d
 | O que rende | Medido em milhares de jogos: gols feitos menos sofridos nos 12 s seguintes |
 | O que custa | O que o adversário ganha com a bola ali, **mais 4 pontos fixos** por perder a posse |
 | Chute | Chance de gol, mais o que rendem os rebotes, **mais 10 pontos fixos** de preferência por chutar |
-| Condução | Para a frente, ganha **mais 2 pontos fixos** de preferência por conduzir |
+| Condução | Para a frente, ganha **até 4,5 pontos** de preferência por conduzir, conforme o espaço livre e o Drible |
 | Nota vista | A nota com um erro sorteado, que depende da Inteligência |
 
-Os 4, os 10 e os 2 pontos são escolhas de estilo, não medições. Servem para regular se o time toca, chuta ou conduz mais.
+Os 4 pontos, os 10 e a preferência por conduzir são escolhas de estilo, não medições. Servem para regular se o time toca, chuta ou conduz mais.
 
 ### Quanto rende cada situação
 
@@ -106,11 +112,11 @@ Em centésimos de gol, pela distância até o gol adversário:
 
 | Situação | 3 m | 9 m | 15 m | 21 m | 27 m | 33 m | 39 m | 45 m | 51 m |
 |---|---|---|---|---|---|---|---|---|---|
-| Receber livre | 27,6 | 13,0 | 3,0 | 2,2 | 1,4 | −0,1 | −0,7 | −1,5 | −1,4 |
-| Receber marcado | 30,1 | 6,2 | 2,3 | 1,6 | 0,7 | −1,0 | −1,8 | −2,3 | −1,5 |
-| Conduzir livre | 22,6 | 10,2 | 4,8 | 3,1 | 0,8 | 0,0 | −0,6 | −1,2 | −1,3 |
-| Conduzir marcado | 18,7 | 8,3 | 3,2 | 2,9 | 1,0 | −0,2 | −0,9 | −1,7 | −2,3 |
-| Roubar a bola | 29,2 | 8,7 | 4,5 | 2,9 | 1,2 | −0,2 | −1,3 | −2,0 | −2,6 |
+| Receber livre | 36,1 | 16,1 | 5,8 | 4,3 | 2,9 | 0,7 | −0,3 | −1,1 | −1,7 |
+| Receber marcado | 37,0 | 8,3 | 3,3 | 3,2 | 2,8 | −0,3 | −1,3 | −2,3 | −1,1 |
+| Conduzir livre | 21,1 | 13,0 | 9,7 | 6,8 | 2,9 | 1,1 | 0,1 | −1,1 | −1,8 |
+| Conduzir marcado | 25,2 | 10,5 | 6,1 | 5,7 | 3,6 | 1,1 | −0,4 | −1,2 | −2,3 |
+| Roubar a bola | 32,8 | 10,1 | 7,4 | 7,8 | 3,8 | 1,3 | −1,0 | −2,2 | −2,4 |
 
 "Marcado" é ter um adversário a até 1,5 m; "livre", a mais de 4,5 m. Entre os dois, a conta mistura as linhas. Esses valores nunca são ajustados à mão: são medidos de novo a cada mudança de regra.
 
@@ -119,7 +125,7 @@ Em centésimos de gol, pela distância até o gol adversário:
 | Atributo | Momento em que entra | Não influencia |
 |---|---|---|
 | **Passe** | Desvio e força de todo passe, inclusive a reposição do goleiro, e do **chutão**. Também a chance que o próprio jogador calcula antes de tocar | A qualidade de quem recebe |
-| **Drible** | Disputa, quando tem a bola. Velocidade ao conduzir | O domínio da bola |
+| **Drible** | Disputa, quando tem a bola. Velocidade ao conduzir e preferência por conduzir | O domínio da bola |
 | **Defesa** | Disputa, quando tenta tomar a bola | Interceptar passes, marcar e se posicionar |
 | **Finalização** | Desvio do chute e a chance que o jogador calcula | O chutão e a força do chute, igual para todos |
 | **Físico** | Velocidade máxima e arrancada, com e sem a bola. Decide quem chega primeiro, inclusive nas interceptações | Cansaço, que não existe ainda |
@@ -129,86 +135,108 @@ Em centésimos de gol, pela distância até o gol adversário:
 
 ### O que cada nível vale
 
-Todos os valores mudam em linha reta, ponto a ponto. "Desvio" e "erro" são típicos (desvio padrão): cerca de dois em cada três lances erram menos do que isso. Os desvios valem para uma bola de 10 m e dobram em 20 m.
+Os valores mudam em linha reta, ponto a ponto, menos a velocidade com campo livre, que sobe mais depressa a partir do 15. "Desvio" e "erro" são típicos (desvio padrão): cerca de dois em cada três lances erram menos do que isso. Os desvios valem para uma bola de 10 m e dobram em 20 m.
 
-**Com a bola.** A disputa é contra Defesa 10:
+**Com a bola.** A disputa é contra Defesa 10, com o marcador chegando de lado:
 
-| Nível | Passe: desvio | Passe: força | Chutão: desvio | Chutão: força | Drible: velocidade com a bola | Drible: ganha a disputa | Finalização: desvio |
-|---|---|---|---|---|---|---|---|
-| **1** | 2,10 m | 16,0% | 5,5 m | 35% | 50,0% | 18% | 3,60 m |
-| **2** | 1,99 m | 15,3% | 5,4 m | 34% | 50,5% | 21% | 3,43 m |
-| **3** | 1,89 m | 14,5% | 5,2 m | 33% | 51,1% | 24% | 3,25 m |
-| **4** | 1,78 m | 13,8% | 5,1 m | 33% | 51,6% | 27% | 3,08 m |
-| **5** | 1,68 m | 13,1% | 5,0 m | 32% | 52,1% | 30% | 2,91 m |
-| **6** | 1,57 m | 12,3% | 4,8 m | 31% | 52,6% | 33% | 2,73 m |
-| **7** | 1,47 m | 11,6% | 4,7 m | 30% | 53,2% | 36% | 2,56 m |
-| **8** | 1,36 m | 10,8% | 4,6 m | 29% | 53,7% | 39% | 2,38 m |
-| **9** | 1,26 m | 10,1% | 4,4 m | 29% | 54,2% | 42% | 2,21 m |
-| **10** | 1,15 m | 9,4% | 4,3 m | 28% | 54,7% | 45% | 2,04 m |
-| **11** | 1,05 m | 8,6% | 4,2 m | 27% | 55,3% | 48% | 1,86 m |
-| **12** | 0,94 m | 7,9% | 4,1 m | 26% | 55,8% | 51% | 1,69 m |
-| **13** | 0,84 m | 7,2% | 3,9 m | 26% | 56,3% | 54% | 1,52 m |
-| **14** | 0,73 m | 6,4% | 3,8 m | 25% | 56,8% | 57% | 1,34 m |
-| **15** | 0,63 m | 5,7% | 3,7 m | 24% | 57,4% | 60% | 1,17 m |
-| **16** | 0,52 m | 4,9% | 3,5 m | 23% | 57,9% | 63% | 0,99 m |
-| **17** | 0,42 m | 4,2% | 3,4 m | 22% | 58,4% | 66% | 0,82 m |
-| **18** | 0,31 m | 3,5% | 3,3 m | 22% | 58,9% | 69% | 0,65 m |
-| **19** | 0,21 m | 2,7% | 3,1 m | 21% | 59,5% | 72% | 0,47 m |
-| **20** | 0,10 m | 2,0% | 3,0 m | 20% | 60,0% | 75% | 0,30 m |
+| Nível | Passe: desvio | Passe: força | Chutão: desvio | Chutão: força | Drible: velocidade com a bola | Drible: com campo livre | Drible: ganha a disputa | Finalização: desvio |
+|---|---|---|---|---|---|---|---|---|
+| **1** | 2,10 m | 16,0% | 5,5 m | 35% | 50,0% | 75,0% | 27% | 3,60 m |
+| **2** | 1,99 m | 15,3% | 5,4 m | 34% | 50,5% | 76,1% | 29% | 3,43 m |
+| **3** | 1,89 m | 14,5% | 5,2 m | 33% | 51,1% | 77,2% | 31% | 3,25 m |
+| **4** | 1,78 m | 13,8% | 5,1 m | 33% | 51,6% | 78,3% | 33% | 3,08 m |
+| **5** | 1,68 m | 13,1% | 5,0 m | 32% | 52,1% | 79,4% | 35% | 2,91 m |
+| **6** | 1,57 m | 12,3% | 4,8 m | 31% | 52,6% | 80,6% | 37% | 2,73 m |
+| **7** | 1,47 m | 11,6% | 4,7 m | 30% | 53,2% | 81,7% | 39% | 2,56 m |
+| **8** | 1,36 m | 10,8% | 4,6 m | 29% | 53,7% | 82,8% | 41% | 2,38 m |
+| **9** | 1,26 m | 10,1% | 4,4 m | 29% | 54,2% | 83,9% | 43% | 2,21 m |
+| **10** | 1,15 m | 9,4% | 4,3 m | 28% | 54,7% | 85,0% | 45% | 2,04 m |
+| **11** | 1,05 m | 8,6% | 4,2 m | 27% | 55,3% | 86,0% | 47% | 1,86 m |
+| **12** | 0,94 m | 7,9% | 4,1 m | 26% | 55,8% | 87,0% | 49% | 1,69 m |
+| **13** | 0,84 m | 7,2% | 3,9 m | 26% | 56,3% | 88,0% | 51% | 1,52 m |
+| **14** | 0,73 m | 6,4% | 3,8 m | 25% | 56,8% | 89,0% | 53% | 1,34 m |
+| **15** | 0,63 m | 5,7% | 3,7 m | 24% | 57,4% | 90,0% | 55% | 1,17 m |
+| **16** | 0,52 m | 4,9% | 3,5 m | 23% | 57,9% | 91,8% | 57% | 0,99 m |
+| **17** | 0,42 m | 4,2% | 3,4 m | 22% | 58,4% | 93,6% | 59% | 0,82 m |
+| **18** | 0,31 m | 3,5% | 3,3 m | 22% | 58,9% | 95,4% | 61% | 0,65 m |
+| **19** | 0,21 m | 2,7% | 3,1 m | 21% | 59,5% | 97,2% | 63% | 0,47 m |
+| **20** | 0,10 m | 2,0% | 3,0 m | 20% | 60,0% | 99,0% | 65% | 0,30 m |
 
-**Sem a bola, Inteligência e goleiro.** A disputa é contra Drible 10, e o erro na nota está em centésimos de gol:
+**Sem a bola, Inteligência e goleiro.** A disputa é contra Drible 10, chegando de lado, e o erro na nota está em centésimos de gol:
 
 | Nível | Defesa: toma a bola | Físico: velocidade | Físico: arrancada | Inteligência: erro na nota | Reflexo: tempo até saltar | Posicionamento: erro de lugar |
 |---|---|---|---|---|---|---|
-| **1** | 28% | 6,85 m/s | 3,80 m/s² | 4,00 | 0,55 s | 1,20 m |
-| **2** | 31% | 6,91 m/s | 3,84 m/s² | 3,79 | 0,52 s | 1,14 m |
-| **3** | 34% | 6,98 m/s | 3,89 m/s² | 3,59 | 0,49 s | 1,08 m |
-| **4** | 37% | 7,04 m/s | 3,93 m/s² | 3,38 | 0,46 s | 1,03 m |
-| **5** | 40% | 7,10 m/s | 3,98 m/s² | 3,18 | 0,43 s | 0,97 m |
-| **6** | 43% | 7,17 m/s | 4,02 m/s² | 2,97 | 0,41 s | 0,91 m |
-| **7** | 46% | 7,23 m/s | 4,07 m/s² | 2,77 | 0,38 s | 0,85 m |
-| **8** | 49% | 7,29 m/s | 4,11 m/s² | 2,56 | 0,35 s | 0,79 m |
-| **9** | 52% | 7,36 m/s | 4,16 m/s² | 2,36 | 0,32 s | 0,74 m |
+| **1** | 37% | 6,85 m/s | 3,80 m/s² | 4,00 | 0,55 s | 1,20 m |
+| **2** | 39% | 6,91 m/s | 3,84 m/s² | 3,79 | 0,52 s | 1,14 m |
+| **3** | 41% | 6,98 m/s | 3,89 m/s² | 3,59 | 0,49 s | 1,08 m |
+| **4** | 43% | 7,04 m/s | 3,93 m/s² | 3,38 | 0,46 s | 1,03 m |
+| **5** | 45% | 7,10 m/s | 3,98 m/s² | 3,18 | 0,43 s | 0,97 m |
+| **6** | 47% | 7,17 m/s | 4,02 m/s² | 2,97 | 0,41 s | 0,91 m |
+| **7** | 49% | 7,23 m/s | 4,07 m/s² | 2,77 | 0,38 s | 0,85 m |
+| **8** | 51% | 7,29 m/s | 4,11 m/s² | 2,56 | 0,35 s | 0,79 m |
+| **9** | 53% | 7,36 m/s | 4,16 m/s² | 2,36 | 0,32 s | 0,74 m |
 | **10** | 55% | 7,42 m/s | 4,20 m/s² | 2,15 | 0,29 s | 0,68 m |
-| **11** | 58% | 7,48 m/s | 4,25 m/s² | 1,95 | 0,26 s | 0,62 m |
-| **12** | 61% | 7,54 m/s | 4,29 m/s² | 1,74 | 0,23 s | 0,56 m |
-| **13** | 64% | 7,61 m/s | 4,34 m/s² | 1,54 | 0,20 s | 0,51 m |
-| **14** | 67% | 7,67 m/s | 4,38 m/s² | 1,33 | 0,17 s | 0,45 m |
-| **15** | 70% | 7,73 m/s | 4,43 m/s² | 1,13 | 0,14 s | 0,39 m |
-| **16** | 73% | 7,80 m/s | 4,47 m/s² | 0,92 | 0,12 s | 0,33 m |
-| **17** | 76% | 7,86 m/s | 4,52 m/s² | 0,72 | 0,09 s | 0,27 m |
-| **18** | 79% | 7,92 m/s | 4,56 m/s² | 0,51 | 0,06 s | 0,22 m |
-| **19** | 82% | 7,99 m/s | 4,61 m/s² | 0,31 | 0,03 s | 0,16 m |
-| **20** | 85% | 8,05 m/s | 4,65 m/s² | 0,10 | 0,00 s | 0,10 m |
+| **11** | 57% | 7,48 m/s | 4,25 m/s² | 1,95 | 0,26 s | 0,62 m |
+| **12** | 59% | 7,54 m/s | 4,29 m/s² | 1,74 | 0,23 s | 0,56 m |
+| **13** | 61% | 7,61 m/s | 4,34 m/s² | 1,54 | 0,20 s | 0,51 m |
+| **14** | 63% | 7,67 m/s | 4,38 m/s² | 1,33 | 0,17 s | 0,45 m |
+| **15** | 65% | 7,73 m/s | 4,43 m/s² | 1,13 | 0,14 s | 0,39 m |
+| **16** | 67% | 7,80 m/s | 4,47 m/s² | 0,92 | 0,12 s | 0,33 m |
+| **17** | 69% | 7,86 m/s | 4,52 m/s² | 0,72 | 0,09 s | 0,27 m |
+| **18** | 71% | 7,92 m/s | 4,56 m/s² | 0,51 | 0,06 s | 0,22 m |
+| **19** | 73% | 7,99 m/s | 4,61 m/s² | 0,31 | 0,03 s | 0,16 m |
+| **20** | 75% | 8,05 m/s | 4,65 m/s² | 0,10 | 0,00 s | 0,10 m |
 
 ## Probabilidades
 
 ### Disputa de bola
 
-> **chance de quem tem a bola = 45% + 3 pontos × (Drible − Defesa)**, sempre entre 5% e 95%
+> **chance de o marcador tomar a bola = (55% + 2 pontos × (Defesa − Drible)) × direção**, sempre entre 5% e 95%
 
-Cada ponto de diferença vale 3 pontos percentuais. Só a diferença importa: 12 contra 10 é igual a 17 contra 15.
+A direção vale 1,2 de frente, 1 de lado e 0,5 por trás, em relação ao rumo de quem conduz. Entre um lado e outro, muda aos poucos. Só a diferença entre os atributos importa: 12 contra 10 é igual a 17 contra 15.
 
-| Drible − Defesa | −14 | −13 | −12 | −11 | −10 | −9 | −8 | −7 |
+Chance de quem tem a bola **ficar com ela**:
+
+| Drible − Defesa | −19 | −18 | −17 | −16 | −15 | −14 | −13 | −12 |
 |---|---|---|---|---|---|---|---|---|
-| Ganha a disputa | 5% | 6% | 9% | 12% | 15% | 18% | 21% | 24% |
+| De frente | 5% | 5% | 5% | 5% | 5% | 5% | 5% | 5% |
+| De lado | 7% | 9% | 11% | 13% | 15% | 17% | 19% | 21% |
+| Por trás | 54% | 55% | 56% | 57% | 58% | 59% | 60% | 61% |
 
-| Drible − Defesa | −6 | −5 | −4 | −3 | −2 | −1 | 0 | +1 |
+| Drible − Defesa | −11 | −10 | −9 | −8 | −7 | −6 | −5 | −4 |
 |---|---|---|---|---|---|---|---|---|
-| Ganha a disputa | 27% | 30% | 33% | 36% | 39% | 42% | 45% | 48% |
+| De frente | 8% | 10% | 12% | 15% | 17% | 20% | 22% | 24% |
+| De lado | 23% | 25% | 27% | 29% | 31% | 33% | 35% | 37% |
+| Por trás | 62% | 63% | 64% | 65% | 66% | 67% | 68% | 69% |
 
-| Drible − Defesa | +2 | +3 | +4 | +5 | +6 | +7 | +8 | +9 |
+| Drible − Defesa | −3 | −2 | −1 | 0 | +1 | +2 | +3 | +4 |
 |---|---|---|---|---|---|---|---|---|
-| Ganha a disputa | 51% | 54% | 57% | 60% | 63% | 66% | 69% | 72% |
+| De frente | 27% | 29% | 32% | 34% | 36% | 39% | 41% | 44% |
+| De lado | 39% | 41% | 43% | 45% | 47% | 49% | 51% | 53% |
+| Por trás | 70% | 71% | 72% | 73% | 74% | 75% | 76% | 77% |
 
-| Drible − Defesa | +10 | +11 | +12 | +13 | +14 | +15 | +16 | +17 |
+| Drible − Defesa | +5 | +6 | +7 | +8 | +9 | +10 | +11 | +12 |
 |---|---|---|---|---|---|---|---|---|
-| Ganha a disputa | 75% | 78% | 81% | 84% | 87% | 90% | 93% | 95% |
+| De frente | 46% | 48% | 51% | 53% | 56% | 58% | 60% | 63% |
+| De lado | 55% | 57% | 59% | 61% | 63% | 65% | 67% | 69% |
+| Por trás | 78% | 79% | 80% | 81% | 82% | 83% | 84% | 85% |
 
-Abaixo de −14 ou acima de +17, a chance não muda mais.
+| Drible − Defesa | +13 | +14 | +15 | +16 | +17 | +18 | +19 |
+|---|---|---|---|---|---|---|---|
+| De frente | 65% | 68% | 70% | 72% | 75% | 77% | 80% |
+| De lado | 71% | 73% | 75% | 77% | 79% | 81% | 83% |
+| Por trás | 86% | 87% | 88% | 89% | 90% | 91% | 92% |
+
+O que aconteceu em 1.000 jogos, com todos em 10:
+
+| O marcador vem | Disputas por jogo | Parte do total | Toma a bola |
+|---|---|---|---|
+| De frente | 4,5 | 11% | 63% |
+| De lado | 10,4 | 26% | 50% |
+| Por trás | 25,5 | 63% | 32% |
 
 - A disputa acontece quando um marcador chega a 1,2 m de quem tem a bola.
-- Quem perde fica 1 segundo parado. Quem ganha fica 0,5 segundo sem poder ser disputado.
+- Quem perde fica 1 segundo parado, então cada marcador dá no máximo um bote por segundo. Outro marcador pode disputar meio segundo depois. Quem ganha fica 0,5 segundo sem poder ser disputado.
 - Contra o goleiro, o Posicionamento dele entra no lugar da Defesa.
 
 ### Passe
@@ -244,27 +272,33 @@ O que aconteceu em 2.000 jogos, com todos em 10. A quantidade soma os dois times
 
 | Distância | No pé: por jogo | No pé: certos | Enfiado: por jogo | Enfiado: certos |
 |---|---|---|---|---|
-| 0 a 5 m | 5,6 | 97% | 1,4 | 95% |
-| 5 a 10 m | 17,7 | 93% | 12,6 | 92% |
-| 10 a 15 m | 14,5 | 87% | 14,0 | 86% |
-| 15 a 20 m | 7,7 | 83% | 9,0 | 82% |
-| 20 m ou mais | 3,4 | 76% | 5,7 | 73% |
+| 0 a 5 m | 5,5 | 98% | 1,1 | 96% |
+| 5 a 10 m | 16,3 | 94% | 11,3 | 94% |
+| 10 a 15 m | 11,5 | 89% | 12,8 | 89% |
+| 15 a 20 m | 5,6 | 86% | 7,9 | 84% |
+| 20 m ou mais | 2,0 | 81% | 5,4 | 78% |
 
 **O enfiado não é mais difícil que o passe no pé.** Na mesma distância, os dois têm quase o mesmo acerto.
 
 ### Condução
 
-O jogador examina oito direções e vê onde estará dali a 0,75 segundo. Só o adversário mais perigoso entra na conta, porque em tão pouco tempo há no máximo uma disputa.
+O jogador examina oito direções e vê onde estará dali a 0,75 segundo. Só o adversário mais perigoso entra na conta, porque em tão pouco tempo há no máximo uma disputa. A chance de desarme já conta de onde ele vem.
 
-Com a frente vazia, o que os jogadores escolhem:
+**Campo livre** é não ter nenhum adversário de linha a menos de 3 m, para cada lado, do caminho até o gol. Nesse caso, ele conduz mais rápido. Em toda condução para a frente, a nota olha a corrida toda, até alguém o alcançar, em vez de só 4 m.
 
-| | Antes da preferência por conduzir | Agora |
-|---|---|---|
-| Conduzir para a frente | 36% | 71% |
-| Tocar | 45% | 19% |
-| Outra opção | 19% | 10% |
+> **preferência por conduzir para a frente = 3 pontos × espaço × (0,5 + Drible ÷ 20)**
 
-"Frente vazia" é não ter nenhum adversário nos 10 m à frente, em uma faixa de 4 m para cada lado, com o gol a mais de 13 m.
+"Espaço" vai de 0 a 1: são os metros livres naquela direção, até 12. Com espaço total, dá 1,7 ponto com Drible 1, 3 com 10, 3,8 com 15 e 4,5 com 20.
+
+O que os jogadores escolhem com a frente vazia:
+
+| | Antes da preferência por conduzir | Com a preferência fixa | Agora |
+|---|---|---|---|
+| Conduzir para a frente | 36% | 71% | 88% |
+| Tocar | 45% | 19% | 9% |
+| Outra opção | 19% | 10% | 3% |
+
+"Frente vazia" é não ter nenhum adversário nos 10 m à frente, em uma faixa de 4 m para cada lado, com o gol a mais de 13 m. Com campo livre até o gol, a uma distância de 13 a 30 m, eles conduzem em 94% das vezes.
 
 ### Chute
 
@@ -272,26 +306,26 @@ A chance junta três partes: cair dentro do gol, passar pelo goleiro e passar pe
 
 | Distância | Chutes por jogo | Chance prevista | Viraram gol |
 |---|---|---|---|
-| 0 a 3 m | 0,05 | 62% | 69% |
-| 3 a 6 m | 0,8 | 28% | 32% |
-| 6 a 9 m | 2,6 | 12% | 11% |
-| 9 a 12 m | 2,7 | 3% | 2% |
-| 12 a 15 m | 3,0 | 0% | 0,2% |
+| 0 a 3 m | 0,2 | 63% | 70% |
+| 3 a 6 m | 1,8 | 29% | 33% |
+| 6 a 9 m | 4,9 | 11% | 12% |
+| 9 a 12 m | 4,1 | 4% | 2% |
+| 12 a 15 m | 2,7 | 0% | 0,1% |
 
-Mais da metade dos chutes sai de mais de 9 m e quase nunca vira gol. É efeito da preferência por chutar e da regra dos 13 m.
+Metade dos chutes sai de mais de 9 m e quase nunca vira gol. É efeito da preferência por chutar e da regra dos 13 m.
 
 ### Chutão
 
-- Só entra na lista com um adversário a menos de 2,5 m e longe do gol adversário. A nota é baixa (−8,2), então ele só sai quando tudo o mais parece pior.
+- Só entra na lista com um adversário a menos de 2,5 m e longe do gol adversário. A nota é baixa (−9,0), então ele só sai quando tudo o mais parece pior.
 - O jogador compara cinco direções: em frente, duas diagonais e duas quase de lado. Em cada uma, imagina nove bolas, mais tortas ou mais fortes, e fica com a direção que rende mais.
 - A força parte de 17 m/s, com erro típico de 20% a 35%, conforme o Passe.
 
 | Em 10 m, com tudo 10 | Desvio típico |
 |---|---|
 | Passe | 1,2 m |
-| Chutão | 4,6 m |
+| Chutão | 4,8 m |
 
-Quase não acontece: menos de uma vez a cada 20 jogos. O time fica com a bola em 37% das vezes.
+Quase não acontece: menos de uma vez a cada 30 jogos. O time fica com a bola em cerca de 31% das vezes.
 
 ### Goleiro
 
@@ -345,7 +379,7 @@ Alcance ao saltar para o lado, sem contar a corrida antes do salto. O máximo é
 A cada mudança de regra, o simulador joga milhares de partidas e confere três coisas:
 
 - **Funcionamento:** o mesmo sorteio gera o mesmo jogo, nenhum lado é favorecido e a bola não fica esquecida.
-- **Atributos:** um time com 15 enfrenta outro com 10. Cada atributo precisa ajudar a vencer, e nenhum pode passar de 2,5 vezes a média dos outros.
+- **Atributos:** um time com 15 enfrenta outro com 10. Cada atributo precisa ajudar a vencer, e nenhum pode passar de 3 vezes a média dos outros.
 - **Defeitos encontrados assistindo:** a maioria virou regra fixa, para avisar se voltar.
 
 Uma conferência curta serve só para achar defeitos. Com 200 jogos, o Drible deu 2,6 vezes a média dos outros; com 1.000, na mesma versão, deu 2,3.
@@ -356,14 +390,14 @@ Por jogo de 5 minutos, somando os dois times:
 
 | | Protótipo | LNF 2024 |
 |---|---|---|
-| Gols | 0,68 | 0,62 |
-| Chutes | 9,1 | 9,4 |
-| No alvo | 3,6 (40%) | 3,6 (38%) |
-| Chutes que viram gol | 7% | 7% |
-| Passes | 92 (87% certos) | não medido |
-| Passes enfiados | 43 (85% certos) | não medido |
-| Corridas para área aberta | 151 | não medido |
-| Disputas de bola | 42,5 | não medido |
+| Gols | 1,43 | 0,62 |
+| Chutes | 13,7 | 9,4 |
+| No alvo | 5,5 (40%) | 3,6 (38%) |
+| Chutes que viram gol | 10% | 7% |
+| Passes | 80 (89% certos) | não medido |
+| Passes enfiados | 38 (87% certos) | não medido |
+| Corridas para área aberta | 142 | não medido |
+| Disputas de bola | 40,5 | não medido |
 
 A LNF vem das tabelas oficiais dos times em 304 jogos, convertidas para 5 minutos. O número de gols vem de 4.000 jogos.
 
@@ -391,17 +425,18 @@ Médias por jogo de 5 minutos, com times iguais. "Mais forte" compara o atributo
 | 16 | Sorteio próprio para cada partida da página | 1,15 | 12,3 | 88% | Drible 2,3 | Passaram |
 | 17 | Freio mais forte, igual para todos | 0,42 | 6,8 | 88% | Drible 2,7 | **Falhou** |
 | 18 | Defesa recua menos e pontaria um pouco melhor | 0,65 | 9,1 | 87% | Drible 2,2 | Passaram |
+| 19 | Campo livre, desarme pela direção e domínio mais rápido | 1,43 | 13,7 | 89% | Drible 2,1 | Passaram, com o limite em 3 |
 
-Esses gols vêm da conferência de cada etapa e oscilam um pouco. Por isso a versão atual aparece com 0,65 aqui e com 0,68 na medição de 4.000 jogos.
+Esses gols vêm da conferência de cada etapa e oscilam um pouco. A última coluna usa o limite de cada época: 2,5 até a etapa 18 e 3 na 19.
 
 O que falhou, e como foi resolvido:
 
 - **Etapa 6:** conduzir ficou fácil demais, e o Físico dominou o jogo. A etapa 7 resolveu.
-- **Etapa 10:** o Passe deixou de ajudar a vencer (saldo 0,00). A etapa 11 resolveu, e hoje ele vale +0,09.
+- **Etapa 10:** o Passe deixou de ajudar a vencer (saldo 0,00). A etapa 11 resolveu, e hoje ele vale +0,13.
 - **Etapas 5 e 12:** Passe e Mentalidade ficaram fracos demais na primeira medição. Com mais jogos, os dois passaram por pouco (+0,06).
 - **Etapa 17:** todos passaram a virar mais rápido, a marcação colou e o Drible ficou forte demais. A etapa 18 resolveu.
 
-O limite de 2,5 nunca foi afrouxado para uma mudança passar.
+O limite era 2,5 até a etapa 18. Na 19, a medição rápida deu 2,5, bem no limite, e você decidiu subi-lo para 3 e manter o jogo como estava.
 
 ### Vantagem de cada atributo
 
@@ -409,27 +444,27 @@ Um **time inteiro** com 15 contra um com 10 naquele atributo, e tudo o mais igua
 
 | Atributo | Saldo de gols em 5 min | Vitória / empate / derrota em 40 min | Placar médio em 40 min |
 |---|---|---|---|
-| Drible | +0,24 ± 0,02 | 69 / 13 / 18% | 4,0 a 2,2 |
-| Finalização | +0,13 ± 0,02 | 58 / 15 / 27% | 3,8 a 2,7 |
-| Posicionamento | +0,13 ± 0,02 | 57 / 19 / 24% | 2,6 a 1,8 |
-| Defesa | +0,12 ± 0,01 | 60 / 15 / 25% | 3,1 a 2,1 |
-| Inteligência | +0,11 ± 0,01 | 56 / 19 / 25% | 3,0 a 2,1 |
-| Reflexo | +0,10 ± 0,01 | 59 / 17 / 24% | 2,6 a 1,7 |
-| Passe | +0,09 ± 0,01 | 51 / 18 / 31% | 3,0 a 2,4 |
-| Físico | +0,08 ± 0,02 | 48 / 19 / 33% | 3,1 a 2,5 |
+| Drible | +0,38 ± 0,03 | 80 / 5 / 15% | 8,5 a 5,4 |
+| Finalização | +0,26 ± 0,03 | 68 / 8 / 25% | 7,9 a 6,1 |
+| Físico | +0,23 ± 0,03 | 64 / 13 / 23% | 6,8 a 5,1 |
+| Posicionamento | +0,20 ± 0,02 | 59 / 14 / 27% | 5,8 a 4,5 |
+| Inteligência | +0,17 ± 0,02 | 58 / 11 / 31% | 6,6 a 5,4 |
+| Defesa | +0,15 ± 0,01 | 55 / 12 / 33% | 6,1 a 5,1 |
+| Passe | +0,13 ± 0,01 | 51 / 17 / 32% | 6,5 a 5,8 |
+| Reflexo | +0,13 ± 0,01 | 55 / 14 / 31% | 5,8 a 4,8 |
 
 A mesma comparação com **15 contra 1**, em 40 minutos:
 
 | Atributo | Vitória / empate / derrota | Placar médio |
 |---|---|---|
-| Drible | 96 / 2 / 1% | 5,5 a 1,1 |
-| Defesa | 92 / 5 / 2% | 5,5 a 1,4 |
-| Posicionamento | 83 / 10 / 7% | 4,7 a 1,7 |
-| Passe | 81 / 8 / 10% | 4,0 a 1,6 |
-| Inteligência | 80 / 10 / 10% | 4,1 a 1,7 |
-| Finalização | 76 / 14 / 10% | 3,8 a 1,6 |
-| Reflexo | 76 / 11 / 13% | 3,6 a 1,6 |
-| Físico | 74 / 12 / 14% | 3,7 a 1,9 |
+| Drible | 99 / 1 / 0% | 9,9 a 2,5 |
+| Físico | 88 / 6 / 7% | 8,3 a 3,8 |
+| Defesa | 86 / 3 / 11% | 8,0 a 4,4 |
+| Posicionamento | 85 / 6 / 8% | 8,5 a 4,4 |
+| Finalização | 83 / 8 / 9% | 7,6 a 4,1 |
+| Inteligência | 82 / 10 / 8% | 7,7 a 3,9 |
+| Passe | 79 / 8 / 13% | 7,3 a 4,1 |
+| Reflexo | 52 / 11 / 37% | 5,5 a 4,9 |
 
 Os testes de 40 minutos usam 240 jogos: diferenças de até uns 6 pontos nas porcentagens podem ser acaso.
 
@@ -439,47 +474,72 @@ Em 5 minutos:
 
 | Caso | Vitória / empate / derrota | O que muda no jogo |
 |---|---|---|
-| Time com Drible 15 × 10 | 33 / 50 / 17% | Ganha 60% das disputas, contra 45% |
-| Time com Drible 15 × 1 | 43 / 51 / 6% | Ganha 60% das disputas, contra 18% |
-| Time com Drible 20 × 10 | 59 / 34 / 7% | Ganha 75% das disputas, contra 45% |
-| Só um ala com Drible 15 | 25 / 55 / 20% | Saldo de +0,06 gol |
-| Time com Passe 15 × 10 | 24 / 57 / 19% | Enfiados: 88% certos, contra 85% |
-| Time com Passe 15 × 1 | 33 / 54 / 13% | Enfiados: 87% certos, contra 79% |
-| Time com Passe 20 × 10 | 30 / 54 / 16% | Enfiados: 89% certos, contra 85% |
-| Só um ala com Passe 15 | 22 / 57 / 21% | Saldo de +0,02 gol |
+| Time com Drible 15 × 10 | 44 / 33 / 23% | Ganha 67% das disputas, contra 59% |
+| Time com Drible 15 × 1 | 62 / 29 / 9% | Ganha 67% das disputas, contra 45% |
+| Time com Drible 20 × 10 | 64 / 24 / 13% | Ganha 73% das disputas, contra 59% |
+| Só um ala com Drible 15 | 34 / 38 / 28% | Saldo de +0,10 gol |
+| Time com Passe 15 × 10 | 34 / 37 / 29% | Enfiados: 90% certos, contra 88% |
+| Time com Passe 15 × 1 | 42 / 39 / 19% | Enfiados: 90% certos, contra 82% |
+| Time com Passe 20 × 10 | 39 / 34 / 27% | Enfiados: 90% certos, contra 88% |
+| Só um ala com Passe 15 | 32 / 37 / 31% | Saldo de +0,03 gol |
 
 ### Regras conferidas
 
-As 32 passaram na última conferência completa. As principais:
+As 37 passaram na última conferência completa. As principais:
 
 | Regra | Resultado |
 |---|---|
-| Times iguais não têm lado favorecido | Saldo 0,00 ± 0,01 |
-| Todo atributo ajuda a vencer | O que menos ajuda é o Físico |
+| Times iguais não têm lado favorecido | Saldo 0,00 ± 0,02 |
+| Todo atributo ajuda a vencer | O que menos ajuda é o Reflexo |
 | Cada ponto, de 1 a 20, muda todas as medidas | Conferido nos 19 aumentos |
-| Chutão é muito menos preciso que o passe | 4,6 m contra 1,2 m, em 10 m |
-| Nenhum atributo vale mais que 2,5 vezes a média dos outros | Drible: 2,2 |
-| Com a frente livre, dominam mais para a frente | 67% frente, 19% lado, 14% trás |
-| Com a frente vazia, conduzem para a frente mais do que tocam | 71% contra 19% |
-| Quem está na linha da bola não foge dela | 0,8 vez por jogo; sem a regra, 2,1 |
-| Quem perde o lance não vai parar longe | Passe perdido: 3,3 m; bote errado: 1,0 m. Com o freio antigo, 6,2 e 2,8 m |
+| Chutão é muito menos preciso que o passe | 4,8 m contra 1,2 m, em 10 m |
+| Nenhum atributo vale mais que 3 vezes a média dos outros | Drible: 2,1 |
+| Com campo livre até o gol, quase sempre conduzem | 94% das decisões; sem a regra, 72% |
+| Desarme por trás é mais difícil que de lado, e de lado mais que de frente | Toma a bola em 31%, 51% e 62% |
+| Quem perde o bote espera para dar outro | Menor intervalo: 1,00 s |
+| Quem recebe um passe decide em até 1 segundo | Nenhum passa disso; antes, 61% passavam |
+| Com a frente livre, dominam mais para a frente | 72% frente, 18% lado, 11% trás |
+| Com a frente vazia, conduzem para a frente mais do que tocam | 88% contra 9% |
+| Quem está na linha da bola não foge dela | 0,7 vez por jogo; sem a regra, 2,2 |
+| Quem perde o lance não vai parar longe | Passe perdido: 3,3 m; bote errado: 1,0 m. Com o freio antigo, 6,1 e 2,9 m |
 | O tempo previsto para chegar à bola bate com a corrida | Maior diferença: 0,004 s |
-| A chance prevista combina com o que acontece | Passe: 96% previsto, 92% real. Chute: 28% e 25% |
+| A chance prevista combina com o que acontece | Passe: 96% previsto, 93% real. Chute: 28% e 27% |
 | As partidas da página começam diferentes | 5 inícios diferentes em 5 partidas |
-| Passo de cálculo menor não muda o resultado | 7% de diferença nos gols, dentro do aceito |
+| Passo de cálculo menor não muda o resultado | 2% de diferença nos gols |
 
 ## O que vale analisar
 
-1. **A diferença entre 10 e 15 é pequena em cada lance.** São 15 pontos na disputa e 3 no passe enfiado. O efeito só aparece somando um jogo inteiro.
-2. **O Passe rende acima de 15.** Contra um time com 10, o saldo é de +0,09 gol com Passe 15 e chega a +0,20 com Passe 20.
-3. **O Drible é o atributo mais forte.** Vale 2,2 vezes a média dos outros, e o limite é 2,5. Aumentar só ele quebra a regra de equilíbrio; os outros precisam subir junto.
-4. **Reflexo e Posicionamento só valem para o goleiro.** Para os outros quatro, são pontos sem efeito.
+1. **A diferença entre 10 e 15 é pequena em cada lance.** Com 15 contra 10, o time ganha 67% das disputas em vez de 59% e acerta 90% dos passes enfiados em vez de 88%. O efeito só aparece somando um jogo inteiro.
+2. **O Passe rende acima de 15.** Contra um time com 10, o saldo é de +0,13 gol com Passe 15 e chega a +0,21 com Passe 20.
+3. **O Drible é o atributo mais forte.** Vale 2,1 vezes a média dos outros, e o limite é 3. Ele agora pesa na disputa, na velocidade e na vontade de conduzir. Aumentar só ele quebra a regra de equilíbrio; os outros precisam subir junto.
+4. **Reflexo e Posicionamento só valem para o goleiro.** Para os outros quatro, são pontos sem efeito. **E o Reflexo quase não conta abaixo de 10:** um goleiro 15 rende quase o mesmo contra um 10 e contra um 1, porque a maioria dos gols sai de perto, onde só um Reflexo alto dá tempo de saltar.
 5. **A Defesa só vale no bote.** Quem intercepta um passe é quem chega primeiro, não o melhor defensor.
 6. **A Inteligência só vale com a bola.** Ela não melhora a marcação nem as corridas.
-7. **Quase metade dos passes é enfiada.** São 43 de 92, e cerca de um terço deles tem menos de 10 m.
+7. **Quase metade dos passes é enfiada.** São 38 de 80, e cerca de um terço deles tem menos de 10 m.
 8. **O campo é maior que o do futsal.** Tem 50 × 32 m, contra os 40 × 20 m usuais. Isso dá mais espaço para correr e enfiar.
-9. **Os gols estão perto dos da LNF.** Você aprovou ficar acima da média, para o jogo ficar mais interessante. Se achar pouco, dá para subir.
-10. **Mais da metade dos chutes sai de mais de 9 m.** O time chega conduzindo à zona dos 13 m e chuta dali, com chance quase zero.
+9. **Os gols estão em mais do dobro da LNF:** 1,43 contra 0,62 em 5 minutos. Você aprovou ficar acima da média. Se achar demais, dá para baixar pela pontaria ou pelo goleiro, sem mexer na condução.
+10. **Metade dos chutes sai de mais de 9 m.** O time chega conduzindo à zona dos 13 m e chuta dali, com chance quase zero.
+
+### Condução e desarme pela direção
+
+Você apontou o momento `T1-J1-1:59.99-2d39`: sem ninguém à frente nem à esquerda, o 5 azul não via vantagem em conduzir. Havia três causas:
+
+1. **O desarme não tinha direção.** Um marcador 2,6 m atrás dele contava com os mesmos 55% de chance de um que viesse de frente.
+2. **O campo livre não era reconhecido** quando havia um adversário longe, mas perto da linha até o gol.
+3. **A preferência por conduzir era fixa,** sem olhar o espaço nem o Drible.
+
+Depois, em `T1-J1-2:33.44-f41e`, o 2 laranja demorou 1,07 s para dominar um passe torto e perdeu a hora de enfiar a bola para o 5 laranja. Isso acontecia com 62% de quem recebia um passe.
+
+O que está aplicado:
+
+- **Desarme pela direção:** por trás, a chance cai pela metade; de frente, sobe um quinto.
+- **Preferência por conduzir** conforme o espaço livre e o Drible, no lugar dos 2 pontos fixos.
+- **Campo livre até o gol:** conduz mais rápido, de 75% a 99% da velocidade máxima.
+- **Nota da condução:** conta a corrida toda, e não só os primeiros 4 m.
+- **Domínio:** o passe torto atrasa no máximo 0,25 s, em vez de 0,5 s.
+- **Disputa:** cada ponto de diferença entre Defesa e Drible vale 2 pontos percentuais, em vez de 3, para o Drible não dominar.
+
+O preço foram mais gols (de 0,68 para 1,43 por jogo), mais chutes e menos passes.
 
 ### Freada: corrigida
 
@@ -517,7 +577,7 @@ Havia três causas:
 2. **Conduzir parecia mais arriscado do que era.** Com a frente vazia e ninguém a 4 m, o jogo previa 83% de chance de manter a bola; o real era 98%.
 3. **Conduzir só é valorizado até 4 m à frente, e um passe avança uns 10 m.** Por isso o toque quase sempre prometia mais.
 
-Você escolheu a alternativa D, que já está aplicada: corrige as duas primeiras causas e dá 2 pontos de preferência por conduzir para a frente. Os testes de comparação, com 2.000 jogos cada:
+Você escolheu a alternativa D, que já está aplicada: corrige as duas primeiras causas e deu 2 pontos fixos de preferência por conduzir para a frente. Hoje essa preferência depende do espaço e do Drible. Os testes de comparação, com 2.000 jogos cada:
 
 | Alternativa | Toca com a frente vazia | Conduz para a frente | Gols | Chutes | Passes |
 |---|---|---|---|---|---|
@@ -563,8 +623,8 @@ Você pediu para não aplicar por enquanto. Os números de passe são metas, ain
 
 | | Hoje: 10 / 15 / 20 | Proposta: 10 / 15 / 20 |
 |---|---|---|
-| Ganhar a disputa contra Defesa 10 | 45 / 60 / 75% | 45 / 68 / 90% |
-| Acerto do passe enfiado | 85 / 88 / 89% | 65 / 80 / 90% |
+| Ganhar a disputa contra Defesa 10, de lado | 45 / 55 / 65% | 45 / 68 / 90% |
+| Acerto do passe enfiado | 88 / 90 / 90% | 65 / 80 / 90% |
 | Alcance do passe enfiado | igual para todos | curto / médio / longo |
 
 Os outros seis atributos também teriam o efeito aumentado, para o Drible não dominar.

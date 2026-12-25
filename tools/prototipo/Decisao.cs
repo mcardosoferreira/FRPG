@@ -122,20 +122,69 @@ namespace FutebolRPG.Prototipo
             return melhor;
         }
 
+        // De 0 a 1: quantos metros livres há naquela direção, até EspacoCheio.
+        double Livre(Jogador j, Vetor para)
+        {
+            var rumo = (para - j.Corpo.Posicao).Direcao; double livre = _a.EspacoCheio;
+            foreach (var m in _todos)
+            {
+                if (m.Time == j.Time || m.Goleiro) continue;
+                var w = m.Corpo.Posicao - j.Corpo.Posicao; double ao = w.Escalar(rumo);
+                if (ao > 0.5 && ao < livre && Math.Abs(w.Escalar(rumo.Lado)) < _a.FaixaLivre) livre = ao;
+            }
+            return livre / _a.EspacoCheio;
+        }
+
+        // Nenhum adversário de linha no caminho entre ele e o gol.
+        public bool CampoLivre(Jogador j)
+        {
+            var v = GolContra(j.Time) - j.Corpo.Posicao; var rumo = v.Direcao;
+            foreach (var m in _todos)
+            {
+                if (m.Time == j.Time || m.Goleiro) continue;
+                var w = m.Corpo.Posicao - j.Corpo.Posicao; double ao = w.Escalar(rumo);
+                if (ao > 0 && ao < v.Tamanho && Math.Abs(w.Escalar(rumo.Lado)) < _a.FaixaLivre) return false;
+            }
+            return true;
+        }
+
+        // Fração da velocidade máxima com a bola: maior indo para a frente com campo livre.
+        public double Ritmo(Jogador j, Vetor para)
+            => _a.CorreNoCampoLivre && !j.Goleiro && (para - j.Corpo.Posicao).Direcao.X * Frente(j.Time) >= 0.5 && CampoLivre(j)
+                ? _a.RitmoLivre(j.Ficha.Drible) : _a.RitmoComBola(j.Ficha.Drible);
+
+        // Até onde leva a bola antes de alguém de linha o alcançar, passando pelo ponto e seguindo para o gol.
+        Vetor AteOnde(Jogador j, Vetor ponto, double agora)
+        {
+            var c = new Corredor(j.Corpo.Posicao, j.Ficha.Fisico, _a) { Velocidade = j.Corpo.Velocidade };
+            var gol = GolContra(j.Time); var fim = c.Posicao; bool passou = false; double ritmo = Ritmo(j, ponto);
+            for (double t = 0.125; t <= _a.TempoDaCorrida; t += 0.125)
+            {
+                if ((ponto - c.Posicao).Tamanho < 0.6) passou = true;
+                c.Andar(passou ? gol : ponto, 0.125, ritmo);
+                foreach (var m in _todos)
+                    if (m.Time != j.Time && !m.Goleiro && m.Corpo.TempoAte(c.Posicao, _a.AlcanceDoDesarme) + Math.Max(0, m.ParadoAte - agora) <= t) return fim;
+                fim = c.Posicao;
+                if ((gol - fim).Tamanho <= _a.FimDaCorrida) break;
+            }
+            return fim;
+        }
+
         // Leva a bola na direção do ponto por este tempo: onde chega, e a chance de nenhum adversário tomá-la até lá.
         double MantemABola(Jogador j, Vetor ponto, double tempo, double freio, double agora, out Vetor onde, List<double[]> contas)
         {
             var c = new Corredor(j.Corpo.Posicao, j.Ficha.Fisico, _a) { Velocidade = j.Corpo.Velocidade };
-            for (double t = 0; t < tempo - 1e-9; t += 0.125) c.Andar(ponto, 0.125, _a.RitmoComBola(j.Ficha.Drible), false, freio);
+            for (double t = 0; t < tempo - 1e-9; t += 0.125) c.Andar(ponto, 0.125, Ritmo(j, ponto), false, freio);
             onde = c.Posicao;
             double chance = 1, pior = 1;
             foreach (var m in _todos)
             {
                 if (m.Time == j.Time) continue;
                 double folga = m.Corpo.TempoAte(onde, _a.AlcanceDoDesarme) + Math.Max(0, m.ParadoAte - agora) - tempo;
-                double passa = 1 - (1 - Curva(folga / _a.BordaDaConducao)) * ChanceDeDesarme(m, j);
+                double cos = (onde - j.Corpo.Posicao).Direcao.Escalar((m.Corpo.Posicao - onde).Direcao);
+                double passa = 1 - (1 - Curva(folga / _a.BordaDaConducao)) * ChanceDeDesarme(m, j, cos);
                 chance *= passa; pior = Math.Min(pior, passa);
-                contas?.Add(new[] { m.Id, folga, passa });
+                contas?.Add(new[] { m.Id, folga, passa, cos });
             }
             return _a.SoOMaisPerigoso ? pior : chance;
         }
@@ -289,18 +338,24 @@ namespace FutebolRPG.Prototipo
             {
                 if (m.Time == j.Time) continue;
                 double folga = m.Corpo.TempoAte(ponto, _a.AlcanceDoDesarme) + Math.Max(0, m.ParadoAte - agora) - meu;
-                double passa = 1 - (1 - Curva(folga / 0.4)) * ChanceDeDesarme(m, j);
+                double passa = 1 - (1 - Curva(folga / 0.4)) * ChanceDeDesarme(m, j, 0);
                 chance *= passa;
                 contas?.Add(new[] { m.Id, folga, passa });
             }
             double vale = Valor(_a.Crencas.Conduz, _a.Crencas.ConduzMarcado, ponto, j.Time);
-            double perda = Perda(j.Corpo.Posicao, j.Time), gosto = (ponto.X - j.Corpo.Posicao.X) * Frente(j.Time) > _a.Conducao / 2 ? _a.GostoPelaConducao : 0;
+            bool avanca = (ponto.X - j.Corpo.Posicao.X) * Frente(j.Time) > _a.Conducao / 2;
+            if (avanca && _a.CorreNoCampoLivre)
+            {
+                var fim = AteOnde(j, ponto, agora); var gol = GolContra(j.Time);
+                if ((gol - fim).Tamanho < (gol - ponto).Tamanho) vale = Math.Max(vale, Valor(_a.Crencas.Conduz, _a.Crencas.ConduzMarcado, fim, j.Time));
+            }
+            double perda = Perda(j.Corpo.Posicao, j.Time), gosto = avanca ? _a.Gosto(j.Ficha.Drible) * Livre(j, ponto) : 0;
             return new Opcao { Acao = Acao.Conduzir, Ponto = ponto, Chance = chance, Ganho = vale, Perda = perda, Contas = contas, Gosto = gosto, Nota = chance * vale - (1 - chance) * perda + gosto };
         }
 
         // O goleiro que sai nos pés usa Posicionamento no lugar de Defesa.
-        public double ChanceDeDesarme(Jogador marcador, Jogador dono)
-            => Math.Max(0.05, Math.Min(0.95, _a.Desarme + _a.PesoDaDisputa * ((marcador.Goleiro ? marcador.Ficha.Posicionamento : marcador.Ficha.Defesa) - dono.Ficha.Drible)));
+        public double ChanceDeDesarme(Jogador marcador, Jogador dono, double cos)
+            => Math.Max(0.05, Math.Min(0.95, _a.Direcao(cos) * (_a.Desarme + _a.PesoDaDisputa * ((marcador.Goleiro ? marcador.Ficha.Posicionamento : marcador.Ficha.Defesa) - dono.Ficha.Drible))));
 
         // Examina os dois cantos e fica com o melhor.
         Opcao Chute(Jogador j)

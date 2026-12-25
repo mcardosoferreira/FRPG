@@ -25,7 +25,20 @@ namespace FutebolRPG.Prototipo
             {
                 var p = Momento5.Jogar(caso, jogo, a);
                 var fotos = p.Fotos.Select(f => $"[{N(f.Tempo)},{P(f.Bola)},{f.Dono},{(f.Corte ? 1 : 0)},{string.Join(",", f.Jogadores.Select(P))},[{string.Join(",", f.Razoes.Select(R))}]]");
-                var eventos = p.Eventos.Select(e => $"[{N(e.Tempo)},{Texto(e.Lance.ToString())},{e.Jogador},{e.Outro},{e.Decisao}]");
+                var eventos = p.Eventos.Select(e => $"[{N(e.Tempo)},{Texto(e.Lance.ToString())},{e.Jogador},{e.Outro},{e.Decisao}{(e.Lance == Lance.Desarme || e.Lance == Lance.Drible ? e.Cos >= 0.5 ? ",1" : e.Cos > -0.5 ? ",2" : ",3" : "")}]");
+                // Corridas com campo livre: começam com espaço à frente e duram enquanto a mesma pessoa segue conduzindo.
+                var fichas = Momento5.Casos[caso].fichas(); var corridas = new System.Collections.Generic.List<string>();
+                bool Conduz(Decisao d) => d.Opcoes[d.Escolhida].Acao == Acao.Conduzir;
+                for (int k = 0; k < p.Decisoes.Count; k++)
+                {
+                    var d = p.Decisoes[k]; double cheio = 0.999 * a.Gosto(fichas[d.Jogador].Drible);
+                    if (!Conduz(d) || d.Opcoes[d.Escolhida].Gosto <= 0 || !d.Opcoes.Any(o => o.Gosto >= cheio)) continue;
+                    while (k + 1 < p.Decisoes.Count && p.Decisoes[k + 1].Jogador == d.Jogador && p.Decisoes[k + 1].Tempo - p.Decisoes[k].Tempo < a.EntreDecisoes + 0.1 && Conduz(p.Decisoes[k + 1])) k++;
+                    int fim = p.Eventos.FindIndex(e => e.Tempo >= p.Decisoes[k].Tempo - 1e-6);
+                    double X(double t) => p.Fotos.Last(f => f.Tempo <= t + 1e-6).Jogadores[d.Jogador].X;
+                    double anda = (X(fim < 0 ? a.Duracao : p.Eventos[fim].Tempo) - X(d.Tempo)) * Avaliador.Frente(d.Jogador / 5);
+                    if (anda >= 6) corridas.Add($"[{N(d.Tempo)},{d.Jogador},{N(anda, 0)},{Texto(fim < 0 ? "" : p.Eventos[fim].Lance.ToString())}]");
+                }
                 // Todas as opções, da maior nota vista para a menor: a primeira é a escolhida.
                 var decisoes = p.Decisoes.Select(d =>
                 {
@@ -38,7 +51,7 @@ namespace FutebolRPG.Prototipo
                     return $"[{N(d.Tempo)},{d.Jogador},[{string.Join(",", ops)}],[{string.Join(",", d.Fora.Select(Texto))}]]";
                 });
                 string Time(NumerosDoTime t) => $"[{t.Gols},{t.Chutes},{t.NoAlvo},{t.Passes},{t.Certos},{t.Disputas},{t.Dribles},{N(t.Posse, 1)},{t.Enfiados},{t.EnfiadosCertos}]";
-                return $"{{\"f\":[{string.Join(",", fotos)}],\"e\":[{string.Join(",", eventos)}],\"d\":[{string.Join(",", decisoes)}],\"t\":[{Time(p.Times[0])},{Time(p.Times[1])}]}}";
+                return $"{{\"co\":[{string.Join(",", corridas)}],\"f\":[{string.Join(",", fotos)}],\"e\":[{string.Join(",", eventos)}],\"d\":[{string.Join(",", decisoes)}],\"t\":[{Time(p.Times[0])},{Time(p.Times[1])}]}}";
             }
 
             var casos = Momento5.Casos.Select((c, i) => $"{{\"nome\":{Texto(c.nome)},\"jogos\":[{string.Join(",", Enumerable.Range(0, Momento5.JogosDo(i)).Select(k => Jogo(i, k)))}]}}");

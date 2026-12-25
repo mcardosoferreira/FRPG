@@ -37,7 +37,7 @@ namespace FutebolRPG.Prototipo
 
         // Com a bola.
         public double Dominio = 0.5;          // tempo entre receber e poder decidir
-        public double DominioTorto = 1.0, DominioMaximo = 0.5; // segundos a mais por metro de desvio do passe, e o teto
+        public double DominioTorto = 1.0, DominioMaximo = 0.25; // segundos a mais por metro de desvio do passe, e o teto
         public bool DominaAndando = true;     // enquanto domina, já leva a bola para o espaço livre
         // Domínio orientado: o risco de cada direção vale para onde ele estará ao terminar de dominar, e não 4 m adiante.
         public bool DominioOrientado = true;
@@ -60,6 +60,11 @@ namespace FutebolRPG.Prototipo
         public double Pressao = 2.5;          // com adversário a menos disso, reavalia a cada passo
         public double Conducao = 4;           // metros que cada opção de condução olha para a frente
         public double RitmoNo1 = 0.50, RitmoNo20 = 0.60; // Drible: fração da própria velocidade máxima, conduzindo; sem a bola, corre a 100%
+        // Campo livre até o gol: nenhum adversário de linha a menos de FaixaLivre metros para cada lado do caminho.
+        // Aí conduz mais rápido (RitmoLivre) e, ao dar a nota, olha a corrida toda, até alguém o alcançar.
+        public bool CorreNoCampoLivre = true;
+        public double FaixaLivre = 3;
+        public double FimDaCorrida = 6, TempoDaCorrida = 5; // a corrida acaba a esta distância do gol, em metros, ou depois de tantos segundos
         // Regra do futsal: depois de soltar a bola, o goleiro só recebe passe de um companheiro
         // quando um adversário tiver tocado nela. Desligar serve só para comparar.
         public bool GoleiroSemDevolucao = true;
@@ -82,7 +87,9 @@ namespace FutebolRPG.Prototipo
         public double AreaDaCobertura = 22;   // distância do gol em que a cobertura começa
 
         // Disputa: chance de o marcador tomar a bola, com Defesa e Drible iguais.
-        public double Desarme = 0.55, PesoDaDisputa = 0.03;
+        public double Desarme = 0.55, PesoDaDisputa = 0.02;
+        // A chance muda com o lado de onde o marcador vem, em relação ao rumo de quem conduz. Entre um lado e outro, aos poucos.
+        public double DesarmeDeFrente = 1.2, DesarmeDeLado = 1, DesarmePorTras = 0.5;
         public double AlcanceDoDesarme = 1.2;
         public double PerdeuADisputa = 1.0;   // segundos parado
         public double BolaProtegida = 0.5;    // depois de ganhar a bola, ninguém disputa por este tempo
@@ -124,7 +131,9 @@ namespace FutebolRPG.Prototipo
 
         // Gosto por conduzir: quanto sobe a nota de levar a bola para a frente. Também é estilo, não medida:
         // zero = toca quase sempre que alguém está livre mais à frente; mais alto = avança com a bola.
-        public double GostoPelaConducao = 0.02;
+        // Cresce com os metros livres naquela direção, até EspacoCheio, e com o Drible: de 0,55 vez (1) a 1,5 vez (20).
+        public double GostoPelaConducao = 0.03, EspacoCheio = 12;
+        public double Gosto(int drible) => GostoPelaConducao * (0.5 + drible / 20.0);
 
         // Só para testes: todos escolhem como se tivessem este Passe, e a diferença fica só no toque. 0 = o próprio.
         public int EscolheComPasse = 0;
@@ -136,6 +145,10 @@ namespace FutebolRPG.Prototipo
         public double Marcado = 1.5, Livre = 4.5; // metros até o adversário mais próximo; entre os dois, mistura as crenças
 
         public double RitmoComBola(int drible) => Entre(drible, RitmoNo1, RitmoNo20);
+        // Com campo livre: 75% da velocidade máxima com Drible 1, 85% com 10, 90% com 15 e 99% com 20.
+        public double RitmoLivre(int d) => d <= 10 ? 0.75 + 0.10 * (d - 1) / 9 : d <= 15 ? 0.85 + 0.01 * (d - 10) : 0.90 + 0.018 * (d - 15);
+        // cos: 1 = o marcador está bem à frente de quem conduz; 0 = de lado; -1 = bem atrás.
+        public double Direcao(double cos) => cos >= 0 ? DesarmeDeLado + (DesarmeDeFrente - DesarmeDeLado) * cos : DesarmeDeLado + (DesarmeDeLado - DesarmePorTras) * cos;
         public double DesvioDoChutao(int passe) => Entre(passe, ChutaoNo1, ChutaoNo20);
         public double ErroDoChutao(int passe) => Entre(passe, ChutaoForcaNo1, ChutaoForcaNo20);
         public double Chute(int finalizacao) => Entre(finalizacao, ChuteNo1, ChuteNo20);
@@ -147,14 +160,14 @@ namespace FutebolRPG.Prototipo
     public class Crencas
     {
         // Receber um passe naquele ponto, com espaço e com adversário perto.
-        public double[] Recebe = { 0.276, 0.130, 0.030, 0.022, 0.014, -0.001, -0.007, -0.015, -0.014 };
-        public double[] RecebeMarcado = { 0.301, 0.062, 0.023, 0.016, 0.007, -0.010, -0.018, -0.023, -0.015 };
+        public double[] Recebe = { 0.361, 0.161, 0.058, 0.043, 0.029, 0.007, -0.003, -0.011, -0.017 };
+        public double[] RecebeMarcado = { 0.370, 0.083, 0.033, 0.032, 0.028, -0.003, -0.013, -0.023, -0.011 };
         // Chegar conduzindo.
-        public double[] Conduz = { 0.226, 0.102, 0.048, 0.031, 0.008, 0.000, -0.006, -0.012, -0.013 };
-        public double[] ConduzMarcado = { 0.187, 0.083, 0.032, 0.029, 0.010, -0.002, -0.009, -0.017, -0.023 };
+        public double[] Conduz = { 0.211, 0.130, 0.097, 0.068, 0.029, 0.011, 0.001, -0.011, -0.018 };
+        public double[] ConduzMarcado = { 0.252, 0.105, 0.061, 0.057, 0.036, 0.011, -0.004, -0.012, -0.023 };
         // Tomar a bola do adversário.
-        public double[] Rouba = { 0.292, 0.087, 0.045, 0.029, 0.012, -0.002, -0.013, -0.020, -0.026 };
-        public double GoleiroRecebe = -0.011, ChuteErrado = 0.022, Chutao = -0.042;
+        public double[] Rouba = { 0.328, 0.101, 0.074, 0.078, 0.038, 0.013, -0.010, -0.022, -0.024 };
+        public double GoleiroRecebe = -0.013, ChuteErrado = 0.026, Chutao = -0.050;
     }
 
     public class Ficha
