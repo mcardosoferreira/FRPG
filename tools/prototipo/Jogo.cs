@@ -314,7 +314,7 @@ namespace FutebolRPG.Prototipo
             {
                 var p = _bola.Em(jaRolou + t);
                 if (p.X < 0 || p.Y < 0 || p.X > _a.CampoX || p.Y > _a.CampoY) break;
-                if (j.Corpo.Consegue(p, t - espera, _a.Alcance, _a.GiroNaBola) && espera + j.Corpo.TempoAte(p, _a.Alcance) <= t)
+                if (j.Corpo.Consegue(p, t - espera, _a.Alcance, _a.FreioNaBola) && espera + j.Corpo.TempoAte(p, _a.Alcance) <= t)
                 {
                     if (!escolhe) { quando = t; return p; }
                     if (primeiro < 0) primeiro = t;
@@ -483,7 +483,7 @@ namespace FutebolRPG.Prototipo
                 bool reagindo = _dono == null && (_rola == Rola.Passe || _rola == Rola.Chute) && _t < _inicioDaBola + _a.Reacao - 1e-9;
                 if (resto <= 1e-9) { }
                 else if (j == _dono && j.Goleiro) j.Corpo.Andar(j.Corpo.Posicao, resto);
-                else if (!reagindo) j.Corpo.Andar(j.Destino, resto, j == _dono ? _a.RitmoComBola(j.Ficha.Drible) : Ritmo(j), (!j.Dispara || j.Freia && _dono == null && j.Id == _alvoDoPasse) && j != _dono, j == _dono && _dominando ? _a.GiroNoDominio : NaBola(j) ? _a.GiroNaBola : 1);
+                else if (!reagindo) j.Corpo.Andar(j.Destino, resto, j == _dono ? _a.RitmoComBola(j.Ficha.Drible) : Ritmo(j), (!j.Dispara || j.Freia && _dono == null && j.Id == _alvoDoPasse) && j != _dono, j == _dono && _dominando ? _a.FreioNoDominio : NaBola(j) ? _a.FreioNaBola : 0);
                 else j.Corpo.Andar(j.Corpo.Posicao + j.Corpo.Velocidade, resto, Math.Min(1, j.Corpo.Velocidade.Tamanho / j.Corpo.Maxima));
                 j.Corpo.Posicao = new Vetor(Math.Max(0, Math.Min(_a.CampoX, j.Corpo.Posicao.X)), Math.Max(0, Math.Min(_a.CampoY, j.Corpo.Posicao.Y)));
             }

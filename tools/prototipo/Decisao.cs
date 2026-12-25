@@ -115,7 +115,7 @@ namespace FutebolRPG.Prototipo
             {
                 var ponto = j.Corpo.Posicao + new Vetor(dir.X * Frente(j.Time), dir.Y) * _a.Conducao;
                 if (!Dentro(ponto)) continue;
-                double chance = MantemABola(j, ponto, demora, _a.GiroNoDominio, agora, out var onde, null);
+                double chance = MantemABola(j, ponto, demora, _a.FreioNoDominio, agora, out var onde, null);
                 double n = chance * Valor(_a.Crencas.Conduz, _a.Crencas.ConduzMarcado, ponto, j.Time) - (1 - chance) * Perda(onde, j.Time);
                 if (n > nota) { nota = n; melhor = ponto; }
             }
@@ -123,10 +123,10 @@ namespace FutebolRPG.Prototipo
         }
 
         // Leva a bola na direção do ponto por este tempo: onde chega, e a chance de nenhum adversário tomá-la até lá.
-        double MantemABola(Jogador j, Vetor ponto, double tempo, double giro, double agora, out Vetor onde, List<double[]> contas)
+        double MantemABola(Jogador j, Vetor ponto, double tempo, double freio, double agora, out Vetor onde, List<double[]> contas)
         {
             var c = new Corredor(j.Corpo.Posicao, j.Ficha.Fisico, _a) { Velocidade = j.Corpo.Velocidade };
-            for (double t = 0; t < tempo - 1e-9; t += 0.125) c.Andar(ponto, 0.125, _a.RitmoComBola(j.Ficha.Drible), false, giro);
+            for (double t = 0; t < tempo - 1e-9; t += 0.125) c.Andar(ponto, 0.125, _a.RitmoComBola(j.Ficha.Drible), false, freio);
             onde = c.Posicao;
             double chance = 1, pior = 1;
             foreach (var m in _todos)
@@ -249,7 +249,7 @@ namespace FutebolRPG.Prototipo
             {
                 var b = bola.Em(t);
                 if (!Dentro(b)) break;
-                if (c.Corpo.TempoAte(b, _a.Alcance) + _a.Reacao <= t && c.Corpo.Consegue(b, t, _a.Alcance, _a.GiroNaBola)) { quando = t; break; }
+                if (c.Corpo.TempoAte(b, _a.Alcance) + _a.Reacao <= t && c.Corpo.Consegue(b, t, _a.Alcance, _a.FreioNaBola)) { quando = t; break; }
             }
             if (quando < 0) return 0.05; // a bola sai ou para antes de ele chegar
             recebe = bola.Em(quando);

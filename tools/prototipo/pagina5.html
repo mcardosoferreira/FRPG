@@ -30,7 +30,7 @@
   #opcoes button { background:none; border:0; width:100%; text-align:left; padding:3px 6px; font-weight:inherit; font-size:14px; } #opcoes tr.aberta td { box-shadow:inset 0 1px #f2b33d, inset 0 -1px #f2b33d; } #opcoes tr:hover { background:#242c2a; }
   #fora { margin-top:8px; } h3 { font-size:15px; margin:0 0 8px; } #conta { font-size:14px; display:grid; gap:6px; } #conta ul { margin:0; padding-left:18px; }
   #conta:empty, #porque:empty { display:none; } #porque { font-size:14px; display:grid; gap:6px; margin-top:14px; border:1px solid #f2b33d; } #porque h3 { margin:0; } #porque .cab { display:flex; justify-content:space-between; gap:10px; align-items:center; }
-  #campo g[role=button] { cursor:pointer; } #campo g[role=button]:focus-visible { outline:none; } #campo g[role=button]:focus-visible .aro { visibility:visible; stroke:#f2b33d; } .formula { background:#111514; border-radius:6px; padding:8px 10px; }
+  #campo g[role=button] { cursor:pointer; outline:none; } #campo g[role=button]:focus-visible .aro { visibility:visible; stroke:#f2b33d; } .formula { background:#111514; border-radius:6px; padding:8px 10px; }
   .momento { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:10px; } .momento input { font:inherit; color:var(--texto); background:var(--painel); border:1px solid var(--linha); border-radius:6px; padding:6px 10px; width:220px; max-width:100%; }
   details summary { cursor:pointer; font-weight:700; } details p, details li { font-size:14px; margin-top:8px; } details ul { margin:0; padding-left:18px; }
   #explica { min-height:44px; margin-bottom:6px; }
@@ -221,7 +221,7 @@ function explicar(f) {
     () => `${rival} está com a bola a menos de ${n(k.saiNosPes)} m do gol, então o goleiro sai para disputar.`,
     () => 'O chute saiu. Ele vai para o ponto do caminho da bola mais perto de onde está.',
     () => 'Acabou de pegar a bola e ainda não pode decidir. Enquanto isso, já anda com ela. Examinou as oito direções e escolheu a que rende mais, descontando o risco de ser alcançado antes de terminar o domínio.',
-    () => `A bola está a menos de ${n(k.recompoe)} m do gol, e o lugar dele na marcação ficava mais longe do gol do que ela. Então volta até ficar pelo menos ${n(k.ficaAtras)} m mais perto do gol do que a bola, mesmo largando o seu homem.`,
+    () => `A bola está a menos de ${n(k.recompoe)} m do gol, e o lugar dele na marcação ficava mais longe do gol do que ela. Então volta ${k.ficaAtras > 0 ? `até ficar pelo menos ${n(k.ficaAtras)} m mais perto do gol do que a bola` : 'até a linha da bola'}, mesmo largando o seu homem.`,
     () => `Viu uma área aberta que alcança antes de qualquer adversário, e disparou para lá. Corre por até ${n(k.corridaDura)} segundos, mesmo sem garantia de passe: quem tem a bola decide se vale a pena lançar. Depois espera ${n(k.corridaPausa)} segundos para correr de novo. No máximo ${n(k.corridas)} do time correm ao mesmo tempo, e o fixo não corre.` ];
   const linhas = [`<div class="cab"><h3>${nome(sel)} (${D.vagas[sel % 5]}): ${titulos[m].toLowerCase()}${m === 7 ? ' ' + rival : ''}</h3><button id="fechar">Fechar</button></div>`];
   if (parado > 0) linhas.push(`<p><b>Parado por mais ${n(parado, 1)} s</b>, porque perdeu uma disputa. Depois segue o plano abaixo.</p>`);

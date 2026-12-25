@@ -108,8 +108,12 @@ namespace FutebolRPG.Prototipo
                 $"{com.proibidas} em 200 jogos (sem a regra, {sem.proibidas}); passes permitidos ao goleiro: {com.legais}");
             double firme = Trocas(a, 100), solto = Trocas(new AjustesJogo { Firmeza = 0 }, 100);
             Ver("Quem procura espaço não fica trocando de ideia", firme < solto / 2, $"muda de lugar em {N(100 * firme, 1)}% das reavaliações (sem firmeza, {N(100 * solto, 1)}%)");
-            double foge = Escapadas(a, 200, novos), fugia = Escapadas(new AjustesJogo { ChegaComABola = false, GiroNaBola = 1 }, 200, novos);
+            double foge = Escapadas(a, 200, novos), fugia = Escapadas(new AjustesJogo { ChegaComABola = false, FreioNaBola = 0, Freio = 0 }, 200, novos);
             Ver("Quem está na linha da bola não foge dela", foge < fugia / 2, $"deixa passar {N(foge)} vez por jogo (sem a regra, {N(fugia)})");
+            var fr = Freadas(a, 200, novos); var fv = Freadas(new AjustesJogo { Freio = 0 }, 200, novos);
+            Ver("Quem perde o lance não vai parar longe", fr.passe < 0.75 * fv.passe && fr.bote < 0.75 * fv.bote,
+                $"depois de perder o passe, anda mais {N(fr.passe, 1)} m; o bote, {N(fr.bote, 1)} m (com o freio igual à arrancada, {N(fv.passe, 1)} e {N(fv.bote, 1)} m)");
+            Ver("Tempo de chegada previsto bate com a corrida", ErroDaChegada(a) < 0.05, $"maior diferença {N(ErroDaChegada(a), 3)} s");
             var dom = Dominios(a, 200, novos);
             Ver("Com a frente livre, dominam mais para a frente", dom[0].frente > 0.5 && dom[0].tras < 0.25, $"frente {N(100 * dom[0].frente, 0)}%, lado {N(100 * dom[0].lado, 0)}%, trás {N(100 * dom[0].tras, 0)}%; com adversário à frente: {N(100 * dom[1].frente, 0)}%, {N(100 * dom[1].lado, 0)}%, {N(100 * dom[1].tras, 0)}%");
             Ver("Chutão é exceção", igual.PorJogo(x => x.Chutoes) < 0.2 * igual.PorJogo(x => x.Passes), $"{N(igual.PorJogo(x => x.Chutoes), 1)} por jogo, contra {N(igual.PorJogo(x => x.Passes), 1)} passes");
@@ -487,6 +491,58 @@ namespace FutebolRPG.Prototipo
             }
             for (int k = 0; k < 2; k++) { double n = Math.Max(1, r[k].n); r[k] = (r[k].frente / n, r[k].lado / n, r[k].tras / n, r[k].metros / n, r[k].n); }
             return r;
+        }
+
+        // Quantos metros ainda anda, para o lado em que corria, quem perdeu o lance em velocidade e precisava voltar.
+        public static (double passe, double bote, int passes, int botes) Freadas(AjustesJogo a, int jogos, int primeiro = 0)
+        {
+            var todas = new List<(bool passe, double anda)>[jogos];
+            Parallel.For(0, jogos, new ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount / 2) }, i =>
+            {
+                var l = todas[i] = new List<(bool, double)>();
+                var p = SimuladorDeJogo.Jogar(Iguais(), a, new XorShiftRandom(Semente + (ulong)(primeiro + i)), true);
+                var f = p.Fotos; const int olha = 8; // 2 segundos
+                foreach (var e in p.Eventos)
+                {
+                    bool passe = e.Lance == Lance.Passe || e.Lance == Lance.PasseErrado;
+                    if (!passe && e.Lance != Lance.Drible) continue;
+                    int x = (int)Math.Floor(e.Tempo / a.Pensar + 1e-6); // a última foto antes do lance
+                    if (x < 1 || x + 1 + olha >= f.Count) continue;
+                    for (int j = 0; j < 10; j++)
+                    {
+                        if (j % 5 == 0) continue;
+                        var m = f[x].Razoes[j].Motivo;
+                        if (passe ? j == e.Outro || (m != Motivo.NaBola && m != Motivo.RecebePasse) : j != e.Outro) continue;
+                        var de = f[x + 1].Jogadores[j]; var v = (f[x].Jogadores[j] - f[x - 1].Jogadores[j]) * (1 / a.Pensar);
+                        if (v.Tamanho < 5 || (f[x + 1].Razoes[j].Destino - de).Escalar(v.Direcao) >= 0) continue;
+                        double longe = 0; bool vale = true;
+                        for (int y = x + 1; y <= x + 1 + olha; y++)
+                        {
+                            if (f[y].Corte || f[y].Dono == j) { vale = false; break; }
+                            longe = Math.Max(longe, (f[y].Jogadores[j] - de).Escalar(v.Direcao));
+                        }
+                        if (vale) l.Add((passe, longe));
+                    }
+                }
+            });
+            var t = todas.SelectMany(l => l).ToList(); var ps = t.Where(q => q.passe).ToList(); var bs = t.Where(q => !q.passe).ToList();
+            return (ps.Average(q => q.anda), bs.Average(q => q.anda), ps.Count, bs.Count);
+        }
+
+        // Os jogadores decidem com o tempo previsto: ele precisa valer também para quem corre para o lado errado e freia.
+        static double ErroDaChegada(AjustesJogo a)
+        {
+            double pior = 0;
+            foreach (int fisico in new[] { 1, 10, 20 })
+                foreach (double d in new[] { 2.0, 5, 10, 20 })
+                    foreach (double inicial in new[] { 0.0, 4, -3, -7 })
+                    {
+                        Corredor Novo() => new Corredor(new Vetor(0, 0), fisico, a) { Velocidade = new Vetor(inicial, 0) };
+                        double previsto = Novo().TempoAte(new Vetor(d, 0), 0), t = 0; const double passo = 1.0 / 256;
+                        var c = Novo(); while (c.Posicao.X < d) { c.Andar(new Vetor(d + 1000, 0), passo); t += passo; }
+                        pior = Math.Max(pior, Math.Max(Math.Abs(previsto - t), Math.Abs(Novo().Avanca(new Vetor(d, 0), t) - d) / 10));
+                    }
+            return pior;
         }
 
         // Quantas vezes por jogo alguém que ia na bola já estava na linha dela, à frente, e mesmo assim a deixou passar.

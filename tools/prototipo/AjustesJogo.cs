@@ -9,6 +9,8 @@ namespace FutebolRPG.Prototipo
             CampoX = 50; CampoY = 32; VelocidadeNaChegada = 7;
             // Campo curto: pouca corrida chega à velocidade máxima, então a distância entre os jogadores é menor.
             VelocidadeNo1 = 6.85; VelocidadeNo20 = 8.05; AceleracaoNo1 = 3.8; AceleracaoNo20 = 4.65;
+            // Frear e virar é mais forte do que arrancar, e igual para todos: quem perde o lance volta logo.
+            Freio = 8;
             DesvioNo1 = 0.21; DesvioNo20 = 0.01; ForcaNo1 = 0.16; ForcaNo20 = 0.02;
         }
 
@@ -45,13 +47,13 @@ namespace FutebolRPG.Prototipo
         // A borda é quantos segundos de atraso dele ainda pesam na conta. Desligar serve só para comparar.
         public bool SoOMaisPerigoso = true;
         public double BordaDaConducao = 0.2;
-        public double GiroNoDominio = 2;      // dominando, freia e vira tantas vezes mais rápido do que arranca correndo
+        public double FreioNoDominio = 8.4;   // m/s² para frear e virar, dominando
         // Quem recebe pode deixar a bola correr até tantos segundos, se for pegá-la mais à frente sem risco. Zero = pega assim que alcança.
         public double DeixaCorrer = 0.5;
         // Quem vai na bola chega junto com ela, em vez de correr no máximo, passar do ponto e continuar fugindo dela.
         public bool ChegaComABola = true;
         public double PressaNaBola = 1.1;     // quanto mais rápido que o necessário para chegar junto com ela
-        public double GiroNaBola = 2.5;       // indo na bola, freia e vira tantas vezes mais rápido do que arranca
+        public double FreioNaBola = 10.5;     // m/s² para frear e virar, indo na bola
         public double Folgado = 0.1;          // segundos que o adversário mais perto precisa chegar depois da bola
         public bool FreiaAoReceber = true;    // quem volta para buscar a bola, sem ninguém apertando, chega devagar e pronto para virar
         public double EntreDecisoes = 0.5;    // conduzindo, reavalia neste intervalo
@@ -75,7 +77,7 @@ namespace FutebolRPG.Prototipo
         public double Antecipa = 0.5;
         // Com a bola a menos de Recompoe metros do gol, quem defende volta para trás da linha dela:
         // fica pelo menos FicaAtras metros mais perto do gol do que a bola, mesmo largando o seu homem.
-        public double Recompoe = 40, FicaAtras = 3;
+        public double Recompoe = 25, FicaAtras = 0;
         public double Cobertura = 4;          // metros entre a bola e o defensor que faz a cobertura
         public double AreaDaCobertura = 22;   // distância do gol em que a cobertura começa
 
@@ -87,7 +89,7 @@ namespace FutebolRPG.Prototipo
 
         // Chute.
         public double ForcaDoChute = 20;                       // m/s
-        public double ChuteNo1 = 0.40, ChuteNo20 = 0.07;      // Finalização: desvio por metro
+        public double ChuteNo1 = 0.36, ChuteNo20 = 0.03;      // Finalização: desvio por metro
         public double MiraDoCanto = 0.6;                       // metros para dentro da trave
         public double ReacaoGoleiroNo1 = 0.55, ReacaoGoleiroNo20 = 0; // Reflexo: segundos até saltar
         public double AlcanceParado = 1.0, Salto = 9, AlcanceMaximo = 2.8;
@@ -145,14 +147,14 @@ namespace FutebolRPG.Prototipo
     public class Crencas
     {
         // Receber um passe naquele ponto, com espaço e com adversário perto.
-        public double[] Recebe = { 0.335, 0.165, 0.055, 0.053, 0.032, 0.013, -0.002, -0.010, -0.013 };
-        public double[] RecebeMarcado = { 0.344, 0.087, 0.041, 0.038, 0.029, 0.008, -0.007, -0.029, -0.030 };
+        public double[] Recebe = { 0.276, 0.130, 0.030, 0.022, 0.014, -0.001, -0.007, -0.015, -0.014 };
+        public double[] RecebeMarcado = { 0.301, 0.062, 0.023, 0.016, 0.007, -0.010, -0.018, -0.023, -0.015 };
         // Chegar conduzindo.
-        public double[] Conduz = { 0.240, 0.124, 0.061, 0.058, 0.026, 0.011, 0.001, -0.008, -0.016 };
-        public double[] ConduzMarcado = { 0.240, 0.074, 0.040, 0.044, 0.022, 0.005, -0.003, -0.021, -0.023 };
+        public double[] Conduz = { 0.226, 0.102, 0.048, 0.031, 0.008, 0.000, -0.006, -0.012, -0.013 };
+        public double[] ConduzMarcado = { 0.187, 0.083, 0.032, 0.029, 0.010, -0.002, -0.009, -0.017, -0.023 };
         // Tomar a bola do adversário.
-        public double[] Rouba = { 0.296, 0.096, 0.074, 0.052, 0.028, -0.000, -0.008, -0.029, -0.026 };
-        public double GoleiroRecebe = -0.018, ChuteErrado = 0.026, Chutao = -0.034;
+        public double[] Rouba = { 0.292, 0.087, 0.045, 0.029, 0.012, -0.002, -0.013, -0.020, -0.026 };
+        public double GoleiroRecebe = -0.011, ChuteErrado = 0.022, Chutao = -0.042;
     }
 
     public class Ficha

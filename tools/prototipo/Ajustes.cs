@@ -10,6 +10,8 @@ namespace FutebolRPG.Prototipo
         // Corrida, definida pelo Físico.
         public double VelocidadeNo1 = 6.0, VelocidadeNo20 = 9.0;  // m/s
         public double AceleracaoNo1 = 3.0, AceleracaoNo20 = 5.5;  // m/s²
+        // Força para frear e virar, em m/s², igual para todos. Abaixo da arrancada do jogador, vale a arrancada.
+        public double Freio = 0;
         public double Reacao = 0.25;    // segundos parado depois do toque
         public double Alcance = 1.0;    // a que distância o jogador domina a bola, em metros
 
